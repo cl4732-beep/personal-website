@@ -1,13 +1,16 @@
 import { test, expect } from '@playwright/test';
 
-test('margin drawings on writing and books stay clickable above the page layout', async ({
-  page,
-}) => {
-  for (const path of ['/writings/', '/books/']) {
+for (const path of ['/writings/', '/books/']) {
+  test(`drawings on ${path} stay clickable above the page layout`, async ({
+    page,
+  }) => {
+    // A software renderer opens up to six full-resolution drawings in this
+    // test. Give the complete gallery time while bounding each click below.
+    test.setTimeout(45_000);
     await page.goto(path);
     for (const drawing of await page.locator('[data-artwork]').all()) {
       if (!(await drawing.isVisible())) continue;
-      await drawing.click();
+      await drawing.click({ timeout: 8_000 });
       await expect(
         page.locator(
           (await drawing.getAttribute('data-artwork-type')) === 'typewriter'
@@ -18,8 +21,8 @@ test('margin drawings on writing and books stay clickable above the page layout'
       await page.keyboard.press('Escape');
       await expect(drawing).toBeFocused();
     }
-  }
-});
+  });
+}
 
 test('every home drawing opens at full resolution and restores focus on close', async ({
   page,

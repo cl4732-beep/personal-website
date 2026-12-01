@@ -38,6 +38,7 @@
 - Updated README, the canonical design system, illustration provenance, and this change log. Replaced the outdated root green design document with a link to the current specification.
 - No changes to the Notion schema, book metadata, approved homepage copy, essay content or public contact destinations.
 - Verification: strict production build and eight unit tests passed. Exercised the browser suite in Chromium, Firefox and WebKit, including responsive layouts, connected previews/selections, held or failed material downloads, and mechanical typing/replay. Reviewed desktop, tablet, phone and enlarged drawing renders.
+- Split gallery checks by page after the CI software renderer exceeded the combined multi-page time limit; kept a separate timeout on each illustration click. Verified the deployed desktop/phone library, search, selection, typing, zoom and standalone SVG on the custom domain without page errors.
 
 ## December 1, 2026 — Minimal personal site and physical bookshelf
 
