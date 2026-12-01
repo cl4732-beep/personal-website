@@ -317,18 +317,14 @@ if (root) {
       restorePreview();
     }
   });
-  body.addEventListener('pointerover', (event) => {
+  // Layout changes can fire pointerover beneath a stationary cursor. Preview
+  // only after deliberate pointer movement, never as a side effect of filtering.
+  body.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
     const button = (event.target as Element).closest<HTMLButtonElement>(
       '[data-book]',
     );
-    if (
-      !button ||
-      button.disabled ||
-      (event.relatedTarget instanceof Node &&
-        button.contains(event.relatedTarget))
-    )
-      return;
+    if (!button || button.disabled) return;
     clearTimeout(hoverTimer);
     hoverTimer = window.setTimeout(
       () => previewBook(button.dataset.book!, button),

@@ -128,6 +128,13 @@ const serialized = JSON.stringify(
         </div>
       </div>
       <div class="library-tools">
+        <div class="view-controls" role="group" aria-label="Library view">
+          <button data-view="shelf" aria-pressed="true">Shelf</button>
+          <button data-view="list" aria-pressed="false">List</button>
+        </div>
+        <button id="index-open" aria-haspopup="dialog">Index</button>
+      </div>
+      <div class="library-filter-status">
         <p
           id="result-count"
           role="status"
@@ -140,17 +147,6 @@ const serialized = JSON.stringify(
           Clear filters
         </button>
         <span id="active-subject" hidden></span>
-        <div class="view-controls" role="group" aria-label="Library view">
-          <button data-view="shelf" aria-pressed="true">
-            Shelf
-          </button>
-          <button data-view="list" aria-pressed="false">
-            List
-          </button>
-        </div>
-        <button id="index-open" aria-haspopup="dialog">
-          Index
-        </button>
       </div>
     </fieldset>
     <noscript>
