@@ -1,6 +1,6 @@
 import type { Placement } from './library-scene.ts';
 
-export const PREVIEW_POSE = 25 / 55;
+export const PREVIEW_POSE = 0.12;
 export const POSE_KEYS = [
   'cos',
   'sin',
@@ -9,6 +9,7 @@ export const POSE_KEYS = [
   'roll',
   'x',
   'y',
+  'scale',
 ] as const;
 export interface Point {
   x: number;
@@ -22,6 +23,7 @@ export interface BookPose {
   roll: number;
   x: number;
   y: number;
+  scale: number;
   corners: Point[];
 }
 
@@ -35,21 +37,26 @@ export function bookPose(
   amount: number,
 ): BookPose {
   const progress = Math.max(0, Math.min(1, amount));
-  const yaw = ((p.horizontal ? 0 : 55 * progress) * Math.PI) / 180;
+  const turning = Math.max(0, (progress - 0.3) / 0.7);
+  const turn =
+    turning * turning * turning * (turning * (turning * 6 - 15) + 10);
+  const rest = p.restYaw || 0;
+  const yaw = ((p.horizontal ? 0 : rest + (60 - rest) * turn) * Math.PI) / 180;
   const cos = Math.cos(yaw),
     sin = Math.sin(yaw);
   // A slight backward tilt during the pull reveals the top page block.
   // Shelved books stay front-on, avoiding a row of artificial paper caps.
-  const elevation = p.horizontal ? 0 : 0.07 * progress;
+  const elevation = p.horizontal ? 0 : (rest ? 0.025 : 0) + 0.055 * turn;
   const rise = elevation * sin,
     fall = -elevation * cos;
-  const roll = p.horizontal ? 0 : p.lean * (1 - progress) - 2 * progress;
+  const roll = p.horizontal ? 0 : p.lean * (1 - turn) - 1.5 * turn;
+  const scale = 1 + (p.horizontal ? 0 : 0.035 * progress);
   const r = (roll * Math.PI) / 180,
     cr = Math.cos(r),
     sr = Math.sin(r);
   const project = (x: number, y: number, z: number): Point => {
-    const px = x * cos + z * sin,
-      py = y + x * rise + z * fall;
+    const px = (x * cos + z * sin) * scale,
+      py = p.height + (y + x * rise + z * fall - p.height) * scale;
     return {
       x: px * cr - (py - p.height) * sr,
       y: p.height + px * sr + (py - p.height) * cr,
@@ -63,9 +70,12 @@ export function bookPose(
   const maxX = Math.max(...corners.map((v) => v.x));
   const x = Math.max(
     8 - p.x - minX,
-    Math.min(-12 * progress, roomWidth - 8 - p.x - maxX),
+    Math.min(-10 * progress, roomWidth - 8 - p.x - maxX),
   );
-  const y = p.height - Math.max(...corners.map((v) => v.y));
+  const y =
+    p.height -
+    Math.max(...corners.map((v) => v.y)) +
+    (p.horizontal ? 3 : 8) * progress;
   return {
     cos,
     sin,
@@ -74,6 +84,7 @@ export function bookPose(
     roll,
     x,
     y,
+    scale,
     corners: corners.map((v) => ({ x: v.x + x, y: v.y + y })),
   };
 }
@@ -85,7 +96,11 @@ export function poseStyle(pose: BookPose, prefix = '') {
 }
 
 /** Convex projected silhouette, shared by the first paint and moving shadow. */
-export function shadowProperties(pose: BookPose, amount: number) {
+export function shadowProperties(
+  pose: BookPose,
+  amount: number,
+  bounds?: { x: number; y: number; width: number; height: number },
+) {
   const points = [...pose.corners]
     .sort((a, b) => a.x - b.x || a.y - b.y)
     .filter(
@@ -105,10 +120,10 @@ export function shadowProperties(pose: BookPose, amount: number) {
     return hull.slice(0, -1);
   };
   const hull = [...half(points), ...half([...points].reverse())];
-  const x = Math.min(...points.map((p) => p.x)),
-    y = Math.min(...points.map((p) => p.y));
-  const width = Math.max(...points.map((p) => p.x)) - x,
-    height = Math.max(...points.map((p) => p.y)) - y;
+  const x = bounds?.x ?? Math.min(...points.map((p) => p.x)),
+    y = bounds?.y ?? Math.min(...points.map((p) => p.y));
+  const width = bounds?.width ?? Math.max(...points.map((p) => p.x)) - x,
+    height = bounds?.height ?? Math.max(...points.map((p) => p.y)) - y;
   return {
     x: x.toFixed(5),
     y: y.toFixed(5),
@@ -117,7 +132,7 @@ export function shadowProperties(pose: BookPose, amount: number) {
     outline: `polygon(${hull.map((p) => `${(((p.x - x) / width) * 100).toFixed(4)}% ${(((p.y - y) / height) * 100).toFixed(4)}%`).join(',')})`,
     dx: (6 + 6 * amount).toFixed(4),
     dy: (4 + 4 * amount).toFixed(4),
-    blur: (2 + amount).toFixed(4),
+    blur: '3',
   };
 }
 

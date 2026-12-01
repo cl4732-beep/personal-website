@@ -113,6 +113,10 @@ const cloth = [
         <svg class="spine-tooling" viewBox="0 0 50 50">
           <use href={`#book-mark-${mark}`} />
         </svg>
+        {(book.status === 'Reading' ||
+          book.name.startsWith('The Creative Act') ||
+          seed % 13 === 0) && <span class="book-ribbon"></span>}
+        {seed % 8 === 0 && <span class="book-tab"></span>}
       </span>
       <span class="book-front book-face">
         <span class="cover-material"></span>
@@ -125,10 +129,6 @@ const cloth = [
       <span class="book-top book-face">
         <span class="book-pages"></span>
       </span>
-      {(book.status === 'Reading' ||
-        book.name.startsWith('The Creative Act') ||
-        seed % 13 === 0) && <span class="book-ribbon"></span>}
-      {seed % 8 === 0 && <span class="book-tab"></span>}
     </span>
   </button>
 </li>

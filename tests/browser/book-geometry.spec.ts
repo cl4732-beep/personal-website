@@ -41,7 +41,7 @@ test('book surfaces remain joined mid-turn and edge selections stay inside the s
     await row.click();
     await page.clock.runFor(150);
     await joinedFaces(slot);
-    await page.clock.runFor(200);
+    await page.clock.runFor(450);
     await joinedFaces(slot);
     await expect(slot).toHaveAttribute('data-pose', '1.0000');
     const room = (await page.locator('.shelf-room').boundingBox())!;

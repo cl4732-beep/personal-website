@@ -12,3 +12,11 @@ The live-page audit found a restarting hover timer (no response during 340ms of 
 - Physical books beyond the opening display live in inert templates. Current cases mount on demand and reuse detached elements; the complete text catalog stays server-rendered.
 - Selection updates affect changed identities. Only mounted books have motion state; hidden books receive no animation writes. Same-case clicks no longer rebuild the case.
 - Strict build passed. Sixteen relevant Chromium browser checks passed, including continuous movement, cancellation, inert-book mutation auditing, pin/preview restoration, filtering, paging, delayed/failed materials, mobile focus and no-JavaScript access. Reviewed the selected-book desktop rendering.
+
+## 2. Closed-book handling — reviewed
+
+- Replaced restarting easing with an exact critically damped spring. Retargeting retains both position and velocity; the solution is independent of refresh rate.
+- Hover travels without turning. Selection extracts first, then smoothly turns after 30% of travel. Outward-facing volumes have their own resting angle; horizontal books slide intact. Slight depth scale and travel toward the plank's front edge provide physical separation.
+- Paint direct face transforms only for moving, mounted volumes. Shadow outlines are cached on first movement in a case, with fixed bounds and blur. Ribbons/tabs now belong to the projected spine instead of a separately approximated plane.
+- Strict build and 13 unit tests passed. Fifteen response, interaction and actual-surface geometry checks passed across Chromium, Firefox and WebKit, including reduced motion.
+- Reviewed a private six-book study at rest, hover, initial pull, midpoint turn and selection. Inspected a thin spine, outward-facing cover, thick volume, leaning volume and stack; surfaces stay joined and supported. The study is a diagnostic fixture outside the published site.

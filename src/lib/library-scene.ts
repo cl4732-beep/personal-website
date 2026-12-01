@@ -17,6 +17,7 @@ export interface Placement {
   cover: number;
   lean: number;
   horizontal: boolean;
+  restYaw?: number;
 }
 export interface SceneBook {
   book: LibraryBook;

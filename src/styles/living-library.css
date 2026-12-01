@@ -27,6 +27,7 @@
   --pose-roll: var(--dpose-roll);
   --pose-x: var(--dpose-x);
   --pose-y: var(--dpose-y);
+  --pose-scale: var(--dpose-scale);
   --shadow-x: var(--dshadow-x);
   --shadow-y: var(--dshadow-y);
   --shadow-width: var(--dshadow-width);
@@ -67,7 +68,7 @@
       calc(var(--pose-x) * var(--u)),
       calc(var(--pose-y) * var(--u))
     )
-    rotate(calc(var(--pose-roll) * 1deg));
+    rotate(calc(var(--pose-roll) * 1deg)) scale(var(--pose-scale));
 }
 .book-face {
   position: absolute;
@@ -256,6 +257,10 @@
 .book-slot.is-active {
   z-index: 20;
 }
+.book-slot.is-moving .book-solid,
+.book-slot.is-moving .book-face {
+  will-change: transform;
+}
 .book-slot.is-moving:not(.is-active) {
   z-index: 15;
 }
@@ -278,8 +283,8 @@
 
 .book-ribbon {
   position: absolute;
-  left: calc(0.6 * var(--w) * var(--pose-cos) * var(--u));
-  top: calc((0.98 * var(--h) + 0.6 * var(--w) * var(--pose-rise)) * var(--u));
+  left: 60%;
+  top: 98%;
   height: calc(52 * var(--u));
   width: calc(9 * var(--u));
   background: linear-gradient(90deg, #21396e, #5c78aa 60%, #233c70);
@@ -287,12 +292,12 @@
 }
 .book-tab {
   position: absolute;
-  top: calc((-14 + 0.25 * var(--w) * var(--pose-rise)) * var(--u));
-  left: calc(0.25 * var(--w) * var(--pose-cos) * var(--u));
+  top: calc(-14 * var(--u));
+  left: 25%;
   width: calc(13 * var(--u));
   height: calc(24 * var(--u));
   background: linear-gradient(90deg, #d69b8f, #edbcb2);
-  transform: scaleX(var(--pose-cos)) rotate(-3deg);
+  transform: rotate(-3deg);
   box-shadow: 1px 2px 2px #3224;
 }
 .shelf-planks {
@@ -473,6 +478,7 @@
     --pose-roll: var(--tpose-roll);
     --pose-x: var(--tpose-x);
     --pose-y: var(--tpose-y);
+    --pose-scale: var(--tpose-scale);
     --shadow-x: var(--tshadow-x);
     --shadow-y: var(--tshadow-y);
     --shadow-width: var(--tshadow-width);
@@ -540,6 +546,7 @@
     --pose-roll: var(--ppose-roll);
     --pose-x: var(--ppose-x);
     --pose-y: var(--ppose-y);
+    --pose-scale: var(--ppose-scale);
     --shadow-x: var(--pshadow-x);
     --shadow-y: var(--pshadow-y);
     --shadow-width: var(--pshadow-width);
