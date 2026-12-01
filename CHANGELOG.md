@@ -12,6 +12,7 @@ Implemented and visually reviewed five checkpoints in order; the detailed record
 - Preserved server-rendered first paint, embedded material previews, all 122 catalog entries, existing filters, dialogs and keyboard behavior. The display-art budget remains 848,944 bytes.
 - Added geometry unit and browser checks; updated README and the canonical design system. Reviewed desktop, tablet, phone, intermediate book poses and the vase at close range.
 - Verification: strict build, ten unit tests and 64 browser checks passed across Chromium, Firefox and WebKit; two expected skips cover the Chromium-only CDP pinch test.
+- Verified the deployed desktop/phone library on the custom domain. After inspecting a CI WebKit trace showing a successful vase opening after slow stability frames, adjusted the gallery test's bounded timeout without bypassing clickability or viewer assertions.
 
 ## December 1, 2026 — Connected Living Library and mechanical typewriter
 

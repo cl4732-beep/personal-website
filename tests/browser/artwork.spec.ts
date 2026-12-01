@@ -4,13 +4,14 @@ for (const path of ['/writings/', '/books/']) {
   test(`drawings on ${path} stay clickable above the page layout`, async ({
     page,
   }) => {
-    // A software renderer opens up to six full-resolution drawings in this
-    // test. Give the complete gallery time while bounding each click below.
-    test.setTimeout(45_000);
+    // A cold CI WebKit renderer can spend ~8s producing the two stable frames
+    // required before a real click. Keep hit-testing and bounded actions,
+    // while allowing time to open all six full-resolution drawings.
+    test.setTimeout(60_000);
     await page.goto(path);
     for (const drawing of await page.locator('[data-artwork]').all()) {
       if (!(await drawing.isVisible())) continue;
-      await drawing.click({ timeout: 8_000 });
+      await drawing.click({ timeout: 15_000 });
       await expect(
         page.locator(
           (await drawing.getAttribute('data-artwork-type')) === 'typewriter'
