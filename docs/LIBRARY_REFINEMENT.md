@@ -8,3 +8,8 @@ Implement and review each checkpoint before starting the next. Publish the compl
 - Moved filter feedback to a reserved row so it cannot crowd the switch or move the shelves when filtering.
 - Fixed stationary-pointer previews when clearing filters changes the layout; previews now require pointer movement.
 - Strict build passed. Reviewed 1440, 390 and 320px screenshots. Checked view switching, retained search/pin state, keyboard focus, clear/reset behavior and horizontal overflow. Connected-interaction browser checks passed.
+
+## 2. Index heading — reviewed
+
+- Set “On these shelves” in upright 24px Garamond with a blue rule and clear spacing; retained compact title/author rows.
+- Strict build passed. Inspected the desktop index and 320px dialog. Confirmed the heading stays fixed while the list scrolls, empty results retain the heading, and Escape restores focus.

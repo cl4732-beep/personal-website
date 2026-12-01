@@ -196,9 +196,16 @@
   display: none;
 }
 #index-title {
-  font-size: 16px;
-  margin: 0 0 12px;
-  font-style: italic;
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 400;
+  font-style: normal;
+  margin: 0;
+}
+.index-panel .panel-heading {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #183b8b66;
 }
 #book-index {
   list-style: none;
