@@ -1,11 +1,13 @@
 ---
 import previews from '../data/library-previews.json';
 import atlas from '../data/bindings.json';
+import BookCoverGlyphs from './BookCoverGlyphs.astro';
 ---
 
 <!-- One tiny, embedded material preview is shared by every spine and plank. -->
 <svg width="0" height="0" aria-hidden="true" class="material-definitions">
   <defs>
+    <BookCoverGlyphs />
     <symbol id="book-mark-eye" viewBox="0 0 50 50">
       <path d="M4 25Q25 3 46 25Q25 47 4 25Z" />
       <circle cx="25" cy="25" r="7" />

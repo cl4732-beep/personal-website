@@ -20,3 +20,10 @@ The live-page audit found a restarting hover timer (no response during 340ms of 
 - Paint direct face transforms only for moving, mounted volumes. Shadow outlines are cached on first movement in a case, with fixed bounds and blur. Ribbons/tabs now belong to the projected spine instead of a separately approximated plane.
 - Strict build and 13 unit tests passed. Fifteen response, interaction and actual-surface geometry checks passed across Chromium, Firefox and WebKit, including reduced motion.
 - Reviewed a private six-book study at rest, hover, initial pull, midpoint turn and selection. Inspected a thin spine, outward-facing cover, thick volume, leaning volume and stack; surfaces stay joined and supported. The study is a diagnostic fixture outside the published site.
+
+## 3. Shelf composition — reviewed
+
+- Desktop displays hold at most 27 books, balancing this catalog into 25/25/24/24/24. Tablet and phone retain caps of 18 and 12. All 122 entries remain in search and the complete list.
+- Physical thickness is independent of packing. Each desktop shelf mixes two outward-facing covers with narrow spines; smaller displays use one. Lower shelves retain horizontal stacks. The postcard rests against the actual stack or standing book beneath it.
+- Added paperback, cloth, leather and jacket treatments, with eight original ink illustrations for selected titles. These are illustrated interpretations, not reproductions of published editions. Reused the existing material atlases without adding raster downloads.
+- Strict build, 13 unit tests and 17 relevant Chromium browser checks passed. Reviewed all five desktop cases and 1536, 1440, 1024, 390 and 320px layouts; corrected clipped stack lettering and a floating postcard before proceeding.

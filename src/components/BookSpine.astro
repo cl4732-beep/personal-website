@@ -12,7 +12,7 @@ interface Props {
   selected?: boolean;
 }
 const { entry, selected = false } = Astro.props;
-const { book, binding, ornament } = entry;
+const { book, binding, ornament, appearance } = entry;
 const seed = seedFor(book.id);
 const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
 const longestWord = Math.max(...short.split(/\s+/).map((word) => word.length));
@@ -38,26 +38,8 @@ const mark = short.startsWith('Ways of Seeing')
             : book.subject === 'history'
               ? 'laurel'
               : 'leaf';
-const ink = [
-  '#e9cc96',
-  '#f9e5c4',
-  '#352a1e',
-  '#efd5a5',
-  '#f2d29a',
-  '#352619',
-  '#f2d7a5',
-  '#efd0a0',
-][binding];
-const cloth = [
-  '#293a48',
-  '#9b4f2b',
-  '#d9bf92',
-  '#263546',
-  '#67342d',
-  '#bb955e',
-  '#63634d',
-  '#674425',
-][binding];
+const ink = appearance.ink;
+const cloth = appearance.color;
 ---
 
 <li
@@ -66,15 +48,8 @@ const cloth = [
     `ornament-${ornament}`,
     { 'is-active': selected, 'is-pinned': selected },
   ]}
-  data-desktop-wide={
-    entry.desktop.width > 60 && !book.name.startsWith('Hyperion')
-  }
-  data-tablet-wide={entry.tablet.width > 60}
-  data-phone-wide={
-    entry.phone.width > 60 &&
-    short.length < 28 &&
-    short.split(/\s+/).every((word) => word.length < 11)
-  }
+  data-material={appearance.kind}
+  data-cover-design={appearance.design}
   data-slot={book.id}
   data-desktop-case={entry.desktop.page}
   data-tablet-case={entry.tablet.page}
@@ -121,8 +96,8 @@ const cloth = [
       <span class="book-front book-face">
         <span class="cover-material"></span>
         <span class="cover-title">{short}</span>
-        <svg class="cover-mark" viewBox="0 0 50 50">
-          <use href={`#book-mark-${mark}`} />
+        <svg class="cover-mark" viewBox="0 0 140 110">
+          <use href={`#cover-${appearance.design}`} />
         </svg>
         <span class="cover-author">{book.author.split(',')[0]}</span>
       </span>

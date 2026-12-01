@@ -25,7 +25,9 @@ const book: LibraryBook = {
 };
 
 test('balanced responsive scenes retain every catalog entry exactly once with bounded placements', () => {
-  for (const count of [1, 2, 3, 12, 18, 41, 42, 43, 122, 127]) {
+  for (const count of [
+    0, 1, 2, 3, 12, 18, 24, 25, 27, 28, 41, 42, 43, 122, 127,
+  ]) {
     const books = Array.from({ length: count }, (_, i) => ({
       ...book,
       id: String(i),
@@ -46,6 +48,7 @@ test('balanced responsive scenes retain every catalog entry exactly once with bo
         );
         assert(p.y <= sceneSizes[size].height);
       }
+      if (!count) continue;
       assert(Math.max(...counts.values()) <= sceneSizes[size].capacity);
       assert(Math.max(...counts.values()) - Math.min(...counts.values()) <= 1);
     }

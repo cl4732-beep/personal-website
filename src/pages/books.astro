@@ -6,7 +6,7 @@ import previews from '../data/library-previews.json';
 import CityDrawing from '../components/CityDrawing.astro';
 import { getLibrary } from '../lib/books';
 import { subjects, curateShelf, bookDetails } from '../lib/book-model';
-import { makeScene, sceneSizes } from '../lib/library-scene';
+import { makeScene, sceneSizes, postcardPlacement } from '../lib/library-scene';
 import '../styles/bookshelf.css';
 import '../styles/living-library.css';
 const catalog = await getLibrary();
@@ -15,6 +15,12 @@ const shelfBooks = curateShelf(books);
 const featured = shelfBooks[0];
 const initialDetails = featured ? bookDetails(featured, books) : null;
 const scene = makeScene(books);
+const postcardStyle = (['desktop', 'tablet', 'phone'] as const)
+  .flatMap((size) => {
+    const p = postcardPlacement(scene, size, 0);
+    return [`--${size[0]}postcard-x:${p.x}`, `--${size[0]}postcard-y:${p.y}`];
+  })
+  .join(';');
 const pages = Math.ceil(books.length / sceneSizes.desktop.capacity);
 const years = [
   ...new Set(books.map((b) => b.year).filter((y): y is number => y !== null)),
@@ -211,7 +217,7 @@ const serialized = JSON.stringify(
           No books match these filters.{' '}
           <button id="empty-reset">Show all books</button>
         </p>
-        <div class="shelf-room">
+        <div class="shelf-room" style={postcardStyle}>
           <div class="window-light" aria-hidden="true"></div>
           <ul class="shelves" aria-label="Books on the current shelves">
             {scene

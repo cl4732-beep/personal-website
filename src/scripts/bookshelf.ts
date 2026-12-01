@@ -5,7 +5,11 @@ import {
   bookDetails,
   type ShelfBook,
 } from '../lib/book-model';
-import type { Placement, SceneSize } from '../lib/library-scene';
+import {
+  postcardPlacement,
+  type Placement,
+  type SceneSize,
+} from '../lib/library-scene';
 import { createBookMotion } from './book-motion';
 import { createShelfDOM } from './book-shelf-dom';
 
@@ -171,6 +175,10 @@ if (root) {
     renderActive();
   }
   function renderPage(resetScroll = false) {
+    const postcard = postcardPlacement(scene, size, page);
+    const room = root!.querySelector<HTMLElement>('.shelf-room')!;
+    room.style.setProperty('--postcard-x', String(postcard.x));
+    room.style.setProperty('--postcard-y', String(postcard.y));
     const mounted = shelfDOM.mount(
       scene.filter((entry) => onPage(entry.id)).map((entry) => entry.id),
     );

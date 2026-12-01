@@ -66,7 +66,11 @@ test('horizontal stacks slide intact; a resting upright book has no exposed top 
     assert.equal(pose.corners[1].x - pose.corners[0].x, stack.width);
     assert.equal(pose.corners[2].y - pose.corners[0].y, stack.height);
   }
-  const resting = bookPose(scene[0].desktop, 1000, 0);
+  const resting = bookPose(
+    scene.find((e) => !e.desktop.horizontal && !e.desktop.restYaw)!.desktop,
+    1000,
+    0,
+  );
   assert.equal(resting.sin, 0);
   assert.equal(resting.rise, 0);
   assert(resting.fall === 0);

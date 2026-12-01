@@ -1,0 +1,123 @@
+<!-- Original ink studies for the library's illustrated cover interpretations. -->
+<symbol id="cover-seed" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".65">
+    <circle cx="70" cy="50" r="27" />
+    <circle cx="70" cy="50" r="30" opacity=".4" />
+    {Array.from({ length: 24 }, (_, i) => (
+      <path
+        d={`M70 15v${i % 2 ? 4 : 7}`}
+        transform={`rotate(${i * 15} 70 50)`}
+      />
+    ))}
+    <path d="M70 98V46M70 69Q40 66 44 40Q67 43 70 69ZM70 59Q95 60 99 30Q74 32 70 59Z" />
+    <path d="m48 46 17 18m30-28L76 53M48 93q22 9 44 0" opacity=".6" />
+  </g>
+</symbol>
+<symbol id="cover-eye" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".8">
+    <path d="M9 52Q66 2 131 52Q70 105 9 52ZM13 49Q67 13 128 50M15 58Q70 93 125 58" />
+    <ellipse cx="70" cy="52" rx="24" ry="28" />
+    <ellipse cx="70" cy="52" rx="17" ry="22" />
+    <circle cx="70" cy="52" r="10" fill="currentColor" />
+    <circle cx="66" cy="47" r="3" fill="var(--binding)" stroke="none" />
+    {Array.from({ length: 18 }, (_, i) => (
+      <path d="M70 26v5" transform={`rotate(${i * 20} 70 52)`} opacity=".65" />
+    ))}
+    <path d="M27 30 20 23m22-2-4-9m21 3-1-9m20 9 2-10m17 17 5-9m15 20 7-7M24 85h92M48 91h44" />
+  </g>
+</symbol>
+<symbol id="cover-cosmos" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".6">
+    <circle cx="73" cy="48" r="25" />
+    <path
+      d="M71 23q-23 24 0 50M64 24q-10 23 0 47M82 25q-9 25 0 45"
+      opacity=".45"
+    />
+    <ellipse cx="73" cy="49" rx="57" ry="12" transform="rotate(-25 73 49)" />
+    <path d="m5 102 26-17 17 5 22-13 22 17 23-9 20 17M32 85l8 12m29-20-4 20m53-12-8 15" />
+    {Array.from({ length: 24 }, (_, i) => (
+      <circle
+        cx={8 + ((i * 37) % 126)}
+        cy={5 + ((i * 17) % 77)}
+        r={i % 4 === 0 ? 1 : 0.5}
+        fill="currentColor"
+        stroke="none"
+      />
+    ))}
+    <path d="M17 20h8m-4-4v8M114 18h9m-4-4v8" />
+  </g>
+</symbol>
+<symbol id="cover-city" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".7">
+    <path d="M8 105h124M15 102V64h25v38M40 102V37h23v65M63 102V9h20v93M83 102V28h18v74M101 102V57h23v45M60 9h26M68 8V2h10v6" />
+    {Array.from({ length: 8 }, (_, i) => (
+      <path d={`M67 ${17 + i * 10}h12M44 ${42 + i * 7}h14`} />
+    ))}
+    {Array.from({ length: 4 }, (_, i) => (
+      <path
+        d={`M19 ${72 + i * 8}h17M105 ${65 + i * 9}h15M87 ${37 + i * 15}h10`}
+      />
+    ))}
+    <path d="m5 96 10-6m109 0 11 5M70 103V90h7v13" />
+  </g>
+</symbol>
+<symbol id="cover-forest" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".65">
+    <path d="m7 84 30-23 24 10 25-32 46 45M26 66l11-5 11 11M78 47l8-8 9 11M3 103q33-15 67-4t67 1" />
+    {[15, 32, 109, 124].map((x, i) => (
+      <g transform={`translate(${x} ${i % 2 ? 20 : 9})`}>
+        <path d="M0 72V3m0 5-9 18h18Zm0 12-13 22h26Zm0 15-16 25h32Z" />
+      </g>
+    ))}
+    <path
+      d="m49 94 9-14 17-1 10-12 1 8 8 2-7 5-4 7-1 15h-4l-2-13-12 1-9 13h-5l8-18-9 7-8-5"
+      fill="currentColor"
+      stroke="none"
+    />
+    <circle cx="68" cy="25" r="12" opacity=".65" />
+  </g>
+</symbol>
+<symbol id="cover-history" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".75">
+    <path d="M68 101Q22 84 30 17M72 101q46-17 38-84M49 91h42M58 85V47h24v38M53 47l17-16 17 16ZM55 88h30M64 53v28m12-28v28" />
+    {Array.from({ length: 6 }, (_, i) => (
+      <g transform={`translate(0 ${i * 11})`}>
+        <path
+          d={`M${30 + i} 21q-15-8-12-18q14 3 12 18m${i} 0q14-7 15-17q-13 1-15 17`}
+        />
+        <path
+          d={`M${110 - i} 21q15-8 12-18q-14 3-12 18m${-i} 0q-14-7-15-17q13 1 15 17`}
+        />
+      </g>
+    ))}
+    <path d="M64 18h12m-6-6v12" />
+  </g>
+</symbol>
+<symbol id="cover-blueprint" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".6">
+    <path d="M12 13h116v85H12Z" opacity=".35" />
+    {Array.from({ length: 7 }, (_, i) => (
+      <path d={`M${25 + i * 15} 13v85M12 ${22 + i * 11}h116`} opacity=".16" />
+    ))}
+    <path
+      d="M104 32H74v23H43v25H20M25 75l-5 5 5 5M93 32a11 11 0 1 0 22 0a11 11 0 1 0-22 0M47 43h12v12H47ZM76 69h18v15H76Z"
+      stroke-width="1.2"
+    />
+    <path d="M30 101h80m-13-4v8M8 18v75M5 26h6m-6 56h6" />
+  </g>
+</symbol>
+<symbol id="cover-blocks" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".8">
+    <path d="m15 79 28-13 28 13-28 13Zm0 0v17l28 13 28-13V79M43 92v17M69 47l28-13 28 13-28 13Zm0 0v31l28 13 28-13V47M97 60v31M41 16 69 3l28 13-28 13Zm0 0v31l28 13 28-13V16M69 29v31" />
+    <path d="M17 56h17m-4-4 4 4-4 4M108 14v13m-4-4 4 4 4-4" />
+  </g>
+</symbol>
+<symbol id="cover-botanical" viewBox="0 0 140 110">
+  <g fill="none" stroke="currentColor" stroke-width=".7">
+    <path d="M68 102q10-46 2-90M71 71Q35 76 31 48q29-3 40 23ZM72 50q29 1 34-27q-29 0-34 27ZM70 29Q50 30 48 10q20 0 22 19ZM69 91q24 0 32-20q-25-2-32 20Z" />
+    <path
+      d="m37 54 28 15m34-39-23 16M53 15l14 12m29 50-23 12M47 104h45"
+      opacity=".55"
+    />
+  </g>
+</symbol>

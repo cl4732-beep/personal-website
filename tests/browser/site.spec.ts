@@ -169,13 +169,13 @@ test('three shelves page through the full collection and the index finds books i
   page,
 }) => {
   await page.goto('/books/');
-  await expect(page.locator('.spine:visible')).toHaveCount(41);
+  await expect(page.locator('.spine:visible')).toHaveCount(25);
   const first = await page
     .locator('.spine:visible')
     .first()
     .getAttribute('data-book');
   await page.locator('#shelf-next').click();
-  await expect(page.locator('#shelf-position')).toHaveText('2 / 3');
+  await expect(page.locator('#shelf-position')).toHaveText('2 / 5');
   expect(
     await page.locator('.spine:visible').first().getAttribute('data-book'),
   ).not.toBe(first);
