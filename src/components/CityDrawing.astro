@@ -1,0 +1,95 @@
+---
+import { artworks, type ArtworkKey } from '../data/artwork';
+interface Props {
+  artwork: ArtworkKey;
+  class?: string;
+  eager?: boolean;
+}
+const { artwork, class: className = '', eager = false } = Astro.props;
+const drawing = artworks[artwork];
+---
+
+<a
+  class:list={['city-drawing', className]}
+  href={`/artwork/${artwork}.webp`}
+  data-artwork
+  data-artwork-title={drawing.title}
+  data-artwork-description={drawing.description}
+  aria-label={`Explore the drawing of ${drawing.title}`}
+  aria-haspopup="dialog"
+>
+  <img
+    src={`/artwork/${artwork}-small.webp`}
+    width={drawing.width}
+    height={drawing.height}
+    alt={drawing.description}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+    draggable="false"
+  />
+  <span class="drawing-caption" aria-hidden="true">
+    {drawing.title}
+    <span class="drawing-expand">＋</span>
+  </span>
+</a>
+<style>
+  .city-drawing {
+    display: block;
+    position: relative;
+    width: 100%;
+    text-decoration: none;
+    color: var(--color-text);
+    touch-action: manipulation;
+  }
+  .city-drawing img {
+    width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
+    opacity: 0.78;
+    transition:
+      opacity 180ms ease,
+      transform 240ms ease;
+  }
+  .city-drawing:hover img,
+  .city-drawing:focus-visible img {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+  .drawing-caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    font-style: italic;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    position: absolute;
+    bottom: -8px;
+    left: 0;
+    right: 0;
+  }
+  .drawing-expand {
+    font-size: 15px;
+    font-style: normal;
+  }
+  .city-drawing:hover .drawing-caption,
+  .city-drawing:focus-visible .drawing-caption {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .drawing-caption {
+      opacity: 0.8;
+      font-size: 13px;
+    }
+    .city-drawing img {
+      opacity: 0.9;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .city-drawing:hover img,
+    .city-drawing:focus-visible img {
+      transform: none;
+    }
+  }
+</style>

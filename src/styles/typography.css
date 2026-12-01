@@ -76,3 +76,12 @@ a,
 button {
   -webkit-tap-highlight-color: transparent;
 }
+
+.page-title {
+  font-size: clamp(3.25rem, 6.5vw, 6rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-align: center;
+  font-weight: 400;
+  text-wrap: balance;
+}

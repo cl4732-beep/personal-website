@@ -4,9 +4,23 @@
 <style>
   .site-header {
     text-align: center;
-    padding-top: 64px;
-    padding-bottom: 42px;
+    padding-top: 18px;
+    padding-bottom: 20px;
     font-size: 1.0625rem;
+  }
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .site-header::before,
+  .site-header::after {
+    content: '';
+    width: 34px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
   }
   .site-header a {
     text-decoration: none;
@@ -17,7 +31,7 @@
   @media (max-width: 600px) {
     .site-header {
       padding-top: 32px;
-      padding-bottom: 32px;
+      padding-bottom: 20px;
     }
   }
 </style>

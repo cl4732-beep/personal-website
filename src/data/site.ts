@@ -4,6 +4,7 @@ export const footerLinks = [
   { label: 'Email', href: 'mailto:clacerda27@gsb.columbia.edu' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/clementelacerda' },
   { label: 'Strava', href: 'https://www.strava.com/athletes/7759885' },
+  { label: 'X', href: 'https://x.com/cnmlml' },
 ];
 export const companies = [
   {

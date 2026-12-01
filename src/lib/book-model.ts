@@ -69,15 +69,15 @@ export function spineDesign(id: string) {
     0,
   );
   const palette = [
-    ['#344859', '#f6e9cf'],
-    ['#93524a', '#fff0d4'],
-    ['#e2d2ad', '#44372b'],
-    ['#526451', '#f4e9cb'],
-    ['#b8864b', '#2b231b'],
-    ['#4d4358', '#fff0d4'],
-    ['#d0c6b7', '#362f27'],
-    ['#465b76', '#f8eaca'],
-    ['#855b47', '#fff0d4'],
+    ['#253c52', '#e7c995'],
+    ['#985139', '#f5dfb6'],
+    ['#dec79e', '#423321'],
+    ['#62634b', '#f4dfb5'],
+    ['#b58242', '#2b231b'],
+    ['#62444b', '#f2d6a2'],
+    ['#c6b495', '#362f27'],
+    ['#334b69', '#e3c79a'],
+    ['#81523d', '#f5dca9'],
   ];
   const [color, ink] = palette[seed % palette.length];
   return {
@@ -88,4 +88,108 @@ export function spineDesign(id: string) {
     variant: seed % 5,
     motif: seed % 6,
   };
+}
+
+export const SHELF_PAGE_SIZE = 23;
+export function curateShelf(books: LibraryBook[]) {
+  const titles = [
+    'The Creative Act',
+    'Ways of Seeing',
+    'Hyperion',
+    'The Fountainhead',
+    'Of Wolves and Men',
+    'The Lessons of History',
+    'I and Thou',
+    'The Hitchhiker',
+    'Working Backwards',
+    'Buy Then Build',
+    'Daring Greatly',
+    'From Strength to Strength',
+    'Jonathan Livingston Seagull',
+    'The Art of Winning',
+    'The Path to Power',
+  ];
+  const featured = titles
+    .map((title) =>
+      books.find(
+        (book) =>
+          normalize(book.name).startsWith(normalize(title)) &&
+          !book.name.includes('(reread)'),
+      ),
+    )
+    .filter((book): book is LibraryBook => Boolean(book));
+  const ids = new Set(featured.map((book) => book.id));
+  return [...featured, ...books.filter((book) => !ids.has(book.id))];
+}
+/** A display case: seven upright books, a vase, then two mixed shelves. */
+export function arrangeShelf(books: LibraryBook[]) {
+  const groups: {
+    stacked: boolean;
+    books: LibraryBook[];
+    decoration?: boolean;
+  }[] = [];
+  books
+    .slice(0, 7)
+    .forEach((book) => groups.push({ stacked: false, books: [book] }));
+  groups.push({ stacked: false, books: [], decoration: true });
+  for (let i = 7; i < books.length; i += 8) {
+    const row = books.slice(i, i + 8);
+    const stackFirst = Math.floor((i - 7) / 8) % 2 === 1;
+    if (row.length < 3) {
+      row.forEach((book) => groups.push({ stacked: false, books: [book] }));
+      continue;
+    }
+    if (stackFirst) {
+      groups.push({ stacked: true, books: row.slice(0, 3) });
+      row
+        .slice(3)
+        .forEach((book) => groups.push({ stacked: false, books: [book] }));
+    } else {
+      row
+        .slice(0, -3)
+        .forEach((book) => groups.push({ stacked: false, books: [book] }));
+      groups.push({ stacked: true, books: row.slice(-3) });
+    }
+  }
+  return groups;
+}
+export function bindingVariant(book: LibraryBook) {
+  const title = normalize(book.name);
+  if (title.startsWith('the creative act')) return 1;
+  if (title.startsWith('ways of seeing')) return 2;
+  if (
+    title.startsWith('hyperion') ||
+    title.startsWith('buy then build') ||
+    title.startsWith('the art of winning')
+  )
+    return 3;
+  if (
+    title.startsWith('the fountainhead') ||
+    title.startsWith('working backwards') ||
+    title.startsWith('jonathan livingston')
+  )
+    return 2;
+  if (title.startsWith('the path to power')) return 4;
+  if (title.startsWith('of wolves and men')) return 4;
+  if (title.startsWith('the lessons of history')) return 0;
+  return Array.from(book.id).reduce((n, c) => n + c.charCodeAt(0), 0) % 8;
+}
+
+/** Explicit reread suffixes share a record; distinct volumes and editions stay separate. */
+export function readingHistory(book: LibraryBook, books: LibraryBook[]) {
+  const title = (value: string) =>
+    normalize(value.replace(/\s*\(reread\)\s*/gi, ''));
+  const surname = (value: string) => normalize(value).split(' ').at(-1);
+  return books
+    .filter(
+      (other) =>
+        other.status === 'Read' &&
+        title(other.name) === title(book.name) &&
+        surname(other.author) === surname(book.author),
+    )
+    .map((other) => ({
+      date: other.dateFinished,
+      audiobook: other.isAudiobook,
+    }))
+    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
 }

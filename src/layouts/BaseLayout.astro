@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ArtworkViewer from '../components/ArtworkViewer.astro';
 import '../styles/typography.css';
 import '../styles/prose.css';
 interface Props {
@@ -47,12 +48,13 @@ const imageUrl = new URL(ogImage, Astro.site);
       title="Clemente Lacerda — Writing"
       href="/rss.xml"
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f8e6d3" />
   </head>
   <body>
     <a href="#main" class="skip-link">
       Skip to content
     </a>
     <slot />
+    <ArtworkViewer />
   </body>
 </html>

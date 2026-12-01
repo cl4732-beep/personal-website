@@ -102,3 +102,35 @@ Production checks on December 1 confirmed the new homepage, writing index/articl
 - Gave the independent detail card and index more vertical room. Hid the selected spine’s redundant tooltip and simplified its Goodreads link label.
 - Switched tablets at 1100 pixels and below to the mobile dialogs and bottom sheet so three columns never crowd the shelf.
 - Updated the README and rechecked desktop alignment, tablet/mobile dialogs, filtering, and keyboard focus.
+
+## December 1, 2026 — Living Library brand and expandable city drawings
+
+- Applied warm textured paper and cobalt ink consistently to Home, Books, Writing, articles, dialog surfaces, browser theme color, and sharing artwork.
+- Added a shared large, centered EB Garamond page-title style; retained colored Allura essay titles. The homepage name appears once; inner pages use a small name masthead with ink rules.
+- Added individual, detailed illustrations of Rio de Janeiro, São Paulo, Singapore, Central Park and surrounding Manhattan, Paris, and a notebook/fountain pen. Created transparent full-resolution assets and smaller WebP thumbnails.
+- Placed five cities in the homepage margins; writing, articles, and the library use related illustrations. Drawings flow below the content on smaller screens.
+- Made every drawing a named, keyboard-accessible image link with an expanded viewer. Added 1×–6× zoom, button/keyboard/wheel controls, double-click, pinch, drag-to-pan, Fit drawing, and original-image access.
+- Added native dialog focus containment, Escape/outside-click dismissal, focus restoration, background scroll locking, reduced-motion support, and readable image-load recovery. Kept direct image links working without JavaScript.
+- Reworked the bookshelf into upright books and occasional horizontal stacks, preserving every catalog entry and filter position. Added warmer varied bindings, corner wear, subject-inspired line illustrations, leaning volumes, ribbons, and decorative tabs.
+- Restyled book details as a paper library card with blue rules, a paperclip, graph-paper backing, and real reading records. Grouped explicit rereads without inventing dates, notes, or ratings.
+- Removed article tag pills from the visible layout to keep the new typography quiet; retained the underlying frontmatter and article content.
+- Added X to the shared footer at https://x.com/cnmlml.
+- Added tests for shelf arrangement, reread records, drawing access, desktop zoom/pan, phone pinch, keyboard/focus behavior, image failure, and no-JavaScript image links.
+- Updated README and added `docs/DESIGN_SYSTEM.md` to record colors, typography, assets, layout, and interaction rules.
+
+### Reference-matched Living Library refinement
+
+- Replaced procedural book surfaces with eight illustrated antique cloth/leather bindings in a shared WebP atlas, retaining live, accessible title/author text and subject motifs.
+- Added the reference's leafy upper-left branch, upper-right hilltop village, porcelain vase, illustrated walnut shelf, and aged blank checkout card with graph-paper backing and a brass clip.
+- Reduced each display to 23 books and three shelves, with larger upper-shelf volumes, smaller lower-shelf volumes, and horizontal stacks. Added Previous/More books navigation; retained all 122 published records in the full index and list.
+- Curated the opening display around titles in the reference, using the actual catalog identities and authors. The Creative Act's detail card opens initially on desktop without moving keyboard focus.
+- Made year, subject, and search controls compact. Broad subjects and detailed topics are in one dialog. Filters skip cases with no matches; the index opens the selected book's case automatically. Nonmatching books stay on their shelf and dim.
+- Adapted to four-column phone shelves, a separate mobile index search, and the paper detail bottom sheet. Fixed horizontal title layout, drawing focus/scroll restoration, and full-resolution city aspect ratios.
+- Regenerated the favicon and social-sharing image in the paper/cobalt identity; added a reproducible social-image script.
+- Added browser coverage for shelf pagination and cross-case index selection; retained no-JavaScript access to the full catalog and drawing images.
+
+### Verification
+
+- Passed the strict production build with live Notion reads, six unit tests, and twelve browser tests.
+- Checked Home, Books, Writing, and an article for horizontal overflow at 320, 390, 1024, 1151, and 1440 pixels.
+- Validated all 21 optimized WebP files and the eight binding-atlas crop rectangles. Reviewed desktop and phone renders, the paper detail card, and the sharing image.

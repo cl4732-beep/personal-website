@@ -12,11 +12,12 @@ const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
 ---
 
 <PageLayout
+  artwork="writing"
   title="Writing — Clemente Lacerda"
   description="Essays, notes, and ideas by Clemente Lacerda."
 >
   <section class="writing-index">
-    <h1>Writing</h1>
+    <h1 class="page-title">Writing</h1>
     {years.map((year) => (
       <section class="year" aria-labelledby={`year-${year}`}>
         <h2 id={`year-${year}`}>{year}</h2>
@@ -47,7 +48,7 @@ const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
 </PageLayout>
 <style>
   .writing-index {
-    max-width: 620px;
+    max-width: 680px;
     margin: auto;
   }
   h1 {
@@ -76,7 +77,7 @@ const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
   }
   li a {
     font-family: var(--font-handwriting);
-    font-size: 28px;
+    font-size: 30px;
     line-height: 1.25;
     color: var(--ink);
     text-decoration: none;

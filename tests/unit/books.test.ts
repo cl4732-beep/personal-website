@@ -5,6 +5,8 @@ import {
   normalize,
   sortBooks,
   spineDesign,
+  arrangeShelf,
+  readingHistory,
   type LibraryBook,
 } from '../../src/lib/book-model.ts';
 const book: LibraryBook = {
@@ -22,6 +24,44 @@ const book: LibraryBook = {
   goodreadsKind: 'search',
   sources: [],
 };
+
+test('shelf arrangements preserve each book and its order across vertical and stacked groups', () => {
+  const books = Array.from({ length: 27 }, (_, i) => ({
+    ...book,
+    id: String(i),
+  }));
+  const groups = arrangeShelf(books);
+  assert.deepEqual(
+    groups.flatMap((g) => g.books.map((b) => b.id)),
+    books.map((b) => b.id),
+  );
+  assert(groups.some((g) => g.stacked));
+  assert(groups.filter((g) => g.stacked).every((g) => g.books.length === 3));
+});
+
+test('reading records combine explicit rereads without inventing dates or conflating volumes', () => {
+  const first = {
+    ...book,
+    name: 'The Lessons of History',
+    author: 'Will Durant',
+  };
+  const second = {
+    ...first,
+    id: 'b',
+    name: 'The Lessons of History (reread)',
+    author: 'Will & Ariel Durant',
+    dateFinished: null,
+  };
+  const distinct = {
+    ...first,
+    id: 'c',
+    name: 'The Lessons of History: A study guide',
+  };
+  assert.deepEqual(readingHistory(first, [first, second, distinct]), [
+    { date: '2025-03-12', audiobook: false },
+    { date: null, audiobook: false },
+  ]);
+});
 
 test('filters intersect year, broad subject, and accent-insensitive title/author words', () => {
   assert(matchesBook(book, '2025', 'business', 'tem RONY'));

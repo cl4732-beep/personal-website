@@ -20,16 +20,17 @@
   src: url('/fonts/allura.woff2') format('woff2');
 }
 :root {
-  --color-bg: #fff;
-  --color-surface: #f5f7fc;
-  --color-text: #2146ad;
-  --color-text-muted: #2146ad;
-  --color-accent: #2146ad;
-  --color-accent-hover: #173480;
-  --color-border: #d7dff1;
-  --color-code-bg: #f5f7fc;
-  --color-link: #2146ad;
-  --color-link-hover: #173480;
+  --color-bg: #f8e6d3;
+  --paper-texture: url('/textures/paper.svg');
+  --color-surface: #fbf0e2;
+  --color-text: #183b8b;
+  --color-text-muted: #183b8b;
+  --color-accent: #183b8b;
+  --color-accent-hover: #102b6a;
+  --color-border: #183b8b33;
+  --color-code-bg: #fbf0e2;
+  --color-link: #183b8b;
+  --color-link-hover: #102b6a;
   --font-serif: 'EB Garamond', Georgia, serif;
   --font-mono: ui-monospace, monospace;
   --font-handwriting: Allura, cursive;
@@ -57,17 +58,17 @@
   --space-5xl: 8rem;
   --content-max-width: 40rem;
   --transition-base: 160ms ease;
-  --astro-code-color-text: #2146ad;
-  --astro-code-color-background: #f5f7fc;
+  --astro-code-color-text: #183b8b;
+  --astro-code-color-background: #fbf0e2;
   --astro-code-token-constant: #704466;
   --astro-code-token-string: #286861;
   --astro-code-token-comment: #536278;
   --astro-code-token-keyword: #8b3d4b;
-  --astro-code-token-parameter: #2146ad;
-  --astro-code-token-function: #2146ad;
+  --astro-code-token-parameter: #183b8b;
+  --astro-code-token-function: #183b8b;
   --astro-code-token-string-expression: #286861;
-  --astro-code-token-punctuation: #2146ad;
-  --astro-code-token-link: #2146ad;
+  --astro-code-token-punctuation: #183b8b;
+  --astro-code-token-link: #183b8b;
 }
 *,
 *::before,
@@ -76,6 +77,7 @@
 }
 html {
   background: var(--color-bg);
+  background-image: var(--paper-texture);
   -webkit-font-smoothing: antialiased;
   scroll-behavior: smooth;
 }
@@ -83,11 +85,12 @@ body {
   margin: 0;
   color: var(--color-text);
   background: var(--color-bg);
+  background-image: var(--paper-texture);
   font: 400 var(--text-base)/var(--leading-body) var(--font-serif);
   min-height: 100svh;
 }
 ::selection {
-  background: #2146ad;
+  background: #183b8b;
   color: #fff;
 }
 img,
@@ -116,7 +119,7 @@ button:disabled {
   margin-inline: auto;
 }
 .container.wide {
-  --content-max-width: 1260px;
+  --content-max-width: 1440px;
 }
 .visually-hidden {
   position: absolute;
@@ -142,7 +145,7 @@ button:disabled {
   left: 12px;
   transform: translateY(-150%);
   z-index: 100;
-  background: white;
+  background: var(--color-bg);
   padding: 8px 16px;
 }
 .skip-link:focus {

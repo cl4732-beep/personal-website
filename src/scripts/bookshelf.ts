@@ -2,6 +2,7 @@ import {
   matchesBook,
   normalize,
   subjects,
+  readingHistory,
   type LibraryBook,
 } from '../lib/book-model';
 
@@ -17,6 +18,31 @@ if (root) {
   const detail = el<HTMLDialogElement>('book-detail');
   const subjectDialog = el<HTMLDialogElement>('subjects-dialog');
   const search = el<HTMLInputElement>('book-search');
+  const mobileSearch = el<HTMLInputElement>('mobile-book-search');
+  const shelfPages = Array.from(
+    root.querySelectorAll<HTMLElement>('[data-shelf-page]'),
+  );
+  let pageIndex = 0,
+    matchingPages = shelfPages.map((_, i) => i);
+  function updatePager() {
+    const current = matchingPages.indexOf(pageIndex);
+    el('shelf-position').textContent =
+      `${Math.max(0, current) + 1} / ${Math.max(1, matchingPages.length)}`;
+    el<HTMLButtonElement>('shelf-prev').disabled = current <= 0;
+    el<HTMLButtonElement>('shelf-next').disabled =
+      current < 0 || current >= matchingPages.length - 1;
+    el('shelf-navigation').hidden = matchingPages.length === 0;
+  }
+  function setPage(index: number) {
+    pageIndex = Math.max(0, Math.min(shelfPages.length - 1, index));
+    shelfPages.forEach((page, i) => (page.hidden = i !== pageIndex));
+    if (
+      selected &&
+      !shelfPages[pageIndex]?.querySelector(`[data-book="${selected}"]`)
+    )
+      closeDetail();
+    updatePager();
+  }
   const mobile = window.matchMedia('(max-width: 1100px)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let year = 'all',
@@ -44,6 +70,23 @@ if (root) {
         .filter((b) => matchesBook(b, year, subject, search.value))
         .map((b) => b.id),
     );
+    matchingPages = shelfPages.flatMap((page, i) =>
+      Array.from(page.querySelectorAll<HTMLElement>('[data-slot]')).some(
+        (slot) => matched.has(slot.dataset.slot!),
+      )
+        ? [i]
+        : [],
+    );
+    if (matchingPages.length && !matchingPages.includes(pageIndex))
+      setPage(matchingPages[0]);
+    updatePager();
+    mobileSearch.value = search.value;
+    el('subject-label').textContent =
+      subject === 'all'
+        ? 'All subjects'
+        : subject.startsWith('topic:')
+          ? subject.slice(6)
+          : subjects.find((s) => s.id === subject)?.label || 'All subjects';
     const filtered =
       year !== 'all' || subject !== 'all' || !!search.value.trim();
     root!.classList.toggle('is-filtered', filtered);
@@ -78,6 +121,7 @@ if (root) {
     el('result-count').textContent = filtered
       ? `${matched.size} of ${books.length} books`
       : `${books.length} books`;
+    el('result-count').classList.toggle('visually-hidden', !filtered);
     el('reset-filters').hidden = !filtered;
     el('empty-results').hidden = matched.size > 0;
     el('index-empty').hidden = matched.size > 0;
@@ -90,11 +134,17 @@ if (root) {
     year = 'all';
     subject = 'all';
     search.value = '';
+    el<HTMLSelectElement>('year-filter').value = 'all';
+    setPage(0);
     applyFilters();
   }
-  function choose(id: string, button: HTMLElement) {
+  function choose(id: string, button: HTMLElement, focus = true) {
     const b = byId.get(id);
     if (!b) return;
+    const page = shelfPages.findIndex((page) =>
+      Boolean(page.querySelector(`[data-book="${id}"]`)),
+    );
+    if (page >= 0 && page !== pageIndex) setPage(page);
     opener = button;
     selected = id;
     root!
@@ -117,6 +167,32 @@ if (root) {
       .filter(Boolean)
       .join(' · ');
     el('detail-blurb').textContent = b.blurb;
+    const history = readingHistory(b, books);
+    const record = el('detail-history');
+    record.replaceChildren();
+    if (b.status === 'Reading') {
+      const row = document.createElement('li');
+      row.textContent = 'Currently reading';
+      record.append(row);
+    }
+    for (const entry of history) {
+      const row = document.createElement('li');
+      const date = document.createElement('span');
+      date.textContent = entry.date
+        ? new Date(entry.date).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })
+        : 'Date not recorded';
+      const format = document.createElement('span');
+      format.textContent = entry.audiobook ? 'Audio' : 'Read';
+      row.append(date, format);
+      record.append(row);
+    }
+    if (history.length > 1)
+      el('detail-year').textContent += ` · Read ${history.length} times`;
     const link = el<HTMLAnchorElement>('detail-goodreads');
     link.href = b.goodreadsUrl;
     link.textContent =
@@ -138,7 +214,7 @@ if (root) {
           });
       }
     }
-    el('detail-close').focus({ preventScroll: true });
+    if (focus) el('detail-close').focus({ preventScroll: true });
   }
   root.addEventListener('click', (event) => {
     const target = event.target as Element;
@@ -156,6 +232,8 @@ if (root) {
     const s = target.closest<HTMLElement>('[data-subject]');
     if (s) {
       subject = s.dataset.subject!;
+      subjectDialog.close();
+      el('subjects-open').focus();
       applyFilters();
       return;
     }
@@ -176,6 +254,33 @@ if (root) {
     }
   });
   search.addEventListener('input', applyFilters);
+  mobileSearch.addEventListener('input', () => {
+    search.value = mobileSearch.value;
+    applyFilters();
+  });
+  el<HTMLSelectElement>('year-filter').addEventListener('change', (event) => {
+    year = (event.target as HTMLSelectElement).value;
+    applyFilters();
+  });
+  for (const [id, delta] of [
+    ['shelf-prev', -1],
+    ['shelf-next', 1],
+  ] as const) {
+    el(id).addEventListener('click', () => {
+      const next = matchingPages[matchingPages.indexOf(pageIndex) + delta];
+      if (next === undefined) return;
+      setPage(next);
+      if (!mobile.matches) {
+        const first = shelfPages[pageIndex].querySelector<HTMLElement>(
+          '.book-slot:not(.not-matching) .spine',
+        );
+        if (first) {
+          detail.setAttribute('open', '');
+          choose(first.dataset.book!, first, false);
+        }
+      }
+    });
+  }
   el('reset-filters').addEventListener('click', reset);
   el('empty-reset').addEventListener('click', reset);
   el('subjects-open').addEventListener('click', () => {
@@ -197,7 +302,7 @@ if (root) {
   el('index-open').addEventListener('click', () => {
     if (index.open) index.close();
     index.showModal();
-    search.focus();
+    mobileSearch.focus();
   });
   el('index-close').addEventListener('click', () => index.close());
   el('detail-close').addEventListener('click', () => closeDetail(true));
@@ -230,16 +335,25 @@ if (root) {
   el('library-controls').hidden = false;
   adapt();
   applyFilters();
+  if (!mobile.matches && root.dataset.featuredBook) {
+    const first = root.querySelector<HTMLElement>(
+      `.spine[data-book="${root.dataset.featuredBook}"]`,
+    );
+    if (first) {
+      detail.setAttribute('open', '');
+      choose(root.dataset.featuredBook, first, false);
+    }
+  }
   // Standard list semantics with convenient optional arrow-key movement on the shelf.
   root
-    .querySelector('.shelves')
+    .querySelector('.library-main')
     ?.addEventListener('keydown', (event: Event) => {
       const e = event as KeyboardEvent;
       const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!delta) return;
       const buttons = Array.from(
         root.querySelectorAll<HTMLButtonElement>('.spine'),
-      );
+      ).filter((button) => button.getClientRects().length);
       const i = buttons.indexOf(e.target as HTMLButtonElement);
       if (i < 0) return;
       const next = buttons[i + delta];

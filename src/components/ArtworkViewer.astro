@@ -1,0 +1,196 @@
+<dialog
+  id="artwork-viewer"
+  class="artwork-viewer"
+  aria-labelledby="artwork-title"
+  aria-describedby="artwork-description"
+>
+  <header class="artwork-heading">
+    <div>
+      <h2 id="artwork-title"></h2>
+      <p id="artwork-description"></p>
+    </div>
+    <button id="artwork-close" aria-label="Close drawing">
+      ×
+    </button>
+  </header>
+  <div
+    id="artwork-stage"
+    class="artwork-stage"
+    tabindex="0"
+    aria-label="Drawing canvas. Use plus and minus to zoom, arrow keys to pan, and zero to fit the drawing."
+  >
+    <img id="artwork-image" alt="" draggable="false" />
+    <p id="artwork-loading" role="status">
+      Loading drawing…
+    </p>
+  </div>
+  <footer class="artwork-controls">
+    <p class="artwork-hint">Scroll or pinch to zoom · Drag to explore</p>
+    <div class="zoom-controls" role="group" aria-label="Drawing zoom">
+      <button id="artwork-minus" aria-label="Zoom out">
+        −
+      </button>
+      <output id="artwork-zoom" aria-live="polite">
+        1×
+      </output>
+      <button id="artwork-plus" aria-label="Zoom in">
+        +
+      </button>
+      <button id="artwork-reset">Fit drawing</button>
+    </div>
+    <a id="artwork-original" href="#" target="_blank" rel="noopener noreferrer">
+      Open image ↗
+    </a>
+  </footer>
+</dialog>
+<script>
+  import '../scripts/artwork-viewer';
+</script>
+<style>
+  .artwork-viewer {
+    width: calc(100% - 40px);
+    max-width: 1600px;
+    height: calc(100svh - 40px);
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: 0 15px 90px #241c1640;
+    overflow: hidden;
+  }
+  .artwork-viewer[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .artwork-viewer::backdrop {
+    background: #1c192559;
+    backdrop-filter: blur(5px);
+  }
+  .artwork-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 28px 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .artwork-heading h2 {
+    font-size: 30px;
+    margin: 0 0 3px;
+  }
+  .artwork-heading p {
+    font-size: 16px;
+    margin: 0;
+  }
+  #artwork-close {
+    font-size: 34px;
+    line-height: 1;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+  .artwork-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    cursor: zoom-in;
+    outline-offset: -5px;
+  }
+  .artwork-stage.is-zoomed {
+    cursor: grab;
+  }
+  .artwork-stage.is-dragging {
+    cursor: grabbing;
+  }
+  #artwork-image {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    mix-blend-mode: multiply;
+    user-select: none;
+    transform-origin: center;
+    pointer-events: none;
+  }
+  #artwork-loading {
+    position: absolute;
+    inset: 45% 20px auto;
+    text-align: center;
+    font-style: italic;
+    pointer-events: none;
+  }
+  .artwork-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 28px 18px;
+    font-size: 16px;
+    border-top: 1px solid var(--color-border);
+  }
+  .artwork-controls p {
+    margin: 0;
+  }
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zoom-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 25px;
+  }
+  .zoom-controls button:disabled {
+    opacity: 0.35;
+  }
+  #artwork-reset {
+    font-size: 16px;
+    padding-inline: 10px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  #artwork-zoom {
+    min-width: 38px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 760px) {
+    .artwork-viewer {
+      width: 100%;
+      height: 100svh;
+      max-width: 100%;
+      margin: 0;
+      border: 0;
+    }
+    .artwork-heading {
+      padding: 16px 18px 8px;
+      gap: 10px;
+    }
+    .artwork-heading h2 {
+      font-size: 26px;
+    }
+    .artwork-heading p {
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .artwork-controls {
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+      gap: 4px 18px;
+    }
+    .artwork-hint {
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+    }
+    .artwork-controls > a {
+      font-size: 14px;
+    }
+  }
+</style>

@@ -21,10 +21,14 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
 });
 ---
 
-<PageLayout title={frontmatter.title} description={frontmatter.description}>
+<PageLayout
+  title={frontmatter.title}
+  description={frontmatter.description}
+  artwork="article"
+>
   <article class="post">
     <header class="post-header">
-      <h1>{frontmatter.title}</h1>
+      <h1 class="page-title">{frontmatter.title}</h1>
       <div class="post-meta">
         <time datetime={frontmatter.date.toISOString()}>{formattedDate}</time>
         {formattedUpdated && (
@@ -36,13 +40,6 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
           </span>
         )}
       </div>
-      {frontmatter.tags && frontmatter.tags.length > 0 && (
-        <div class="post-tags">
-          {frontmatter.tags.map((tag) => (
-            <span class="tag">{tag}</span>
-          ))}
-        </div>
-      )}
     </header>
     <div class="prose">
       <slot />
@@ -77,13 +74,15 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
 
   .post-header {
     margin-bottom: var(--space-3xl);
+    text-align: center;
   }
   .back-link {
     margin-top: 4rem;
   }
 
   .post-header h1 {
-    margin-bottom: var(--space-sm);
+    margin-bottom: 20px;
+    font-size: clamp(2.6rem, 5vw, 4.4rem);
   }
 
   .post-meta {

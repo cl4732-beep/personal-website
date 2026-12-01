@@ -1,0 +1,84 @@
+---
+import CityDrawing from './CityDrawing.astro';
+interface Props {
+  variant: 'writing' | 'library' | 'article';
+}
+const { variant } = Astro.props;
+---
+
+<div
+  class:list={['page-ornaments', `ornaments-${variant}`]}
+  aria-label="Drawings in the margins"
+>
+  <CityDrawing
+    artwork={variant === 'library' ? 'branch' : 'paris'}
+    class="ornament-first"
+  />
+  <CityDrawing
+    artwork={variant === 'library' ? 'village' : 'notebook'}
+    class="ornament-last"
+  />
+</div>
+<style>
+  .page-ornaments {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+  }
+  .page-ornaments :global(.city-drawing) {
+    position: absolute;
+    pointer-events: auto;
+    width: clamp(155px, 17vw, 245px);
+  }
+  .page-ornaments :global(.ornament-first) {
+    top: 68px;
+    left: max(20px, calc((100% - 1540px) / 2));
+  }
+  .page-ornaments :global(.ornament-last) {
+    right: max(20px, calc((100% - 1540px) / 2));
+    bottom: 120px;
+  }
+  .ornaments-library :global(.ornament-last) {
+    top: 18px;
+    bottom: auto;
+    right: 0;
+    width: clamp(230px, 22.8vw, 350px);
+  }
+  .ornaments-library :global(.ornament-first) {
+    top: -35px;
+    left: 0;
+    width: clamp(250px, 25.4vw, 390px);
+  }
+  .ornaments-library :global(img) {
+    opacity: 1;
+  }
+  .ornaments-article :global(.ornament-first) {
+    top: 140px;
+    width: 170px;
+  }
+  @media (max-width: 1150px) {
+    .page-ornaments {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      width: min(540px, calc(100% - 48px));
+      margin: 48px auto 0;
+    }
+    .page-ornaments :global(.city-drawing) {
+      position: relative;
+      inset: auto;
+      width: 42%;
+      max-width: 190px;
+    }
+    .ornaments-library {
+      margin-top: 28px;
+    }
+    .ornaments-library :global(.ornament-first),
+    .ornaments-library :global(.ornament-last) {
+      inset: auto;
+      width: 44%;
+    }
+  }
+</style>

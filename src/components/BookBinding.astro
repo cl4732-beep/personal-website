@@ -1,0 +1,50 @@
+---
+import atlas from '../data/bindings.json';
+interface Props {
+  variant: number;
+  horizontal?: boolean;
+}
+const { variant, horizontal = false } = Astro.props;
+const f = atlas.frames[variant % atlas.frames.length];
+---
+
+<svg
+  class="binding-art"
+  viewBox={
+    horizontal
+      ? `0 0 ${f.height} ${f.width}`
+      : `${f.x} ${f.y} ${f.width} ${f.height}`
+  }
+  preserveAspectRatio="none"
+  aria-hidden="true"
+>
+  {horizontal ? (
+    <g
+      transform={`translate(0 ${f.width}) rotate(-90) translate(${-f.x} ${-f.y})`}
+    >
+      <image
+        href="/artwork/bindings.webp"
+        width={atlas.width}
+        height={atlas.height}
+      />
+    </g>
+  ) : (
+    <image
+      href="/artwork/bindings.webp"
+      width={atlas.width}
+      height={atlas.height}
+    />
+  )}
+</svg>
+<style>
+  .binding-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+</style>

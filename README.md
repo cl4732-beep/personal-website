@@ -2,9 +2,9 @@
 
 A small personal website at **[lacerda.cl](https://lacerda.cl)**: a short introduction, writing, and an interactive bookshelf. Built with Astro 5 and deployed to Vercel from GitHub `main`.
 
-The visual system uses white, cobalt blue (`#2146ad`), and self-hosted EB Garamond. Writing titles use Allura and individual ink colors. The bookshelf adds textured bindings and wooden shelves.
+The visual system uses warm textured paper (`#f8e6d3`), cobalt blue (`#183b8b`), and self-hosted EB Garamond. Writing titles use Allura and individual ink colors. The bookshelf adds textured bindings and wooden shelves.
 
-See [CHANGELOG.md](CHANGELOG.md) for the complete redesign record and [book-catalog-research.json](docs/book-catalog-research.json) for bibliography research notes.
+See [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) for the shared visual rules, [CHANGELOG.md](CHANGELOG.md) for the complete redesign record and [book-catalog-research.json](docs/book-catalog-research.json) for bibliography research notes.
 
 ## Run locally
 
@@ -42,7 +42,7 @@ Previous About, Strava dashboard, travel-map, and project URLs permanently redir
 - Companies, contact destinations, and writing ink colors: `src/data/site.ts`.
 - Essays: `src/data/writings/*.mdx`; drafts remain excluded.
 - Fonts and core styles: `public/fonts/`, `src/styles/global.css`, and `src/styles/typography.css`. Font licenses are included alongside the font files.
-- Bookshelf appearance: `src/components/BookSpine.astro` and `src/styles/bookshelf.css`.
+- Bookshelf appearance: `src/components/BookSpine.astro`, `BookBinding.astro`, and `src/styles/living-library.css`; shared interaction styles remain in `bookshelf.css`.
 - Bookshelf interaction: `src/scripts/bookshelf.ts`; filtering and sorting: `src/lib/book-model.ts`.
 
 ## Maintain the bookshelf
@@ -60,7 +60,7 @@ Four additive Notion fields drive the details and filters:
 | `Library blurb`   | Rich text    | Short editorial description                     |
 | `Goodreads`       | URL          | Book page or a clearly labeled Goodreads search |
 
-The six subjects are Fiction, Business & investing, Science & technology, History & biography, Life & philosophy, and Creativity & craft. Visitors see short labels; **All subjects** reveals the detailed topics. Year, subject/topic, and title/author search combine. Filtering preserves shelf positions: matching books pull forward and other bindings dim. The desktop shelf is centered between equal-width side panels, with book details on the left and the searchable index on the right. At 1100 pixels and below, the index uses a dialog and details use a bottom sheet. List view and a no-JavaScript catalog are also available.
+The six subjects are Fiction, Business & investing, Science & technology, History & biography, Life & philosophy, and Creativity & craft. Visitors see short labels; **All subjects** reveals the detailed topics. Year, subject/topic, and title/author search combine. Filtering preserves shelf positions: matching books pull forward and other bindings dim. The desktop composition places three illustrated shelves between the paper detail card on the left and the index on the right. It shows up to 23 books at a time, with Previous/More books controls for the remaining cases. The index and list retain all 122 entries; choosing a title opens its case automatically. The compact top row contains year, subject, and title/author search. Six broad subjects and detailed topics live inside the subject dialog. At 1100 pixels and below, the index uses a dialog and details use a bottom sheet. List view and a no-JavaScript catalog are also available.
 
 `src/data/books/metadata.json` stores the initial descriptions, taxonomy, bibliography references, and Goodreads link types. Descriptions are original editorial summaries, not quotations or personal reviews. 120 identities were matched in Open Library; _Rebeldes Têm Asas_ and _The Compounders_ retain the identities from the reading library. Of the 122 links, 28 use book identifiers found in Open Library and 94 use **Find on Goodreads** searches. Direct Goodreads pages could not be independently inspected during implementation; a search URL is used instead of inventing a book ID.
 
@@ -97,3 +97,13 @@ Push to GitHub `main` to trigger the existing Vercel production integration for 
 `.github/workflows/scheduled-rebuild.yml` requests a daily Vercel rebuild at 08:00 UTC through the existing `VERCEL_DEPLOY_HOOK` GitHub Actions secret. GitHub can disable scheduled workflows after repository inactivity. The workflow now fails clearly if the secret is missing or the hook returns an error. A manual run is available from GitHub Actions.
 
 After deployment, verify the custom domain, `/books/`, `/writings/`, article URLs, RSS, and the retired-route redirects. To roll back the redesign, revert its commit on `main` and let Vercel redeploy; the additive Notion fields can remain without affecting the old reader.
+
+## Drawings and the Living Library
+
+The homepage includes Rio, São Paulo, Singapore, New York, and Paris as small ink drawings. Writing, articles, and Books carry the same paper, large centered heading style, and illustrated margins. Every drawing opens a full-resolution viewer with button/keyboard zoom, wheel zoom, touch pinch, drag-to-pan, Fit drawing, and Escape/close with focus restoration. Without JavaScript its link opens the image directly. Full drawing images load only when opened; optimized thumbnails keep the page lighter. Shared shelf materials use a single binding atlas, a wood plank, and a blank paper-card asset.
+
+Artwork metadata is in `src/data/artwork.ts`; drawing links, page ornaments, and the viewer are shared components. WebP assets are in `public/artwork/`; paper grain is in `public/textures/paper.svg`. The illustrations are generated artistic studies. The viewer and responsive behavior are covered by browser tests.
+
+The Living Library follows the approved reference with a branch at the upper left, a hilltop village at the upper right, a ceramic vase, wooden planks, and eight antique binding textures. Up to 23 books form each three-shelf display, mixing horizontal stacks and upright volumes. Phones use four columns. The full collection remains accessible through search, filters, the index, and List view. Its paper detail card includes catalog-backed reading records. Book wear, tabs, and ribbons are visual details, not fabricated notes or ratings. The footer includes [X](https://x.com/cnmlml).
+
+Regenerate the sharing image with `node scripts/generate-social-image.mjs` after changing the main visual identity. Browser tests also cover paging across shelf cases and drawing zoom/pan, touch pinch, failed image loading, and focus restoration.

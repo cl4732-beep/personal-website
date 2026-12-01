@@ -55,6 +55,7 @@ test('shelf filtering preserves positions, intersects search, and resets empty r
   const before = await page
     .locator('[data-slot]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-slot')));
+  await page.locator('#subjects-open').click();
   await page.locator('[data-subject="craft"]').click();
   await expect(page.locator('.not-matching')).not.toHaveCount(0);
   expect(
@@ -70,7 +71,7 @@ test('shelf filtering preserves positions, intersects search, and resets empty r
   await expect(page.locator('#result-count')).toHaveText(
     `${snapshot.books.length} books`,
   );
-  await page.locator('[data-year="reading"]').click();
+  await page.locator('#year-filter').selectOption('reading');
   await expect(page.locator('#result-count')).toHaveText(
     `1 of ${snapshot.books.length} books`,
   );
@@ -101,8 +102,8 @@ test('mobile index, bottom sheet, Escape, and focus restoration', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/books/');
   await page.locator('#index-open').click();
-  await expect(page.locator('#book-search')).toBeFocused();
-  await page.locator('#book-search').fill('hyperion');
+  await expect(page.locator('#mobile-book-search')).toBeFocused();
+  await page.locator('#mobile-book-search').fill('hyperion');
   await page.locator('#book-index li:visible button').click();
   await expect(page.locator('#book-detail')).toBeVisible();
   await expect(page.locator('#index-panel')).not.toBeVisible();
@@ -151,5 +152,35 @@ test('small screens and reduced motion remain usable', async ({ page }) => {
   await expect(page.locator('.spine').first()).toHaveCSS(
     'transition-duration',
     '1e-05s',
+  );
+});
+
+test('three shelves page through the full collection and the index finds books in other cases', async ({
+  page,
+}) => {
+  await page.goto('/books/');
+  await expect(page.locator('.spine:visible')).toHaveCount(23);
+  const first = await page
+    .locator('.spine:visible')
+    .first()
+    .getAttribute('data-book');
+  await page.locator('#shelf-next').click();
+  await expect(page.locator('#shelf-position')).toHaveText('2 / 6');
+  expect(
+    await page.locator('.spine:visible').first().getAttribute('data-book'),
+  ).not.toBe(first);
+  const last = page.locator('#book-index button').last();
+  const id = await last.getAttribute('data-book');
+  const title = await last.locator('span').textContent();
+  await last.click();
+  await expect(page.locator(`.spine[data-book="${id}"]`)).toBeVisible();
+  await expect(page.locator('#detail-title')).toHaveText(title!);
+  await page.locator('#book-search').fill('The Creative Act');
+  await expect(page.locator('.spine:visible').first()).toHaveAttribute(
+    'data-book',
+    first!,
+  );
+  await expect(page.locator('.spine:visible').first()).not.toHaveClass(
+    /not-matching/,
   );
 });
