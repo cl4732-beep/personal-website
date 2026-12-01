@@ -13,3 +13,8 @@ Implement and review each checkpoint before starting the next. Publish the compl
 
 - Set “On these shelves” in upright 24px Garamond with a blue rule and clear spacing; retained compact title/author rows.
 - Strict build passed. Inspected the desktop index and 320px dialog. Confirmed the heading stays fixed while the list scrolls, empty results retain the heading, and Escape restores focus.
+
+## 3. Connector removal — reviewed
+
+- Removed the SVG, endpoint, styles, frame loop and connector-only resize/scroll/font observers. Retained responsive layout handling and the shared selection state.
+- Strict build and three connected-interaction browser tests passed. Reviewed a selected-book screenshot: no line or residual spacing, and book/card/index still agree through hover, click, Escape, paging and search.

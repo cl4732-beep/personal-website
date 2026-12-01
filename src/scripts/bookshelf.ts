@@ -30,8 +30,6 @@ if (root) {
   const subjectsDialog = el<HTMLDialogElement>('subjects-dialog');
   const search = el<HTMLInputElement>('book-search');
   const mobileSearch = el<HTMLInputElement>('mobile-book-search');
-  const connector = root.querySelector<SVGSVGElement>('.book-connection')!;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const getSize = (): SceneSize =>
     innerWidth <= 650 ? 'phone' : innerWidth <= 1100 ? 'tablet' : 'desktop';
   let size = getSize(),
@@ -46,57 +44,13 @@ if (root) {
   let matching = new Set(books.map((book) => book.id)),
     pages: number[] = [];
   let restoringFocus = false;
-  let hoverTimer = 0,
-    frame = 0,
-    motionUntil = 0;
+  let hoverTimer = 0;
   const effective = () => preview || pinned;
   const onPage = (id: string) => placements.get(id)?.[size].page === page;
   const firstMatch = () =>
     scene.find((entry) => onPage(entry.id) && matching.has(entry.id))?.id ||
     null;
 
-  function drawConnection() {
-    frame = 0;
-    const id = effective();
-    const target = id ? slots.find((slot) => slot.dataset.slot === id) : null;
-    const face = target?.querySelector<HTMLElement>('.book-front');
-    const horizontal = target?.dataset[`${size}Horizontal`] === 'true';
-    connector.style.display =
-      size !== 'desktop' ||
-      !id ||
-      !detail.open ||
-      !target ||
-      target.hidden ||
-      root!.dataset.view === 'list'
-        ? 'none'
-        : '';
-    if (connector.style.display === 'none') return;
-    const r = body.getBoundingClientRect(),
-      card = detail.getBoundingClientRect();
-    const b = (horizontal ? target : face || target).getBoundingClientRect();
-    connector.style.width = `${r.width}px`;
-    connector.style.height = `${r.height}px`;
-    const sx = card.right - r.left - 8,
-      sy = Math.min(card.top + 175, card.bottom - 30) - r.top;
-    const ex = b.left + b.width * 0.32 - r.left,
-      ey = b.top + b.height * 0.55 - r.top;
-    connector
-      .querySelector('path')!
-      .setAttribute(
-        'd',
-        `M${sx},${sy} C${sx + 65},${sy + 8} ${ex - 70},${ey - 5} ${ex},${ey}`,
-      );
-    const dot = connector.querySelector('circle')!;
-    dot.setAttribute('cx', String(ex));
-    dot.setAttribute('cy', String(ey));
-    if (performance.now() < motionUntil)
-      frame = requestAnimationFrame(drawConnection);
-  }
-  function connect(animate = true) {
-    cancelAnimationFrame(frame);
-    motionUntil = performance.now() + (animate && !reduced.matches ? 420 : 0);
-    frame = requestAnimationFrame(drawConnection);
-  }
   function fillCard(id: string) {
     if (displayed === id) return;
     const book = byId.get(id)!;
@@ -143,7 +97,6 @@ if (root) {
       fillCard(active);
       if (size === 'desktop' && !detail.open) detail.show();
     } else if (size === 'desktop') detail.close();
-    connect();
   }
   function restorePreview() {
     clearTimeout(hoverTimer);
@@ -474,11 +427,7 @@ if (root) {
       if (size === 'desktop') index.show();
       applyFilters();
     }
-    connect(false);
   });
-  window.addEventListener('scroll', () => connect(false), { passive: true });
-  new ResizeObserver(() => connect(false)).observe(body);
-  reduced.addEventListener('change', () => connect(false));
   buttons.forEach((button) => (button.disabled = false));
   el<HTMLButtonElement>('detail-close').disabled = false;
   el<HTMLFieldSetElement>('library-controls').disabled = false;
@@ -488,5 +437,4 @@ if (root) {
   }
   root.classList.add('enhanced');
   applyFilters();
-  document.fonts.ready.then(() => connect(false));
 }

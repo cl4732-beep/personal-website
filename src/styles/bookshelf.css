@@ -412,8 +412,7 @@
 }
 .library[data-view='shelf'] .book-list,
 .library[data-view='list'] .shelf-room,
-.library[data-view='list'] .shelf-navigation,
-.library[data-view='list'] .book-connection {
+.library[data-view='list'] .shelf-navigation {
   display: none;
 }
 .catalog-note {
@@ -512,9 +511,6 @@
   }
   .book-list {
     margin-inline: auto;
-  }
-  .book-connection {
-    display: none;
   }
 }
 @media (max-width: 650px) {

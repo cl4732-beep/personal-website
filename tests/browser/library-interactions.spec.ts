@@ -26,10 +26,7 @@ test('index hover previews the physical book and card, click pins it, and depart
         .evaluate((node) => getComputedStyle(node).transform),
     )
     .not.toBe(before);
-  await expect(page.locator('.book-connection path')).toHaveAttribute(
-    'd',
-    /^M.+C/,
-  );
+  await expect(page.locator('.book-connection')).toHaveCount(0);
   await row.click();
   await expect(row).toHaveAttribute('aria-pressed', 'true');
   const other = page
