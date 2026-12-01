@@ -25,17 +25,19 @@ The native drawing dialog supports 1×–6× zoom, plus/minus, Fit, wheel, pinch
 
 The opening display deliberately groups familiar titles from the reference. Every physical volume corresponds to a real catalog entry. New entries receive stable materials and participate in the balanced layout. The source of truth for titles, authors, dates, status, blurbs and Goodreads remains Notion/the saved snapshot.
 
-Bindings, broad cover textures and page edges are separate surfaces, with live text and small title/subject motifs. Eight material families include linen, vellum and leather. Front covers use their own atlas instead of stretching a thin spine into a cover. A selected upright book reveals a broad cover; a preview turns less; stacked books slide forward. Use projected 2D transforms for the separate surfaces: some software WebKit renderers expose CSS 3D support but flatten its painting, hiding bindings behind page edges. The projection preserves the intended volume across engines without a GPU or WebGL dependency.
+Bindings, broad cover textures and paper are joined surfaces of one closed volume, with live text and small title/subject motifs. Eight material families include linen, vellum and leather. Front covers use their own atlas instead of stretching a thin spine into a cover. An upright book turns 25° for preview and 55° when selected; horizontal stacks slide intact. The cover never hinges open. `book-pose.ts` shares the projected vertices between server rendering and browser movement, keeps the base on its shelf and contains the complete volume within the room. Paper appears on the top as the book tilts. Use projected 2D transforms: some software WebKit renderers expose CSS 3D support but flatten its painting. The projection preserves the intended volume across engines without a GPU or WebGL dependency.
 
-Light comes from the upper left. Keep flower shadows, book shadows, shelf shadows and the curled leaf consistent with it. The postcard sits behind a stack; the mountain sketch sits on the wall. Separate shadow layers let books move without flattening their material surfaces. Preserve tight natural spacing and keep every object visibly supported.
+Light comes from the upper left. Book cast shadows use the convex silhouette of the same projected vertices on every frame, with a small contact shadow at the shelf. Flower, plank, postcard, card and leaf shadows fall down and right, with restrained blur and opacity. Keep the flower silhouette inside the shelf room, away from the index. The postcard sits behind a stack; the mountain sketch sits on the wall. Separate shadow layers let books move without flattening their material surfaces. Preserve tight natural spacing and keep every object visibly supported.
 
-The paper detail card stays left of the shelves on desktop, with the compact index to the right. Its paperclip, graph backing and edges are illustrated; all details and reading history are live HTML. A thin curve connects the card to the active book. Connector dimensions are explicit for consistent SVG sizing across browser engines.
+The paper detail card stays left of the shelves on desktop, with the compact index to the right. Its paperclip, graph backing and edges are illustrated; all details and reading history are live HTML. Selection and shared content connect the three areas; there is no drawn connector.
+
+Center Shelf/List below the filters with 18px Garamond labels, at least 44px targets, a bordered group, pale active fill and blue bottom rule. The mobile Index button has an equivalent target. Reserve a separate feedback row so filtering cannot move the shelves. Use an upright 24px “On these shelves” heading with a blue rule, fixed above the scrolling index.
 
 ## Connected interaction
 
-The library has one pinned book and one optional temporary preview. The effective active book drives the physical pose, index highlight, detail card and connector together.
+The library has one pinned book and one optional temporary preview. The effective active book drives the physical pose, index highlight and detail card together.
 
-- Hover or keyboard focus previews a book; moving toward its card retains the preview. Leaving the library or pressing Escape restores the pin.
+- Pointer movement or keyboard focus previews a book; moving toward its card retains the preview. A stationary pointer must not trigger a preview when filtering changes the layout. Leaving the library or pressing Escape restores the pin.
 - Click/Enter pins it. Pointer actions do not move focus. Keyboard activation can focus the card heading. Closing details restores the originating control without reopening the card.
 - The index lists only books on the current display, in physical order, with approximately 48px rows, 18px titles and smaller authors. Full titles remain available in details and native title hints.
 - Clicking a title must not reset the index scroll position. Shelf hover can scroll within the index, never the whole page.
@@ -43,7 +45,7 @@ The library has one pinned book and one optional temporary preview. The effectiv
 - Preserve a still-valid pin; otherwise use the first match on desktop. List view and the no-JavaScript full catalog remain available.
 - On phones/tablets, selecting opens the details sheet; the index uses a separate modal. Keep native Escape, focus containment, and focus restoration.
 
-Motion is finite and causal: roughly 200ms for preview and 340ms for selection. There are no ambient loops or automatic sound. Reduced motion applies coherent final states immediately.
+Motion is finite and causal: 180ms for preview and 300ms for selection or return. One progress value drives every face, position and shadow; an interruption continues from the current pose. Returning books remain above their neighbors until movement finishes. There are no ambient loops or automatic sound. Reduced motion applies coherent final states immediately, with no CSS micro-transitions on book surfaces.
 
 ## Mechanically connected typewriter
 

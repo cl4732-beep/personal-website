@@ -1,4 +1,9 @@
-import { bookPose, POSE_KEYS, PREVIEW_POSE } from '../lib/book-pose';
+import {
+  bookPose,
+  POSE_KEYS,
+  PREVIEW_POSE,
+  shadowProperties,
+} from '../lib/book-pose';
 import {
   sceneSizes,
   type Placement,
@@ -34,6 +39,10 @@ export function createBookMotion(
     const pose = bookPose(p, sceneSizes[size].width, state.value);
     for (const key of POSE_KEYS)
       state.slot.style.setProperty(`--pose-${key}`, pose[key].toFixed(6));
+    for (const [key, value] of Object.entries(
+      shadowProperties(pose, state.value),
+    ))
+      state.slot.style.setProperty(`--shadow-${key}`, value);
     state.slot.dataset.pose = state.value.toFixed(4);
   }
   function tick(now: number) {

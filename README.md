@@ -44,6 +44,7 @@ Previous About, Strava dashboard, travel-map, and project URLs permanently redir
 - Fonts and core styles: `public/fonts/`, `src/styles/global.css`, and `src/styles/typography.css`. Font licenses are included alongside the font files.
 - Bookshelf appearance: `src/components/BookSpine.astro`, `BookBinding.astro`, and `src/styles/living-library.css`; shared interaction styles remain in `bookshelf.css`.
 - Shelf placement and responsive visual metadata: `src/lib/library-scene.ts`.
+- Closed-book geometry and shadows: `src/lib/book-pose.ts`; coordinated movement: `src/scripts/book-motion.ts`.
 - Connected book/index/card interaction: `src/scripts/bookshelf.ts`; filtering and reading records: `src/lib/book-model.ts`.
 - Mechanical writing illustration: `TypewriterDrawing.astro`, `src/lib/typewriter-timeline.ts`, and `src/scripts/typewriter-player.ts`.
 
@@ -64,7 +65,9 @@ Four additive Notion fields drive the details and filters:
 
 The six subjects are Fiction, Business & investing, Science & technology, History & biography, Life & philosophy, and Creativity & craft. **All subjects** reveals searchable detailed topics. Year, subject/topic, and title/author search combine across the entire catalog.
 
-The library has three densely arranged shelves, with separate cover/spine/page surfaces, horizontal stacks, ribbons, a flower vase and cast shadow, a sailboat postcard, a curled leaf, and a mountain sketch. Desktop cases hold at most 42 books (currently 41/41/40); tablets hold at most 18 and phones at most 12. The compact index lists only the current display in physical order. Hover/focus connects the book's physical pose, index highlight, paper detail card, and curved connector. Click/Enter pins the selection; leaving the library or Escape restores that pin after previewing. Filtering dims nonmatches in place, and global search moves to a matching case. At 1100px and below, the index uses a dialog and details use a bottom sheet. List view and the no-JavaScript catalog retain all entries.
+The library has three densely arranged shelves, with joined cover/spine/page surfaces, horizontal stacks, ribbons, a flower vase and cast shadow, a sailboat postcard, a curled leaf, and a mountain sketch. Desktop cases hold at most 42 books (currently 41/41/40); tablets hold at most 18 and phones at most 12. Shelf/List sits beneath the filters with clear active states and 44px targets. Reserved filter feedback keeps the shelves steady. The upright “On these shelves” heading introduces a compact index in physical order.
+
+Hover/focus coordinates the closed book's pose, index highlight and paper detail card. Click/Enter pins the selection; leaving the library or Escape restores that pin after previewing. A shared geometric model keeps surfaces joined and supported during movement, and derives the cast shadow from the same silhouette. There is no connector line. Filtering dims nonmatches in place, and global search moves to a matching case. At 1100px and below, the index uses a dialog and details use a bottom sheet. List view and the no-JavaScript catalog retain all entries. The sequential refinement and review record is in [docs/LIBRARY_REFINEMENT.md](docs/LIBRARY_REFINEMENT.md).
 
 `src/data/books/metadata.json` stores the initial descriptions, taxonomy, bibliography references, and Goodreads link types. Descriptions are original editorial summaries, not quotations or personal reviews. 120 identities were matched in Open Library; _Rebeldes Têm Asas_ and _The Compounders_ retain the identities from the reading library. Of the 122 links, 28 use book identifiers found in Open Library and 94 use **Find on Goodreads** searches. Direct Goodreads pages could not be independently inspected during implementation; a search URL is used instead of inventing a book ID.
 
@@ -86,7 +89,7 @@ The initial enrichment was applied to all 122 entries and a subsequent dry run r
 ## Check changes
 
 ```sh
-npm test                 # Catalog, balanced layouts, and mechanical typing tests
+npm test                 # Catalog, layouts, closed-book geometry, and typing tests
 npm run build:strict     # Catalog validation, retained location validation, production build
 npx playwright install chromium  # Only if a usable system Chromium is unavailable
 npm run test:e2e          # Chromium, against the built Vercel static output
@@ -94,7 +97,7 @@ npx playwright install --with-deps firefox webkit  # Optional local cross-browse
 CROSS_BROWSER=1 npm run test:e2e   # Chromium + Firefox + WebKit
 ```
 
-Browser coverage includes the homepage links, all ten published article routes, combined filters, search/reset, topic selection, book details, mobile dialogs and focus restoration, list view, reduced motion, small-screen overflow, and the no-JavaScript catalog. CI runs these checks in Chromium, Firefox and WebKit on pushes and pull requests. The pinch-injection check uses Chromium CDP; all three engines test mobile layouts and dialogs. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
+Browser coverage includes the homepage links, all ten published article routes, combined filters, search/reset, topic selection, book details, mobile dialogs and focus restoration, list view, reduced motion, small-screen overflow, and the no-JavaScript catalog. It also measures actual book-surface joins and bounds during preview and selection, including reduced motion. CI runs these checks in Chromium, Firefox and WebKit on pushes and pull requests. The pinch-injection check uses Chromium CDP; all three engines test mobile layouts and dialogs. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
 
 ## Deploy and refresh
 

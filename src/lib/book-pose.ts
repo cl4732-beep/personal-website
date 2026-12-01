@@ -83,3 +83,46 @@ export function poseStyle(pose: BookPose, prefix = '') {
     (key) => `--${prefix}pose-${key}:${pose[key].toFixed(6)}`,
   ).join(';');
 }
+
+/** Convex projected silhouette, shared by the first paint and moving shadow. */
+export function shadowProperties(pose: BookPose, amount: number) {
+  const points = [...pose.corners]
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+    .filter(
+      (p, i, a) =>
+        i === 0 ||
+        Math.abs(p.x - a[i - 1].x) + Math.abs(p.y - a[i - 1].y) > 1e-7,
+    );
+  const cross = (a: Point, b: Point, c: Point) =>
+    (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const half = (vertices: Point[]) => {
+    const hull: Point[] = [];
+    for (const p of vertices) {
+      while (hull.length >= 2 && cross(hull.at(-2)!, hull.at(-1)!, p) <= 0)
+        hull.pop();
+      hull.push(p);
+    }
+    return hull.slice(0, -1);
+  };
+  const hull = [...half(points), ...half([...points].reverse())];
+  const x = Math.min(...points.map((p) => p.x)),
+    y = Math.min(...points.map((p) => p.y));
+  const width = Math.max(...points.map((p) => p.x)) - x,
+    height = Math.max(...points.map((p) => p.y)) - y;
+  return {
+    x: x.toFixed(5),
+    y: y.toFixed(5),
+    width: width.toFixed(5),
+    height: height.toFixed(5),
+    outline: `polygon(${hull.map((p) => `${(((p.x - x) / width) * 100).toFixed(4)}% ${(((p.y - y) / height) * 100).toFixed(4)}%`).join(',')})`,
+    dx: (6 + 6 * amount).toFixed(4),
+    dy: (4 + 4 * amount).toFixed(4),
+    blur: (2 + amount).toFixed(4),
+  };
+}
+
+export function shadowStyle(pose: BookPose, amount: number, prefix = '') {
+  return Object.entries(shadowProperties(pose, amount))
+    .map(([key, value]) => `--${prefix}shadow-${key}:${value}`)
+    .join(';');
+}

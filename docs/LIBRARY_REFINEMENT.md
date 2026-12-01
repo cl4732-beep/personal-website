@@ -26,3 +26,17 @@ Implement and review each checkpoint before starting the next. Publish the compl
 - Paper appears on the top as the book tilts; resting books do not have artificial paper caps or a contradictory second page edge. Reduced motion disables the global micro-transition fallback on every book face.
 - Ten unit tests passed, including all catalog entries at six intermediate poses in all three layouts. Nine Chromium interaction/loading tests passed. The new actual-DOM surface-join, bounds and reduced-motion check passed in Chromium, Firefox and WebKit.
 - Reviewed desktop/phone/tablet renders plus midpoint and edge-selection captures. Face joins remain within one CSS pixel; controls, card and index remain outside the book geometry.
+
+## 5. Lighting and shadows — reviewed
+
+- Derived each book's cast silhouette from the same projected vertices as its visible surfaces. Added a small shelf contact shadow; both follow the pose without a second animation timeline.
+- Unified the down/right light direction for the planks, vase/flowers, postcard, leaf and card. Reduced long offsets and excessive blur, removed the vase's duplicate shadow, and moved the vase inward so its shadow cannot spill behind the index.
+- Strict build and ten unit tests passed. Reviewed 1536, 1440, 1024, 390 and 320px captures, including a close-up of the vase. Automated measurements found no horizontal overflow and kept the flower shadow, including its blur, inside the shelf room at all five widths.
+- The display-art budget remains 848,944 bytes. The built books HTML is 117,380 bytes gzip and its interaction script is 4,857 bytes gzip; initial books, card, index and material previews remain server-rendered.
+
+## Final verification
+
+- Strict production build and all ten unit tests passed.
+- The full browser suite passed: 64 checks across Chromium, Firefox and WebKit; two expected skips cover Chromium-only CDP pinch injection in the other engines.
+- Coverage includes first paint with held scripts/materials, failed textures, joined surfaces during movement, bounds, reduced motion, connected previews/pins, search and filters, paging, mobile dialogs/focus, drawing viewers, writing animation and existing article routes.
+- README, CHANGELOG and the design system record the final behavior. The five implementation checkpoints are published together after review.

@@ -1,5 +1,18 @@
 # Change log
 
+## December 1, 2026 — Sequential Living Library refinement
+
+Implemented and visually reviewed five checkpoints in order; the detailed record is in [docs/LIBRARY_REFINEMENT.md](docs/LIBRARY_REFINEMENT.md).
+
+- Moved Shelf/List below the filters, enlarged their labels and targets, and added clear active styling. Gave mobile Index the same prominence. Reserved space for filter feedback to prevent shelf movement and unintended previews under a stationary pointer.
+- Made “On these shelves” an upright 24px heading with a blue rule, retaining compact rows and independent index scrolling.
+- Removed the connector line, its frame loop and its dedicated observers while preserving coordinated book, card and index selection.
+- Replaced independently transformed book faces with a shared closed-volume model. Covers remain attached during preview, selection and interrupted movement; complete volumes stay within the room and on their shelves. Kept horizontal stacks intact and made reduced-motion states immediate in all browser engines.
+- Derived moving cast shadows from the book silhouettes, added restrained contact shadows, and unified the upper-left light source across the vase, planks, postcard, leaf and card. Moved the vase inward to keep its shadow clear of the index.
+- Preserved server-rendered first paint, embedded material previews, all 122 catalog entries, existing filters, dialogs and keyboard behavior. The display-art budget remains 848,944 bytes.
+- Added geometry unit and browser checks; updated README and the canonical design system. Reviewed desktop, tablet, phone, intermediate book poses and the vase at close range.
+- Verification: strict build, ten unit tests and 64 browser checks passed across Chromium, Firefox and WebKit; two expected skips cover the Chromium-only CDP pinch test.
+
 ## December 1, 2026 — Connected Living Library and mechanical typewriter
 
 ### Library composition and illustration
