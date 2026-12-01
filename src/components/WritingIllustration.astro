@@ -1,0 +1,207 @@
+---
+import { artworks } from '../data/artwork';
+const drawing = artworks['first-draft'];
+const lines = [
+  { text: 'a first draft.', y: 210, delay: 0.25, duration: 1.1, steps: 14 },
+  { text: 'an idea,', y: 276, delay: 1.45, duration: 0.8, steps: 8 },
+  { text: 'becoming a page.', y: 342, delay: 2.4, duration: 1.4, steps: 16 },
+];
+---
+
+<div class="writing-illustration ornament-first" data-writing-illustration>
+  <a
+    class="city-drawing typewriter-drawing"
+    href="/artwork/first-draft.svg"
+    data-artwork
+    data-artwork-title={drawing.title}
+    data-artwork-description={drawing.description}
+    aria-label="Explore the drawing of A first draft"
+    aria-haspopup="dialog"
+  >
+    <img
+      src="/artwork/typewriter-small.webp"
+      width="1254"
+      height="1254"
+      alt={drawing.description}
+      loading="eager"
+      decoding="async"
+      draggable="false"
+    />
+    <svg class="typed-page" viewBox="0 0 1254 1254" aria-hidden="true">
+      <defs>
+        {lines.map((line, i) => (
+          <clipPath id={`draft-line-${i}`}>
+            <rect
+              class="ink-reveal"
+              data-last-line={i === lines.length - 1 || undefined}
+              x="395"
+              y={line.y - 38}
+              width="465"
+              height="52"
+              style={`--delay:${line.delay}s;--duration:${line.duration}s;--steps:${line.steps}`}
+            />
+          </clipPath>
+        ))}
+      </defs>
+      {lines.map((line, i) => (
+        <text x="400" y={line.y} clip-path={`url(#draft-line-${i})`}>
+          {line.text}
+        </text>
+      ))}
+      <path class="typing-cursor" d="M400 179v36" />
+      <g class="typing-keys">
+        <ellipse cx="434" cy="891" rx="23" ry="12" />
+        <ellipse cx="600" cy="956" rx="23" ry="12" />
+        <ellipse cx="831" cy="891" rx="23" ry="12" />
+      </g>
+    </svg>
+    <span class="drawing-caption" aria-hidden="true">
+      A first draft <span>＋</span>
+    </span>
+  </a>
+  <button
+    class="draft-replay"
+    data-draft-replay
+    hidden
+    aria-label="Replay the typing animation"
+  >
+    One more draft <span aria-hidden="true">↺</span>
+  </button>
+</div>
+<script>
+  import '../scripts/writing-illustration';
+</script>
+<style>
+  .writing-illustration {
+    pointer-events: auto;
+  }
+  .typewriter-drawing {
+    position: relative;
+    display: block;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .typewriter-drawing img {
+    width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
+    opacity: 0.88;
+  }
+  .typed-page {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    fill: var(--color-text);
+  }
+  .typed-page text {
+    font:
+      32px 'Courier New',
+      monospace;
+    letter-spacing: 0.3px;
+  }
+  .typing-cursor {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    opacity: 0;
+  }
+  .typing-keys {
+    opacity: 0;
+  }
+  .drawing-caption {
+    position: absolute;
+    inset: auto 0 -16px;
+    text-align: center;
+    font-size: 14px;
+    font-style: italic;
+    opacity: 0;
+    transition: opacity 180ms;
+  }
+  .typewriter-drawing:hover .drawing-caption,
+  .typewriter-drawing:focus-visible .drawing-caption {
+    opacity: 1;
+  }
+  .draft-replay {
+    display: block;
+    margin: 22px auto 0;
+    min-height: 36px;
+    padding: 4px 8px;
+    color: var(--color-text);
+    font-size: 14px;
+    font-style: italic;
+    text-underline-offset: 4px;
+  }
+  .draft-replay:hover {
+    text-decoration: underline;
+  }
+  .draft-replay:disabled {
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .is-writing .ink-reveal {
+      animation: type-line var(--duration) steps(var(--steps), end) var(--delay)
+        both;
+    }
+    .is-writing .typing-cursor {
+      animation: carriage 3.8s steps(12, end) both;
+    }
+    .is-writing .typing-keys {
+      animation: keystroke 0.12s steps(2, end) 32;
+    }
+  }
+  @keyframes type-line {
+    from {
+      width: 0;
+    }
+    to {
+      width: 465px;
+    }
+  }
+  @keyframes keystroke {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.4;
+    }
+  }
+  @keyframes carriage {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    6% {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+    35% {
+      transform: translate(275px, 0);
+    }
+    38% {
+      transform: translate(0, 66px);
+    }
+    58% {
+      transform: translate(160px, 66px);
+    }
+    62% {
+      transform: translate(0, 132px);
+    }
+    97% {
+      opacity: 1;
+      transform: translate(320px, 132px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(320px, 132px);
+    }
+  }
+  @media (hover: none) {
+    .drawing-caption {
+      opacity: 0.8;
+    }
+  }
+</style>

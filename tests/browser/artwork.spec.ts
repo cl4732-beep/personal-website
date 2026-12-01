@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test('margin drawings on writing, books, and articles stay clickable above the page layout', async ({
+test('margin drawings on writing and books stay clickable above the page layout', async ({
   page,
 }) => {
-  for (const path of ['/writings/', '/books/', '/writings/paris/']) {
+  for (const path of ['/writings/', '/books/']) {
     await page.goto(path);
     for (const drawing of await page.locator('[data-artwork]').all()) {
       if (!(await drawing.isVisible())) continue;

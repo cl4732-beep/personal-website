@@ -100,10 +100,22 @@ After deployment, verify the custom domain, `/books/`, `/writings/`, article URL
 
 ## Drawings and the Living Library
 
-The homepage includes Rio, São Paulo, Singapore, New York, and Paris as small ink drawings. Writing, articles, and Books carry the same paper, large centered heading style, and illustrated margins. Every drawing opens a full-resolution viewer with button/keyboard zoom, wheel zoom, touch pinch, drag-to-pan, Fit drawing, and Escape/close with focus restoration. Without JavaScript its link opens the image directly. Full drawing images load only when opened; optimized thumbnails keep the page lighter. Shared shelf materials use a single binding atlas, a wood plank, and a blank paper-card asset.
+The homepage includes Rio, São Paulo, Singapore, New York, and Paris as small ink drawings. Writing and Books carry the same paper and large centered heading style, with illustrations unique to each section. City drawings belong only to Home. Writing has its own typewriter and notebook; article pages keep the shared typography and paper without repeating these drawings. Every drawing opens a full-resolution viewer with button/keyboard zoom, wheel zoom, touch pinch, drag-to-pan, Fit drawing, and Escape/close with focus restoration. Without JavaScript its link opens the image directly. Full drawing images load only when opened; optimized thumbnails keep the page lighter. Shared shelf materials use a single binding atlas, a wood plank, and a blank paper-card asset.
 
 Artwork metadata is in `src/data/artwork.ts`; drawing links, page ornaments, and the viewer are shared components. WebP assets are in `public/artwork/`; paper grain is in `public/textures/paper.svg`. The illustrations are generated artistic studies. The viewer and responsive behavior are covered by browser tests.
 
 The Living Library follows the approved reference with a branch at the upper left, a hilltop village at the upper right, a ceramic vase, wooden planks, and eight antique binding textures. Up to 23 books form each three-shelf display, mixing horizontal stacks and upright volumes. Phones use four columns. The full collection remains accessible through search, filters, the index, and List view. Its paper detail card includes catalog-backed reading records. Book wear, tabs, and ribbons are visual details, not fabricated notes or ratings. The footer includes [X](https://x.com/cnmlml).
 
 Regenerate the sharing image with `node scripts/generate-social-image.mjs` after changing the main visual identity. Browser tests also cover paging across shelf cases and drawing zoom/pan, touch pinch, failed image loading, and focus restoration.
+
+### Writing animation
+
+`WritingIllustration.astro` and `src/scripts/writing-illustration.ts` animate a first draft on the cobalt typewriter. It runs once for 3.8 seconds after the image is loaded and in view. “One more draft” replays it. Reduced-motion settings show the finished page without animation; no JavaScript also leaves a finished still. The illustration opens the existing zoom viewer through `public/artwork/first-draft.svg`, which embeds the full image and typed text and works as a direct image link.
+
+### Books at first paint
+
+The first 23 spines, desktop index, populated book card, and reserved control layout are rendered into the initial HTML. Shelf visibility is independent of the JavaScript module. Tiny embedded material previews are shared across the bindings and planks, with a preview behind the paper card; the sharper display images are preloaded and replace them only on successful load. Failed image downloads leave the previews intact. Controls enable when their handlers are attached; mobile dialogs remain closed until selected. A no-JavaScript stylesheet exposes the complete catalog.
+
+The three display assets total **370,290 bytes**, down from **1,347,240 bytes** for the original materials (72.5% smaller). Embedded previews add 26,854 binary bytes before base64 encoding. Bibliography source URLs and Notion IDs stay out of the browser's filter payload. Run `node scripts/optimize-library-artwork.mjs` to regenerate the display assets and preview data from the retained originals. `src/data/bindings.json` describes the atlas coordinate system, independent of the scaled file resolution.
+
+Regression tests deliberately delay JavaScript and all three display images, confirm visible shelves and a populated desktop card, and verify unchanged shelf bounds when interaction starts. They also cover failed textures, animation replay, reduced motion, unique section artwork, zoom, and the existing catalog interactions.

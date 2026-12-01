@@ -1,7 +1,8 @@
 ---
 import CityDrawing from './CityDrawing.astro';
+import WritingIllustration from './WritingIllustration.astro';
 interface Props {
-  variant: 'writing' | 'library' | 'article';
+  variant: 'writing' | 'library';
 }
 const { variant } = Astro.props;
 ---
@@ -10,10 +11,11 @@ const { variant } = Astro.props;
   class:list={['page-ornaments', `ornaments-${variant}`]}
   aria-label="Drawings in the margins"
 >
-  <CityDrawing
-    artwork={variant === 'library' ? 'branch' : 'paris'}
-    class="ornament-first"
-  />
+  {variant === 'writing' ? (
+    <WritingIllustration />
+  ) : (
+    <CityDrawing artwork="branch" class="ornament-first" />
+  )}
   <CityDrawing
     artwork={variant === 'library' ? 'village' : 'notebook'}
     class="ornament-last"
@@ -26,7 +28,8 @@ const { variant } = Astro.props;
     inset: 0;
     pointer-events: none;
   }
-  .page-ornaments :global(.city-drawing) {
+  .page-ornaments :global(.city-drawing),
+  .page-ornaments :global(.writing-illustration) {
     position: absolute;
     pointer-events: auto;
     width: clamp(155px, 17vw, 245px);
@@ -53,10 +56,6 @@ const { variant } = Astro.props;
   .ornaments-library :global(img) {
     opacity: 1;
   }
-  .ornaments-article :global(.ornament-first) {
-    top: 140px;
-    width: 170px;
-  }
   @media (max-width: 1150px) {
     .page-ornaments {
       position: relative;
@@ -66,7 +65,8 @@ const { variant } = Astro.props;
       width: min(540px, calc(100% - 48px));
       margin: 48px auto 0;
     }
-    .page-ornaments :global(.city-drawing) {
+    .page-ornaments :global(.city-drawing),
+    .page-ornaments :global(.writing-illustration) {
       position: relative;
       inset: auto;
       width: 42%;
@@ -80,5 +80,11 @@ const { variant } = Astro.props;
       inset: auto;
       width: 44%;
     }
+  }
+  .page-ornaments :global(.writing-illustration .city-drawing) {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
   }
 </style>

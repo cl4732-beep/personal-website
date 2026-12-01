@@ -94,7 +94,7 @@
   font: inherit;
   width: 100%;
 }
-.enhanced[data-view='shelf'] .shelves {
+.library[data-view='shelf'] .shelves {
   --shelf-row: 275px;
   --shelf-gap: 12px;
   position: relative;
@@ -115,7 +115,7 @@
 .spine {
   height: calc(var(--height) * 1.08);
   width: var(--width);
-  background: none;
+  background: var(--binding);
   border: 0;
   box-shadow: none;
   padding: 35px 8px 31px;
@@ -318,7 +318,7 @@
 .shelf-navigation {
   display: none;
 }
-.enhanced[data-view='shelf'] .shelf-navigation {
+.library[data-view='shelf'] .shelf-navigation {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -501,7 +501,7 @@
   .library-controls {
     margin-bottom: 20px;
   }
-  .enhanced[data-view='shelf'] .shelves {
+  .library[data-view='shelf'] .shelves {
     --shelf-row: 250px;
     --shelf-gap: 12px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -542,7 +542,7 @@
 }
 
 @media (min-width: 651px) {
-  .enhanced[data-view='shelf'] .shelves {
+  .library[data-view='shelf'] .shelves {
     grid-template-rows: 275px 230px 180px;
   }
   .book-slot {
@@ -668,8 +668,8 @@
 
 /* The illustrated checkout card supplies its own paper edges and clip. */
 .library .book-detail {
-  background: transparent url('/artwork/library-card.webp') center / 100% 100%
-    no-repeat;
+  background: transparent url('/artwork/library-card-display.webp') center /
+    100% 100% no-repeat;
   border: 0 !important;
   border-radius: 0;
   box-shadow: none;
@@ -698,4 +698,29 @@
     top: 28px;
     right: 24px;
   }
+}
+
+/* Render the shelf, controls and initial desktop card before the module arrives. */
+.library-controls {
+  min-inline-size: 0;
+  padding: 0;
+  margin-inline: 0;
+  border: 0;
+}
+.library:not(.enhanced) .spine {
+  transition: none;
+}
+@media (max-width: 1100px) {
+  .library:not(.enhanced) .book-detail,
+  .library:not(.enhanced) .index-panel {
+    display: none;
+  }
+  .library:not(.enhanced) .spine[aria-pressed='true'] {
+    transform: rotate(var(--lean));
+  }
+}
+
+.library .book-detail {
+  background-image:
+    url('/artwork/library-card-display.webp'), var(--card-preview);
 }

@@ -134,3 +134,15 @@ Production checks on December 1 confirmed the new homepage, writing index/articl
 - Passed the strict production build with live Notion reads, six unit tests, and twelve browser tests.
 - Checked Home, Books, Writing, and an article for horizontal overflow at 320, 390, 1024, 1151, and 1440 pixels.
 - Validated all 21 optimized WebP files and the eight binding-atlas crop rectangles. Reviewed desktop and phone renders, the paper detail card, and the sharing image.
+
+## December 1, 2026 — Unique Writing artwork and immediate shelf rendering
+
+- Replaced Writing's repeated Paris drawing with a bespoke cobalt typewriter illustration. Added a short, finite typing sequence, carriage/caret movement, key highlights, and “One more draft” replay. It begins only after the artwork is loaded and visible, respects reduced motion, and remains a finished still without JavaScript.
+- Kept full-size expansion and zoom for the new illustration, including a self-contained SVG of the finished typed page. Kept the notebook exclusive to Writing and the city drawings exclusive to Home; removed repeated ornaments from article pages.
+- Removed the JavaScript visibility gate from the bookshelf. Initial HTML now contains the visible first case, selected book text and reading record, desktop index, and control layout. Handlers enable the controls without moving the shelves. Mobile details/index remain closed initially.
+- Added shared inline material previews so books, planks, and the paper card already have their illustrated surfaces while detailed images download. Failed textures retain the preview rather than a broken-image icon.
+- Derived smaller display images for bindings, shelf wood, and the library card: 370,290 bytes combined versus 1,347,240 bytes previously. Preloaded these route-specific assets, prioritized the atlas, and loaded the first vase eagerly.
+- Retained original artwork files and added `scripts/optimize-library-artwork.mjs` to regenerate the display assets and embedded previews. Removed unused Notion IDs and bibliography source URLs from the client filter payload.
+- Shared book-card presentation between build-time HTML and interactive selection. Preserved all 122 records, filtering, pagination, index, book details, reduced motion, and the no-JavaScript full catalog.
+- Added regression coverage for delayed JavaScript and material loads at desktop/phone widths, stable shelf geometry after activation, failed textures, finite typing/replay, artwork uniqueness, and reduced-motion behavior. Updated README and the design-system record.
+- Verification: strict build, six unit tests, and seventeen browser tests passed. Reviewed the typed drawing, expanded viewer, phone layout, and the library with scripts/textures blocked; checked 320, 390, 1024, and 1440-pixel layouts without horizontal overflow or browser errors.

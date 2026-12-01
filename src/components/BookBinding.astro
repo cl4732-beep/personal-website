@@ -22,18 +22,26 @@ const f = atlas.frames[variant % atlas.frames.length];
     <g
       transform={`translate(0 ${f.width}) rotate(-90) translate(${-f.x} ${-f.y})`}
     >
+      <use href="#binding-preview" />
       <image
-        href="/artwork/bindings.webp"
+        opacity="0"
+        onload="this.setAttribute('opacity', '1')"
+        href="/artwork/bindings-display.webp"
         width={atlas.width}
         height={atlas.height}
       />
     </g>
   ) : (
-    <image
-      href="/artwork/bindings.webp"
-      width={atlas.width}
-      height={atlas.height}
-    />
+    <>
+      <use href="#binding-preview" />
+      <image
+        opacity="0"
+        onload="this.setAttribute('opacity', '1')"
+        href="/artwork/bindings-display.webp"
+        width={atlas.width}
+        height={atlas.height}
+      />
+    </>
   )}
 </svg>
 <style>

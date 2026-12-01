@@ -8,8 +8,9 @@ import BookBinding from './BookBinding.astro';
 interface Props {
   book: LibraryBook;
   horizontal?: boolean;
+  selected?: boolean;
 }
-const { book, horizontal = false } = Astro.props;
+const { book, horizontal = false, selected = false } = Astro.props;
 const d = spineDesign(book.id);
 const binding = bindingVariant(book);
 const ink = [
@@ -21,6 +22,16 @@ const ink = [
   '#352619',
   '#f2d7a5',
   '#efd0a0',
+][binding];
+const cloth = [
+  '#293a48',
+  '#9b4f2b',
+  '#d9bf92',
+  '#263546',
+  '#67342d',
+  '#bb955e',
+  '#63634d',
+  '#674425',
 ][binding];
 const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
 ---
@@ -34,8 +45,9 @@ const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
     class={`spine binding-${d.variant} ${!horizontal && (short.length > 24 || short.split(/\s+/).some((word) => word.length > 10)) ? 'vertical-title' : ''}`}
     data-book={book.id}
     aria-label={`${book.name}, by ${book.author}${book.year ? `, read in ${book.year}` : ''}`}
-    aria-pressed="false"
-    style={`--title-size:${short.length > 18 ? 16 : 19}px;--binding:${d.color};--lettering:${ink};--width:${horizontal ? 94 + d.variant : d.width}%;--lean:${!horizontal && d.variant === 4 ? '-2' : '0'}deg`}
+    aria-pressed={String(selected)}
+    disabled
+    style={`--title-size:${short.length > 18 ? 16 : 19}px;--binding:${cloth};--lettering:${ink};--width:${horizontal ? 94 + d.variant : d.width}%;--lean:${!horizontal && d.variant === 4 ? '-2' : '0'}deg`}
   >
     <BookBinding variant={binding} horizontal={horizontal} />
     <span class="binding-top" aria-hidden="true"></span>

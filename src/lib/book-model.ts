@@ -22,6 +22,8 @@ export interface LibraryBook {
   goodreadsKind: 'book' | 'search';
   sources: string[];
 }
+export type ShelfBook = Omit<LibraryBook, 'sources' | 'notionId'>;
+
 export function normalize(value: string): string {
   return value
     .normalize('NFD')
@@ -31,7 +33,7 @@ export function normalize(value: string): string {
     .trim();
 }
 export function matchesBook(
-  book: LibraryBook,
+  book: ShelfBook,
   year: string,
   subject: string,
   query: string,
@@ -176,7 +178,7 @@ export function bindingVariant(book: LibraryBook) {
 }
 
 /** Explicit reread suffixes share a record; distinct volumes and editions stay separate. */
-export function readingHistory(book: LibraryBook, books: LibraryBook[]) {
+export function readingHistory(book: ShelfBook, books: ShelfBook[]) {
   const title = (value: string) =>
     normalize(value.replace(/\s*\(reread\)\s*/gi, ''));
   const surname = (value: string) => normalize(value).split(' ').at(-1);
@@ -192,4 +194,44 @@ export function readingHistory(book: LibraryBook, books: LibraryBook[]) {
       audiobook: other.isAudiobook,
     }))
     .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+}
+
+/** Shared by the initial HTML card and interactive selections. */
+export function bookDetails(book: ShelfBook, books: ShelfBook[]) {
+  const history = readingHistory(book, books);
+  const eyebrow = [
+    book.status === 'Reading'
+      ? 'Currently reading'
+      : book.year
+        ? `Read in ${book.year}`
+        : 'Read',
+    book.isAudiobook ? 'Audiobook' : '',
+    history.length > 1 ? `Read ${history.length} times` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return {
+    eyebrow,
+    category:
+      subjects.find((subject) => subject.id === book.subject)?.name ||
+      'Uncategorized',
+    goodreadsLabel:
+      book.goodreadsKind === 'book' ? 'Goodreads' : 'Find on Goodreads',
+    history: [
+      ...(book.status === 'Reading'
+        ? [{ date: 'Currently reading', format: '' }]
+        : []),
+      ...history.map((entry) => ({
+        date: entry.date
+          ? new Date(entry.date).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              timeZone: 'UTC',
+            })
+          : 'Date not recorded',
+        format: entry.audiobook ? 'Audio' : 'Read',
+      })),
+    ],
+  };
 }

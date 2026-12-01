@@ -1,6 +1,8 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
 import BookSpine from '../components/BookSpine.astro';
+import BookMaterials from '../components/BookMaterials.astro';
+import previews from '../data/library-previews.json';
 import CityDrawing from '../components/CityDrawing.astro';
 import { getLibrary } from '../lib/books';
 import {
@@ -8,12 +10,15 @@ import {
   arrangeShelf,
   curateShelf,
   SHELF_PAGE_SIZE,
+  bookDetails,
 } from '../lib/book-model';
 import '../styles/bookshelf.css';
 import '../styles/living-library.css';
 const catalog = await getLibrary();
 const books = catalog.books;
 const shelfBooks = curateShelf(books);
+const featured = shelfBooks[0];
+const initialDetails = featured ? bookDetails(featured, books) : null;
 const pages = Array.from(
   { length: Math.ceil(books.length / SHELF_PAGE_SIZE) },
   (_, i) => shelfBooks.slice(i * SHELF_PAGE_SIZE, (i + 1) * SHELF_PAGE_SIZE),
@@ -23,7 +28,9 @@ const years = [
 ].sort((a, b) => b - a);
 const topics = [...new Set(books.flatMap((b) => b.topics))].sort();
 const sourceDate = catalog.syncedAt || catalog.sourceUpdatedAt;
-const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
+const serialized = JSON.stringify(
+  books.map(({ notionId, sources, ...book }) => book),
+).replace(/</g, '\\u003c');
 ---
 
 <PageLayout
@@ -32,15 +39,62 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
   wide
   artwork="library"
 >
+  <Fragment slot="head">
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/artwork/bindings-display.webp"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/artwork/shelf-display.webp"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/artwork/library-card-display.webp"
+      media="(min-width: 1101px)"
+    />
+    <noscript>
+      <style is:inline>
+        #library .shelves,
+        #library .library-controls,
+        #library .library-details,
+        #library .library-sidebar,
+        #library .shelf-navigation {
+          display: none !important;
+        }
+        #library .library-body,
+        #library .book-list {
+          display: block !important;
+        }
+        #library .book-list {
+          margin-inline: auto;
+        }
+      </style>
+    </noscript>
+  </Fragment>
   <section
     class="library"
     id="library"
     data-view="shelf"
+    style={`--card-preview:url("${previews['library-card']}")`}
     data-featured-book={shelfBooks[0]?.id}
   >
+    <BookMaterials />
     <h1 class="page-title">A living library</h1>
     <p class="library-subtitle">{books.length} books, and counting</p>
-    <div class="library-controls" id="library-controls" hidden>
+    <fieldset
+      class="library-controls"
+      id="library-controls"
+      disabled
+      aria-label="Library controls"
+    >
       <div class="quiet-filters">
         <label class="visually-hidden" for="year-filter">
           Year read
@@ -98,7 +152,7 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
           Index
         </button>
       </div>
-    </div>
+    </fieldset>
     <noscript>
       <p class="no-script">
         Browse the complete library below. Enable JavaScript for the interactive
@@ -111,30 +165,40 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
           class="book-detail"
           id="book-detail"
           aria-labelledby="detail-title"
+          open={Boolean(featured)}
         >
-          <button id="detail-close" aria-label="Close book details">
+          <button id="detail-close" aria-label="Close book details" disabled>
             ×
           </button>
           <p class="card-label">From the shelf</p>
-          <p class="detail-eyebrow" id="detail-year"></p>
-          <h2 id="detail-title"></h2>
-          <p id="detail-author"></p>
-          <p id="detail-category"></p>
-          <p id="detail-blurb"></p>
+          <p class="detail-eyebrow" id="detail-year">
+            {initialDetails?.eyebrow}
+          </p>
+          <h2 id="detail-title">{featured?.name}</h2>
+          <p id="detail-author">{featured?.author}</p>
+          <p id="detail-category">{initialDetails?.category}</p>
+          <p id="detail-blurb">{featured?.blurb}</p>
           <a
             id="detail-goodreads"
-            href="https://www.goodreads.com/"
+            href={featured?.goodreadsUrl || 'https://www.goodreads.com/'}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Goodreads
+            {initialDetails?.goodreadsLabel || 'Goodreads'}
           </a>
           <section
             class="reading-record"
             aria-labelledby="reading-record-title"
           >
             <h3 id="reading-record-title">Reading record</h3>
-            <ul id="detail-history"></ul>
+            <ul id="detail-history">
+              {initialDetails?.history.map((entry) => (
+                <li>
+                  <span>{entry.date}</span>
+                  <span>{entry.format}</span>
+                </li>
+              ))}
+            </ul>
           </section>
         </dialog>
       </div>
@@ -153,18 +217,25 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
             {arrangeShelf(page).map((group) =>
               group.decoration ? (
                 <li class="shelf-decoration">
-                  <CityDrawing artwork="vase" />
+                  <CityDrawing artwork="vase" eager={index === 0} />
                 </li>
               ) : group.stacked ? (
                 <li class="book-stack">
                   <ul aria-label="A stack of books">
                     {group.books.map((book) => (
-                      <BookSpine book={book} horizontal />
+                      <BookSpine
+                        book={book}
+                        horizontal
+                        selected={book.id === featured?.id}
+                      />
                     ))}
                   </ul>
                 </li>
               ) : (
-                <BookSpine book={group.books[0]} />
+                <BookSpine
+                  book={group.books[0]}
+                  selected={group.books[0].id === featured?.id}
+                />
               ),
             )}
             <li class="shelf-planks" aria-hidden="true">
@@ -175,7 +246,14 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
                   viewBox="12 310 2150 140"
                   preserveAspectRatio="none"
                 >
-                  <image href="/artwork/shelf.webp" width="2172" height="724" />
+                  <use href="#shelf-preview" />
+                  <image
+                    opacity="0"
+                    onload="this.setAttribute('opacity', '1')"
+                    href="/artwork/shelf-display.webp"
+                    width="2172"
+                    height="724"
+                  />
                 </svg>
               ))}
             </li>
@@ -186,18 +264,22 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
           id="shelf-navigation"
           aria-label="Browse more books"
         >
-          <button id="shelf-prev" aria-label="Previous shelves">
+          <button id="shelf-prev" aria-label="Previous shelves" disabled>
             ← Previous
           </button>
           <span id="shelf-position">1 / {pages.length}</span>
-          <button id="shelf-next" aria-label="Next shelves">
+          <button id="shelf-next" aria-label="Next shelves" disabled>
             More books →
           </button>
         </nav>
         <ul class="book-list" id="book-list">
           {books.map((book) => (
             <li data-list-item={book.id}>
-              <button data-book={book.id} aria-pressed="false">
+              <button
+                data-book={book.id}
+                aria-pressed={String(book.id === featured?.id)}
+                disabled
+              >
                 <span>{book.name}</span>
                 <em>{book.author}</em>
               </button>
@@ -218,6 +300,7 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
           class="index-panel"
           id="index-panel"
           aria-labelledby="index-title"
+          open
         >
           <div class="panel-heading">
             <h2 id="index-title">Index</h2>
@@ -243,7 +326,11 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
           <ul id="book-index">
             {books.map((book) => (
               <li data-index-item={book.id}>
-                <button data-book={book.id} aria-pressed="false">
+                <button
+                  data-book={book.id}
+                  aria-pressed={String(book.id === featured?.id)}
+                  disabled
+                >
                   <span>{book.name}</span>
                   <em>{book.author}</em>
                 </button>

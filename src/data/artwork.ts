@@ -1,4 +1,11 @@
 export const artworks = {
+  'first-draft': {
+    title: 'A first draft',
+    description:
+      'An old cobalt typewriter, a sheet of ivory paper, and an idea becoming a page.',
+    width: 1254,
+    height: 1254,
+  },
   branch: {
     title: 'Leaves in the margins',
     description: 'A finely drawn leafy branch, in cobalt ink.',

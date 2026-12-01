@@ -2,13 +2,13 @@ import {
   matchesBook,
   normalize,
   subjects,
-  readingHistory,
-  type LibraryBook,
+  bookDetails,
+  type ShelfBook,
 } from '../lib/book-model';
 
 const root = document.querySelector<HTMLElement>('#library');
 if (root) {
-  const books: LibraryBook[] = JSON.parse(
+  const books: ShelfBook[] = JSON.parse(
     document.querySelector('#library-data')?.textContent || '[]',
   );
   const byId = new Map(books.map((b) => [b.id, b]));
@@ -154,49 +154,24 @@ if (root) {
       );
     el('detail-title').textContent = b.name;
     el('detail-author').textContent = b.author;
-    el('detail-category').textContent =
-      subjects.find((s) => s.id === b.subject)?.name || 'Uncategorized';
-    el('detail-year').textContent = [
-      b.status === 'Reading'
-        ? 'Currently reading'
-        : b.year
-          ? `Read in ${b.year}`
-          : 'Read',
-      b.isAudiobook ? 'Audiobook' : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    const presentation = bookDetails(b, books);
+    el('detail-category').textContent = presentation.category;
+    el('detail-year').textContent = presentation.eyebrow;
     el('detail-blurb').textContent = b.blurb;
-    const history = readingHistory(b, books);
     const record = el('detail-history');
     record.replaceChildren();
-    if (b.status === 'Reading') {
-      const row = document.createElement('li');
-      row.textContent = 'Currently reading';
-      record.append(row);
-    }
-    for (const entry of history) {
+    for (const entry of presentation.history) {
       const row = document.createElement('li');
       const date = document.createElement('span');
-      date.textContent = entry.date
-        ? new Date(entry.date).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            timeZone: 'UTC',
-          })
-        : 'Date not recorded';
+      date.textContent = entry.date;
       const format = document.createElement('span');
-      format.textContent = entry.audiobook ? 'Audio' : 'Read';
+      format.textContent = entry.format;
       row.append(date, format);
       record.append(row);
     }
-    if (history.length > 1)
-      el('detail-year').textContent += ` · Read ${history.length} times`;
     const link = el<HTMLAnchorElement>('detail-goodreads');
     link.href = b.goodreadsUrl;
-    link.textContent =
-      b.goodreadsKind === 'book' ? 'Goodreads' : 'Find on Goodreads';
+    link.textContent = presentation.goodreadsLabel;
     if (mobile.matches) {
       index.close();
       if (detail.open) detail.close();
@@ -332,7 +307,10 @@ if (root) {
   }
   mobile.addEventListener('change', adapt);
   root.classList.add('enhanced');
-  el('library-controls').hidden = false;
+  el<HTMLFieldSetElement>('library-controls').disabled = false;
+  root
+    .querySelectorAll<HTMLButtonElement>('button[disabled]')
+    .forEach((button) => (button.disabled = false));
   adapt();
   applyFilters();
   if (!mobile.matches && root.dataset.featuredBook) {

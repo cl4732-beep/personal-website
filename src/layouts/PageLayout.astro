@@ -8,12 +8,15 @@ interface Props {
   description?: string;
   ogImage?: string;
   wide?: boolean;
-  artwork?: 'writing' | 'library' | 'article';
+  artwork?: 'writing' | 'library';
 }
 const { title, description, ogImage, wide = false, artwork } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description} ogImage={ogImage}>
+  <Fragment slot="head">
+    <slot name="head" />
+  </Fragment>
   <div class="page-shell">
     <Header />
     <main id="main" class:list={['container', { wide }]} tabindex="-1">

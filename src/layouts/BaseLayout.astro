@@ -49,6 +49,7 @@ const imageUrl = new URL(ogImage, Astro.site);
       href="/rss.xml"
     />
     <meta name="theme-color" content="#f8e6d3" />
+    <slot name="head" />
   </head>
   <body>
     <a href="#main" class="skip-link">

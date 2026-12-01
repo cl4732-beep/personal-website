@@ -1,0 +1,23 @@
+---
+import previews from '../data/library-previews.json';
+import atlas from '../data/bindings.json';
+---
+
+<!-- One tiny, embedded material preview is shared by every spine and plank. -->
+<svg width="0" height="0" aria-hidden="true" class="material-definitions">
+  <defs>
+    <image
+      id="binding-preview"
+      href={previews.bindings}
+      width={atlas.width}
+      height={atlas.height}
+    />
+    <image id="shelf-preview" href={previews.shelf} width="2172" height="724" />
+  </defs>
+</svg>
+<style>
+  .material-definitions {
+    position: absolute;
+    pointer-events: none;
+  }
+</style>

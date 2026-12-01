@@ -13,9 +13,9 @@ A personal website that feels like a well-loved book: warm paper, cobalt ink, ge
 
 ## Drawings
 
-The nine standalone illustrations are generated pen-and-ink studies, not photographs or measured architectural surveys. Rio shows Sugarloaf and Guanabara Bay; São Paulo shows MASP on Paulista; Singapore shows Marina Bay; New York shows Central Park from above with surrounding Manhattan buildings; Paris shows the Seine and Eiffel Tower. The notebook study accompanies writing. The library has a leafy branch in the upper left, an imagined hilltop village in the upper right, and a blue-and-white vase on its first shelf.
+The ten standalone illustrations are generated pen-and-ink studies, not photographs or measured architectural surveys. Rio shows Sugarloaf and Guanabara Bay; São Paulo shows MASP on Paulista; Singapore shows Marina Bay; New York shows Central Park from above with surrounding Manhattan buildings; Paris shows the Seine and Eiffel Tower. Writing owns the notebook study and a cobalt typewriter. The cities appear only on Home; individual articles use typography and paper without repeating section artwork. The library has a leafy branch in the upper left, an imagined hilltop village in the upper right, and a blue-and-white vase on its first shelf.
 
-`src/data/artwork.ts` supplies titles, descriptions, and dimensions. `CityDrawing.astro` renders each as a real link to its full image, with an optimized small WebP thumbnail. Transparent image backgrounds let the site's paper show through. The full-resolution image is requested when the visitor opens it. The generated source PNGs remain outside the repository; the web assets are in `public/artwork/`.
+`src/data/artwork.ts` supplies titles, descriptions, and dimensions. `CityDrawing.astro` renders the still illustrations as real links to their full images, with optimized small WebP thumbnails. `WritingIllustration.astro` adds animated type, a moving caret, and small key highlights over the typewriter; its full-image SVG contains the finished page. Transparent image backgrounds let the site's paper show through. The full-resolution image is requested when the visitor opens it. The generated source PNGs remain outside the repository; the web assets are in `public/artwork/`.
 
 Keep drawings small in desktop margins. On narrow screens they flow below the content in an accessible group instead of overlapping the text or disappearing. Each is keyboard reachable, named, and clickable. A light caption appears on hover/focus and stays available on touch screens.
 
@@ -33,10 +33,16 @@ The detail card uses an illustrated blank cream-paper asset, a paperclip, and gr
 
 ## Motion, access, and maintenance
 
-Keep motion modest and honor reduced motion. Preserve visible focus, readable contrast, labeled zoom controls, native dialog behavior, and the no-JavaScript catalog. Test phone layouts at 320 and 390 pixels, tablet at 1024, and desktop at 1440. All social links, including X, live in `src/data/site.ts`.
+Keep motion modest and honor reduced motion. The typewriter runs once for 3.8 seconds when loaded and visible, with an explicit replay button. Do not loop it automatically. Reduced motion and no JavaScript show a finished still. Preserve visible focus, readable contrast, labeled zoom controls, native dialog behavior, and the no-JavaScript catalog. Test phone layouts at 320 and 390 pixels, tablet at 1024, and desktop at 1440. All social links, including X, live in `src/data/site.ts`.
 
 When changing this design, update README and CHANGELOG alongside the implementation and verify the live production page after deployment.
 
 ## Sharing image
 
 `node scripts/generate-social-image.mjs` regenerates `public/og-image.png` from the actual fonts, colors, and optimized city illustrations using headless Chromium.
+
+## Library loading
+
+Keep the initial display server-rendered, including the selected book text, index, and the geometry of the filters. Do not hide the shelves behind `.enhanced` or an entrance animation. That class enables behavior only. Buttons are disabled until their handlers are ready. Keep mobile dialogs hidden during initial rendering.
+
+The binding, wood, and card have small embedded previews and preloaded display images. Sharper SVG images start transparent and become opaque on their own successful load event, independent of the external interaction module; a failed download must never cover the preview with a broken-image placeholder. The original material files remain available for regeneration via `scripts/optimize-library-artwork.mjs`. The no-JavaScript full-list fallback remains required.

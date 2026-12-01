@@ -76,12 +76,12 @@
   margin: 0;
   padding: 0;
 }
-.enhanced[data-view='shelf'] .shelves {
+.library[data-view='shelf'] .shelves {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
   gap: 30px 0;
 }
-.enhanced[data-view='shelf'] .book-list {
+.library[data-view='shelf'] .book-list {
   display: none;
 }
 .book-slot {
@@ -543,12 +543,6 @@ dialog::backdrop {
     width: calc(100% - 528px);
     margin-inline: auto;
   }
-  .library:not(.enhanced) .library-body {
-    display: block;
-  }
-  .library:not(.enhanced) .book-list {
-    margin: auto;
-  }
 }
 @media (max-width: 1100px) {
   .library-body {
@@ -628,7 +622,7 @@ dialog::backdrop {
   .library.container {
     width: calc(100% - 32px);
   }
-  .enhanced[data-view='shelf'] .shelves {
+  .library[data-view='shelf'] .shelves {
     grid-template-columns: repeat(auto-fill, minmax(55px, 1fr));
     gap: 20px 0;
   }

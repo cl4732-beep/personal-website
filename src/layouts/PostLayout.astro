@@ -21,11 +21,7 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
 });
 ---
 
-<PageLayout
-  title={frontmatter.title}
-  description={frontmatter.description}
-  artwork="article"
->
+<PageLayout title={frontmatter.title} description={frontmatter.description}>
   <article class="post">
     <header class="post-header">
       <h1 class="page-title">{frontmatter.title}</h1>
