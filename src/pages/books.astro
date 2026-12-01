@@ -1,283 +1,232 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import { getBooks, groupBooksByYear } from '../lib/notion';
-
-let books: Awaited<ReturnType<typeof getBooks>> = [];
-let error = false;
-
-try {
-  books = await getBooks();
-} catch (e) {
-  error = true;
-  console.error('Notion API error:', e);
-}
-
-const byYear = groupBooksByYear(books);
-const years = byYear.map((g) => g.year);
-const defaultYear = years[0] ?? new Date().getFullYear().toString();
+import BookSpine from '../components/BookSpine.astro';
+import { getLibrary } from '../lib/books';
+import { subjects } from '../lib/book-model';
+import '../styles/bookshelf.css';
+const catalog = await getLibrary();
+const books = catalog.books;
+const years = [
+  ...new Set(books.map((b) => b.year).filter((y): y is number => y !== null)),
+].sort((a, b) => b - a);
+const topics = [...new Set(books.flatMap((b) => b.topics))].sort();
+const sourceDate = catalog.syncedAt || catalog.sourceUpdatedAt;
+const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
 ---
 
-<PageLayout title="Books — Clemente Lacerda" description="Books I've read, organized by year">
-  <section class="books-page">
+<PageLayout
+  title="Books — Clemente Lacerda"
+  description="A personal bookshelf. Explore books by year and subject, or find a title in the index."
+  wide
+>
+  <section class="library" id="library" data-view="shelf">
     <h1>Books</h1>
-    <div class="page-quotes">
-      <blockquote>
-        "It is what you read when you don't have to that determines what you will be when you can't help it."
-        <cite>Oscar Wilde</cite>
-      </blockquote>
-      <blockquote>
-        "Fairy tales are more than true: not because they tell us that dragons exist, but because they tell us that dragons can be beaten."
-        <cite>Neil Gaiman</cite>
-      </blockquote>
+    <div class="library-controls" id="library-controls" hidden>
+      <div class="filter-row" role="group" aria-label="Year">
+        <span class="filter-label">Year</span>
+        <button data-year="all" aria-pressed="true">
+          All
+        </button>
+        {years.map((y) => (
+          <button data-year={y} aria-pressed="false">
+            {y}
+          </button>
+        ))}
+        {books.some((b) => b.status === 'Reading') && (
+          <button data-year="reading" aria-pressed="false">
+            Reading
+          </button>
+        )}
+        {books.some((b) => b.year === null && b.status === 'Read') && (
+          <button data-year="undated" aria-pressed="false">
+            Undated
+          </button>
+        )}
+      </div>
+      <div class="filter-row subjects" role="group" aria-label="Subject">
+        <span class="filter-label">Subject</span>
+        <button data-subject="all" aria-pressed="true">
+          All
+        </button>
+        {subjects.map((s) => (
+          <button data-subject={s.id} aria-pressed="false" title={s.name}>
+            {s.label}
+          </button>
+        ))}
+        <button id="subjects-open" aria-haspopup="dialog">
+          All subjects <span aria-hidden="true">⌄</span>
+        </button>
+      </div>
+      <div class="library-tools">
+        <p id="result-count" role="status" aria-live="polite">
+          {books.length} books
+        </p>
+        <button id="reset-filters" hidden>
+          Clear filters
+        </button>
+        <span id="active-subject" hidden></span>
+        <div class="view-controls" role="group" aria-label="Library view">
+          <button data-view="shelf" aria-pressed="true">
+            Shelf
+          </button>
+          <button data-view="list" aria-pressed="false">
+            List
+          </button>
+        </div>
+        <button id="index-open" aria-haspopup="dialog">
+          Index & search
+        </button>
+      </div>
     </div>
-
-    {error ? (
-      <p class="error-state">Book data is temporarily unavailable. Check back soon.</p>
-    ) : (
-      <>
-        <div class="year-toggles" role="tablist" aria-label="Filter books by year">
-          {years.map((year) => (
+    <noscript>
+      <p class="no-script">
+        Browse the complete library below. Enable JavaScript for the interactive
+        bookshelf and filters.
+      </p>
+    </noscript>
+    <div class="library-body">
+      <div class="library-main">
+        <p id="empty-results" hidden>
+          No books match these filters.{' '}
+          <button id="empty-reset">Show all books</button>
+        </p>
+        <ul class="shelves" aria-label="Bookshelf">
+          {books.map((book) => (
+            <BookSpine book={book} />
+          ))}
+        </ul>
+        <ul class="book-list" id="book-list">
+          {books.map((book) => (
+            <li data-list-item={book.id}>
+              <button data-book={book.id} aria-pressed="false">
+                <span>{book.name}</span>
+                <em>{book.author}</em>
+              </button>
+              <noscript>
+                <p>{book.blurb}</p>
+                <a href={book.goodreadsUrl} rel="noopener noreferrer">
+                  {book.goodreadsKind === 'book'
+                    ? 'Goodreads'
+                    : 'Find on Goodreads'}{' '}
+                  ↗
+                </a>
+              </noscript>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="library-sidebar">
+        <dialog
+          class="index-panel"
+          id="index-panel"
+          aria-labelledby="index-title"
+        >
+          <div class="panel-heading">
+            <h2 id="index-title">Index</h2>
             <button
-              class:list={['year-btn', { active: year === defaultYear }]}
-              role="tab"
-              aria-selected={year === defaultYear ? 'true' : 'false'}
-              data-year={year}
+              class="index-close"
+              id="index-close"
+              aria-label="Close index"
             >
-              {year}
+              ×
             </button>
-          ))}
-        </div>
-
-        <div class="year-sections">
-          {byYear.map((group) => (
-            <section
-              class="year-section"
-              data-year-section={group.year}
-              style={group.year !== defaultYear ? 'display: none;' : ''}
-              role="tabpanel"
-            >
-              {group.reading.length > 0 && (
-                <div class="book-group">
-                  <h2 class="label">Currently Reading</h2>
-                  <ul class="book-grid">
-                    {group.reading.map((book) => (
-                      <li class="book-card">
-                        <span class="book-title">{book.name}</span>
-                        <span class="book-author">{book.author}{book.isAudiobook && ' [Audiobook]'}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {group.read.length > 0 && (
-                <div class="book-group">
-                  <h2 class="label">Read</h2>
-                  <ul class="book-grid">
-                    {group.read.map((book) => (
-                      <li class="book-card">
-                        <span class="book-title">{book.name}</span>
-                        <span class="book-author">{book.author}{book.isAudiobook && ' [Audiobook]'}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {group.read.length === 0 && group.reading.length === 0 && (
-                <p class="empty-state">No books for this year yet.</p>
-              )}
-            </section>
-          ))}
-        </div>
-      </>
-    )}
+          </div>
+          <label class="visually-hidden" for="book-search">
+            Find a title or author
+          </label>
+          <input
+            id="book-search"
+            type="search"
+            placeholder="Find a title or author"
+            autocomplete="off"
+          />
+          <ul id="book-index">
+            {books.map((book) => (
+              <li data-index-item={book.id}>
+                <button data-book={book.id} aria-pressed="false">
+                  <span>{book.name}</span>
+                  <em>{book.author}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p id="index-empty" hidden>
+            No matching titles.
+          </p>
+        </dialog>
+        <dialog
+          class="book-detail"
+          id="book-detail"
+          aria-labelledby="detail-title"
+        >
+          <button id="detail-close" aria-label="Close book details">
+            ×
+          </button>
+          <p class="detail-eyebrow" id="detail-year"></p>
+          <h2 id="detail-title"></h2>
+          <p id="detail-author"></p>
+          <p id="detail-category"></p>
+          <p id="detail-blurb"></p>
+          <a
+            id="detail-goodreads"
+            href="https://www.goodreads.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Goodreads ↗
+          </a>
+        </dialog>
+      </div>
+    </div>
+    <p class="catalog-note">
+      {catalog.usingSnapshot
+        ? 'From the saved reading list'
+        : 'Last synced from Notion'}
+      {sourceDate && (
+        <>
+          {' '}
+          ·{' '}
+          <time datetime={new Date(sourceDate).toISOString()}>
+            {new Date(sourceDate).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              timeZone: 'America/New_York',
+            })}
+          </time>
+        </>
+      )}
+    </p>
+    <dialog id="subjects-dialog" aria-labelledby="subjects-title">
+      <div class="panel-heading">
+        <h2 id="subjects-title">All subjects</h2>
+        <button id="subjects-close" aria-label="Close subjects">
+          ×
+        </button>
+      </div>
+      <label class="visually-hidden" for="subject-search">
+        Find a subject
+      </label>
+      <input
+        id="subject-search"
+        type="search"
+        placeholder="Find a subject"
+        autocomplete="off"
+      />
+      <ul>
+        {topics.map((topic) => (
+          <li data-topic-option={topic}>
+            <button data-topic={topic}>{topic}</button>
+          </li>
+        ))}
+      </ul>
+      <p id="no-subjects" hidden>
+        No subjects found.
+      </p>
+    </dialog>
+    <script id="library-data" type="application/json" set:html={serialized} />
   </section>
 </PageLayout>
-
 <script>
-  function initBookToggles() {
-    const buttons = document.querySelectorAll<HTMLButtonElement>('.year-btn');
-    const sections = document.querySelectorAll<HTMLElement>('[data-year-section]');
-
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const year = btn.dataset.year;
-
-        // Update buttons
-        buttons.forEach((b) => {
-          b.classList.remove('active');
-          b.setAttribute('aria-selected', 'false');
-        });
-        btn.classList.add('active');
-        btn.setAttribute('aria-selected', 'true');
-
-        // Update sections
-        sections.forEach((section) => {
-          section.style.display = section.dataset.yearSection === year ? '' : 'none';
-        });
-      });
-    });
-  }
-
-  initBookToggles();
-  document.addEventListener('astro:after-swap', initBookToggles);
+  import '../scripts/bookshelf';
 </script>
-
-<style>
-  .books-page {
-    padding-top: var(--space-3xl);
-  }
-
-  .books-page h1 {
-    margin-bottom: var(--space-lg);
-  }
-
-  .page-quotes {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-    margin-bottom: var(--space-3xl);
-  }
-
-  .page-quotes blockquote {
-    border-left: none;
-    padding-left: 0;
-    margin: 0;
-    font-style: italic;
-    font-size: var(--text-base);
-    color: var(--color-text-muted);
-    line-height: var(--leading-body);
-  }
-
-  .page-quotes cite {
-    font-style: normal;
-    color: var(--color-accent);
-    font-size: var(--text-sm);
-    letter-spacing: var(--tracking-wide);
-  }
-
-  .page-quotes cite::before {
-    content: '— ';
-  }
-
-  /* --- Year toggle buttons --- */
-  .year-toggles {
-    display: flex;
-    gap: var(--space-md);
-    margin-bottom: var(--space-3xl);
-  }
-
-  .year-btn {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    padding: var(--space-xs) var(--space-lg);
-    border: 1px solid var(--color-border);
-    border-radius: 100px;
-    background-color: transparent;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    transition:
-      background-color var(--transition-base),
-      color var(--transition-base),
-      border-color var(--transition-base);
-  }
-
-  .year-btn:hover {
-    color: var(--color-text);
-    border-color: var(--color-text-muted);
-  }
-
-  .year-btn.active {
-    background-color: var(--color-accent);
-    color: var(--color-bg);
-    border-color: var(--color-accent);
-  }
-
-  .year-btn:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  /* --- Year sections --- */
-  .year-sections {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .year-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xl);
-  }
-
-  .book-group h2 {
-    margin-bottom: var(--space-lg);
-  }
-
-  /* --- Book grid --- */
-  .book-grid {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-md);
-  }
-
-  .book-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-md) 0;
-    border-bottom: 1px solid var(--color-border);
-    transition: color var(--transition-base);
-  }
-
-  .book-card:hover .book-title {
-    color: var(--color-accent);
-  }
-
-  .book-title {
-    font-weight: 500;
-    color: var(--color-text);
-    transition: color var(--transition-base);
-    line-height: var(--leading-snug);
-  }
-
-  .book-author {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .empty-state {
-    color: var(--color-text-muted);
-    font-style: italic;
-  }
-
-  .error-state {
-    color: var(--color-text-muted);
-    font-style: italic;
-  }
-
-  /* --- Responsive grid --- */
-  @media (min-width: 480px) {
-    .book-grid {
-      grid-template-columns: repeat(2, 1fr);
-      column-gap: var(--space-2xl);
-    }
-  }
-
-  @media (min-width: 640px) {
-    .books-page {
-      padding-top: var(--space-4xl);
-    }
-  }
-
-  @media (min-width: 900px) {
-    .book-grid {
-      grid-template-columns: repeat(3, 1fr);
-      column-gap: var(--space-3xl);
-    }
-  }
-</style>

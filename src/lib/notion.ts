@@ -1,9 +1,14 @@
 interface Book {
+  id: string;
   name: string;
   author: string;
   status: string;
   dateFinished: string | null;
   isAudiobook: boolean;
+  subject?: string;
+  topics?: string[];
+  blurb?: string;
+  goodreadsUrl?: string;
 }
 
 interface BooksByMonth {
@@ -13,15 +18,28 @@ interface BooksByMonth {
 }
 
 async function findDatabaseId(pageId: string, token: string): Promise<string> {
+  const direct = await fetch(`https://api.notion.com/v1/databases/${pageId}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Notion-Version': '2022-06-28',
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (direct.ok) return pageId;
+  if (![400, 404].includes(direct.status))
+    throw new Error(`Notion database lookup failed (${direct.status})`);
   const response = await fetch(
     `https://api.notion.com/v1/blocks/${pageId}/children?page_size=100`,
     {
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${token}`,
         'Notion-Version': '2022-06-28',
       },
-    }
+    },
   );
+  if (!response.ok)
+    throw new Error(`Notion page lookup failed (${response.status})`);
   const data = await response.json();
   for (const block of data.results) {
     if (block.type === 'child_database') {
@@ -34,6 +52,8 @@ async function findDatabaseId(pageId: string, token: string): Promise<string> {
 export async function getBooks(): Promise<Book[]> {
   const token = process.env.NOTION_TOKEN;
   const pageId = process.env.NOTION_BOOKS_DATABASE_ID;
+  if (!token || !pageId)
+    throw new Error('Notion book credentials are not configured.');
   const databaseId = await findDatabaseId(pageId, token);
 
   const results: Book[] = [];
@@ -46,6 +66,7 @@ export async function getBooks(): Promise<Book[]> {
     const response = await fetch(
       `https://api.notion.com/v1/databases/${databaseId}/query`,
       {
+        signal: AbortSignal.timeout(15000),
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -53,13 +74,11 @@ export async function getBooks(): Promise<Book[]> {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
-      }
+      },
     );
 
     if (!response.ok) {
-      const errorBody = await response.text();
-      console.error('Notion error body:', errorBody);
-      throw new Error(`Notion API failed: ${response.status} - ${errorBody}`);
+      throw new Error(`Notion API failed (${response.status}).`);
     }
 
     const data = await response.json();
@@ -68,13 +87,15 @@ export async function getBooks(): Promise<Book[]> {
       const props = page.properties;
 
       const name =
-        props['Book Name']?.title?.[0]?.plain_text ??
-        props['Book Name']?.rich_text?.[0]?.plain_text ??
-        '';
+        (props['Book Name']?.title ?? props['Book Name']?.rich_text)
+          ?.map((part: { plain_text: string }) => part.plain_text)
+          .join('') ?? '';
 
       const authorProp = props['Author'];
       const author =
-        authorProp?.rich_text?.[0]?.plain_text ??
+        authorProp?.rich_text
+          ?.map((part: { plain_text: string }) => part.plain_text)
+          .join('') ??
         authorProp?.select?.name ??
         authorProp?.multi_select?.map((s: any) => s.name).join(', ') ??
         authorProp?.title?.[0]?.plain_text ??
@@ -84,17 +105,32 @@ export async function getBooks(): Promise<Book[]> {
         '';
 
       const status =
-        props['Status']?.select?.name ??
-        props['Status']?.status?.name ??
-        '';
+        props['Status']?.select?.name ?? props['Status']?.status?.name ?? '';
 
-      const dateFinished =
-        props['Date Finished']?.date?.start ?? null;
+      const dateFinished = props['Date Finished']?.date?.start ?? null;
 
       if (name) {
         const isAudiobook = name.includes('🎧');
-        const cleanName = isAudiobook ? name.replace(/\s*🎧\s*/g, '').trim() : name;
-        results.push({ name: cleanName, author, status, dateFinished, isAudiobook });
+        const cleanName = isAudiobook
+          ? name.replace(/\s*🎧\s*/g, '').trim()
+          : name;
+        results.push({
+          id: page.id,
+          name: cleanName,
+          author,
+          status,
+          dateFinished,
+          isAudiobook,
+          subject: props['Library subject']?.select?.name,
+          topics: props['Library topics']?.multi_select?.map(
+            (s: { name: string }) => s.name,
+          ),
+          blurb:
+            props['Library blurb']?.rich_text
+              ?.map((s: { plain_text: string }) => s.plain_text)
+              .join('') || undefined,
+          goodreadsUrl: props['Goodreads']?.url || undefined,
+        });
       }
     }
 

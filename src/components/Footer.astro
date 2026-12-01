@@ -1,38 +1,45 @@
 ---
-import SocialLinks from './SocialLinks.astro';
-
-const currentYear = new Date().getFullYear();
+import { footerLinks } from '../data/site';
 ---
 
 <footer class="site-footer container">
-  <SocialLinks />
-  <p class="copyright">&copy; {currentYear} Clemente Lacerda</p>
+  <nav aria-label="Footer">
+    {footerLinks.map((link) => (
+      <a
+        href={link.href}
+        aria-current={
+          Astro.url.pathname.replace(/\/$/, '') === link.href
+            ? 'page'
+            : undefined
+        }
+        target={link.href.startsWith('https:') ? '_blank' : undefined}
+        rel={link.href.startsWith('https:') ? 'noopener noreferrer' : undefined}
+      >
+        {link.label}
+      </a>
+    ))}
+  </nav>
 </footer>
-
 <style>
   .site-footer {
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--space-xl);
-    padding-bottom: var(--space-xl);
-    margin-top: var(--space-5xl);
+    padding-block: 60px 52px;
+    font-size: 1.0625rem;
+  }
+  .site-footer nav {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
+    flex-wrap: wrap;
+    gap: 12px 27px;
+    justify-content: center;
   }
-
-  .copyright {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    margin-bottom: 0;
-    letter-spacing: var(--tracking-wide);
+  .site-footer a {
+    padding-block: 4px;
   }
-
-  @media (max-width: 639px) {
+  @media (max-width: 450px) {
+    .site-footer nav {
+      gap: 10px 19px;
+    }
     .site-footer {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-md);
+      padding-block: 44px 36px;
     }
   }
 </style>

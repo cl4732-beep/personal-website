@@ -8,6 +8,12 @@ on:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
     steps:
       - name: Trigger Vercel deploy
-        run: curl -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          test -n "$DEPLOY_HOOK" || { echo 'VERCEL_DEPLOY_HOOK is not configured'; exit 1; }
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST "$DEPLOY_HOOK"

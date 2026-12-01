@@ -1,60 +1,109 @@
 ---
 import PageLayout from '../../layouts/PageLayout.astro';
-import PostCard from '../../components/PostCard.astro';
-import SubscribeForm from '../../components/SubscribeForm.astro';
 import { getCollection } from 'astro:content';
-
+import { writingInk } from '../../data/site';
 const posts = (await getCollection('writings'))
-  .filter((post) => !post.data.draft)
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  .filter((p) => !p.data.draft)
+  .sort(
+    (a, b) =>
+      b.data.date.valueOf() - a.data.date.valueOf() || a.id.localeCompare(b.id),
+  );
+const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
 ---
 
-<PageLayout title="Writings — Clemente Lacerda" description="Essays, notes, and ideas">
-  <section class="writings-page">
-    <h1>Writings</h1>
-    {posts.length > 0 ? (
-      <ul class="post-list">
-        {posts.map((post) => (
-          <li>
-            <PostCard post={post} />
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p class="empty-state">Nothing here yet. Check back soon.</p>
-    )}
-    <SubscribeForm />
+<PageLayout
+  title="Writing — Clemente Lacerda"
+  description="Essays, notes, and ideas by Clemente Lacerda."
+>
+  <section class="writing-index">
+    <h1>Writing</h1>
+    {years.map((year) => (
+      <section class="year" aria-labelledby={`year-${year}`}>
+        <h2 id={`year-${year}`}>{year}</h2>
+        <ul>
+          {posts
+            .filter((p) => p.data.date.getUTCFullYear() === year)
+            .map((post) => (
+              <li>
+                <a
+                  href={`/writings/${post.id}/`}
+                  style={`--ink:${writingInk(post.id)}`}
+                >
+                  {post.data.title}
+                </a>
+                <time datetime={post.data.date.toISOString()}>
+                  {post.data.date.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    timeZone: 'UTC',
+                  })}
+                </time>
+              </li>
+            ))}
+        </ul>
+      </section>
+    ))}
   </section>
 </PageLayout>
-
 <style>
-  .writings-page {
-    padding-top: var(--space-3xl);
-    max-width: var(--content-max-width);
+  .writing-index {
+    max-width: 620px;
+    margin: auto;
   }
-
-  .writings-page h1 {
-    margin-bottom: var(--space-2xl);
+  h1 {
+    text-align: center;
+    margin: 0 0 60px;
   }
-
-  .post-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+  .year + .year {
+    margin-top: 42px;
   }
-
-  .post-list li {
-    margin-bottom: 0;
-  }
-
-  .empty-state {
-    color: var(--color-text-muted);
+  h2 {
+    font-size: 20px;
     font-style: italic;
+    margin-bottom: 12px;
   }
-
-  @media (min-width: 640px) {
-    .writings-page {
-      padding-top: var(--space-4xl);
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 62px;
+    align-items: baseline;
+    gap: 22px;
+    padding: 8px 0;
+  }
+  li a {
+    font-family: var(--font-handwriting);
+    font-size: 28px;
+    line-height: 1.25;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  li a:hover,
+  li a:focus-visible {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+  time {
+    text-align: right;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  @media (max-width: 600px) {
+    h1 {
+      margin-bottom: 40px;
+    }
+    li {
+      gap: 14px;
+      grid-template-columns: minmax(0, 1fr) 48px;
+    }
+    li a {
+      font-size: 25px;
+    }
+    time {
+      font-size: 15px;
     }
   }
 </style>

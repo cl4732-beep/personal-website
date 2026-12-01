@@ -2,19 +2,18 @@
 import BaseLayout from './BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-
 interface Props {
   title: string;
   description?: string;
   ogImage?: string;
+  wide?: boolean;
 }
-
-const { title, description, ogImage } = Astro.props;
+const { title, description, ogImage, wide = false } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description} ogImage={ogImage}>
   <Header />
-  <main class="container">
+  <main id="main" class:list={['container', { wide }]} tabindex="-1">
     <slot />
   </main>
   <Footer />

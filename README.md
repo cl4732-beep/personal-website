@@ -1,167 +1,99 @@
-# Personal Website — Clemente Lacerda
+# Clemente Lacerda
 
-A personal website for writings, books, and a live Strava training dashboard. Built with Astro and deployed on Vercel.
+A small personal website at **[lacerda.cl](https://lacerda.cl)**: a short introduction, writing, and an interactive bookshelf. Built with Astro 5 and deployed to Vercel from GitHub `main`.
 
-**Live:** [lacerda.cl](https://lacerda.cl)
+The visual system uses white, cobalt blue (`#2146ad`), and self-hosted EB Garamond. Writing titles use Allura and individual ink colors. The bookshelf adds textured bindings and wooden shelves.
 
-## Tech Stack
+See [CHANGELOG.md](CHANGELOG.md) for the complete redesign record and [book-catalog-research.json](docs/book-catalog-research.json) for bibliography research notes.
 
-- **Framework:** [Astro 5](https://astro.build) (static output with serverless API routes)
-- **Content:** MDX via `@astrojs/mdx`
-- **Hosting:** [Vercel](https://vercel.com) via `@astrojs/vercel`, auto-deploys on push to `main`
-- **Charts:** [Chart.js](https://www.chartjs.org) for Strava data visualizations
-- **Books data:** [Notion API](https://developers.notion.com) — reads from a Notion database
-- **Training data:** [Strava API](https://developers.strava.com) — athlete stats and recent activities
-- **RSS:** `@astrojs/rss` at `/rss.xml`
+## Run locally
 
-## Project Structure
+Use Node.js 24 and npm. Python 3 is needed only for the browser test server.
 
-```
-src/
-├── components/
-│   ├── Header.astro           # "CL" initials logo + navigation
-│   ├── Footer.astro           # Name, copyright, social links
-│   ├── PostCard.astro          # Writing post summary card
-│   ├── RetroTV.astro           # CSS-art Macintosh 128K with YouTube video
-│   ├── SocialLinks.astro       # Social media icon links
-│   ├── ThemeToggle.astro       # Theme toggle (currently unused — light mode only)
-│   ├── mdx/
-│   │   ├── Callout.astro       # Callout/admonition box for MDX
-│   │   └── Table.astro         # Responsive table wrapper for MDX
-│   ├── across-the-world/
-│   │   ├── RunMap.astro        # Leaflet map with clustered run markers and route overlays
-│   │   └── MediaGallery.astro  # Polaroid-style run photo gallery + map focus interactions
-│   └── strava/
-│       ├── StravaDashboard.astro  # Orchestrates data fetching and layout
-│       ├── WeeklyStats.astro      # Running stats summary cards
-│       ├── ActivityChart.astro    # Chart.js visualizations (weekly distance, activity breakdown)
-│       └── ActivityList.astro     # Recent activities list
-├── data/
-│   └── writings/               # MDX blog posts
-│       ├── hello-world.mdx
-│       ├── costco-and-framing.mdx
-│       ├── ramp-developing-the-ess-business-model.mdx
-│       ├── paris.mdx
-│       └── questions.mdx
-├── layouts/
-│   ├── BaseLayout.astro        # Root HTML shell (head, meta, global styles)
-│   ├── PageLayout.astro        # Header + main container + Footer
-│   └── PostLayout.astro        # Individual writing post layout with tags
-├── lib/
-│   ├── date.ts                 # Duration, distance, pace, and relative date formatters
-│   ├── notion.ts               # Notion API client — fetches books, groups by year
-│   ├── run-locations-cache.ts  # Reads/sanitizes run location cache from .cache/public data
-│   └── strava.ts               # Strava API client — OAuth token refresh, stats, activities
-├── pages/
-│   ├── index.astro             # Homepage: hero, Macintosh 128K, recent writings
-│   ├── books.astro             # Books page: Notion-powered, year toggle, 3-column grid
-│   ├── strava.astro            # Strava page: two-column dashboard with charts
-│   ├── rss.xml.ts              # RSS feed generator
-│   ├── api/strava/callback.ts  # Strava OAuth callback handler
-│   └── writings/
-│       ├── index.astro         # Writings listing page
-│       └── [...slug].astro     # Individual writing post (dynamic route)
-└── styles/
-    ├── global.css              # Design tokens (colors, typography, spacing, layout) + CSS reset
-    ├── typography.css           # Base typography rules for headings, links, lists, code
-    └── prose.css               # Styles for MDX-rendered content
+```sh
+npm ci
+npm run dev -- --host 0.0.0.0 --port 4321
 ```
 
-## Pages
+The site works without external credentials using the checked-in reading snapshot. For live Notion reads, provide these through your secure environment or deployment settings:
 
-| Route | Description |
-| :--- | :--- |
-| `/` | Homepage — hero section with intro, "Currently" status line, recent writings list, and a CSS-art Macintosh 128K that plays the first 2:03 of John Berger's "Ways of Seeing" (desktop only) |
-| `/about` | Personal background, beliefs, and principles |
-| `/writings` | Chronological list of all published writings |
-| `/writings/[slug]` | Individual writing post rendered from MDX |
-| `/books` | Books read and currently reading, powered by Notion. Organized by year with toggle buttons and a 3-column responsive grid |
-| `/strava` | Live training dashboard — two-column layout with running stats, weekly distance chart, activity breakdown doughnut, and recent activities list |
-| `/across-the-world` | Interactive map of run locations and saved routes, plus a media gallery of photo runs with map-focus jump links |
-| `/rss.xml` | RSS feed of all writings |
+| Variable                   | Purpose                                                           |
+| -------------------------- | ----------------------------------------------------------------- |
+| `NOTION_TOKEN`             | Notion integration token with access to the reading database      |
+| `NOTION_BOOKS_DATABASE_ID` | The database ID, or its parent page containing one child database |
 
-## External Integrations
+The CLI maintenance scripts read process environment variables; they do not automatically load `.env` files. In managed environments using an HTTPS proxy, Node may also require `NODE_USE_ENV_PROXY=1`. Never commit tokens or Notion backups.
 
-### Strava
+## Site structure
 
-Fetches athlete stats and recent activities via the Strava API. Uses OAuth refresh tokens for authentication. The dashboard shows:
-- Recent (4-week) and year-to-date running stats
-- Running weekly distance bar chart
-- Activity breakdown doughnut chart (last 60 activities)
-- Scrollable recent activities list
+| Path                | Content                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `/`                 | Introduction, current focus, previous companies and education  |
+| `/writings/`        | Published essays grouped by year                               |
+| `/writings/<slug>/` | Existing MDX articles and their original URLs                  |
+| `/books/`           | Physical bookshelf, searchable index, filters and book details |
+| `/rss.xml`          | Writing feed                                                   |
 
-An OAuth callback endpoint exists at `/api/strava/callback` for the initial token exchange.
-It is disabled by default and must be explicitly enabled with environment variables.
+Previous About, Strava dashboard, travel-map, and project URLs permanently redirect home. The footer links directly to the personal Strava profile. Existing serverless APIs and their source remain in the repository for compatibility; they are not part of the redesigned navigation.
 
-### Notion
+## Edit the website
 
-Reads a books database from Notion. Each book entry has a title, author, status (Read/Reading), and date finished. Books are grouped by year with separate "Currently Reading" and "Read" sections.
+- Homepage copy: `src/pages/index.astro`.
+- Companies, contact destinations, and writing ink colors: `src/data/site.ts`.
+- Essays: `src/data/writings/*.mdx`; drafts remain excluded.
+- Fonts and core styles: `public/fonts/`, `src/styles/global.css`, and `src/styles/typography.css`. Font licenses are included alongside the font files.
+- Bookshelf appearance: `src/components/BookSpine.astro` and `src/styles/bookshelf.css`.
+- Bookshelf interaction: `src/scripts/bookshelf.ts`; filtering and sorting: `src/lib/book-model.ts`.
 
-## Environment Variables
+## Maintain the bookshelf
 
-Create a `.env` file at the project root (see `.env.example`):
+**Notion is the source of truth.** Builds read only books marked `Read` or `Reading`; queued and unpurchased titles are not published. A failed or unavailable Notion connection falls back to `src/data/books/snapshot.json` and displays the saved source date.
 
-| Variable | Description |
-| :--- | :--- |
-| `STRAVA_CLIENT_ID` | Strava API application client ID |
-| `STRAVA_CLIENT_SECRET` | Strava API application client secret |
-| `STRAVA_REFRESH_TOKEN` | Strava OAuth refresh token for the athlete |
-| `STRAVA_ATHLETE_ID` | Strava athlete numeric ID |
-| `STRAVA_OAUTH_CALLBACK_ENABLED` | Set to `true` only when you need to use `/api/strava/callback` |
-| `STRAVA_OAUTH_STATE` | Expected OAuth `state` value for callback validation |
-| `NOTION_TOKEN` | Notion internal integration token |
-| `NOTION_BOOKS_DATABASE_ID` | Notion database ID for the books collection |
+The December 1, 2026 snapshot contains **122 entries: 121 read, 1 reading**. Five read entries have no completion date and appear under **Undated**. Original titles, author spellings, audiobook flags, and reading dates are retained, including rereads.
 
-## Commands
+Four additive Notion fields drive the details and filters:
 
-All commands are run from the project root:
+| Property          | Type         | Purpose                                         |
+| ----------------- | ------------ | ----------------------------------------------- |
+| `Library subject` | Select       | One of the six broad subjects                   |
+| `Library topics`  | Multi-select | More specific, searchable topics                |
+| `Library blurb`   | Rich text    | Short editorial description                     |
+| `Goodreads`       | URL          | Book page or a clearly labeled Goodreads search |
 
-| Command | Action |
-| :--- | :--- |
-| `npm install` | Install dependencies |
-| `npm run dev` | Start local dev server at `localhost:4321` |
-| `npm run build` | Build production site to `./dist/` |
-| `npm run preview` | Preview production build locally |
-| `npm run seed:locations` | Process Strava export into `.cache/run-locations.json`, `public/data/run-locations.json`, and `public/strava-media/` |
-| `npm run update:locations` | Fetch new runs from Strava API and merge into existing run cache |
-| `npm run validate:locations` | Validate map data file at `public/data/run-locations.json` |
-| `npm run build:strict` | Validate map data first, then run production build |
+The six subjects are Fiction, Business & investing, Science & technology, History & biography, Life & philosophy, and Creativity & craft. Visitors see short labels; **All subjects** reveals the detailed topics. Year, subject/topic, and title/author search combine. Filtering preserves shelf positions: matching books pull forward and other bindings dim. The desktop index stays beside the shelf; mobile uses dialogs and a bottom detail sheet. List view and a no-JavaScript catalog are also available.
 
-## Across The World Data Pipeline
+`src/data/books/metadata.json` stores the initial descriptions, taxonomy, bibliography references, and Goodreads link types. Descriptions are original editorial summaries, not quotations or personal reviews. 120 identities were matched in Open Library; _Rebeldes Têm Asas_ and _The Compounders_ retain the identities from the reading library. Of the 122 links, 28 use book identifiers found in Open Library and 94 use **Find on Goodreads** searches. Direct Goodreads pages could not be independently inspected during implementation; a search URL is used instead of inventing a book ID.
 
-The map at `/across-the-world` reads from `public/data/run-locations.json` (with `.cache/run-locations.json` as local fallback).
+```sh
+# Inspect proposed additive changes; never writes to Notion.
+npm run books:sync
 
-1. Place the raw Strava export at `local-data/strava-export` (preferred) or `Strava_Export` (legacy fallback)
-2. Run `npm run seed:locations` once to build cache/data artifacts and copy referenced media
-3. Optionally run `npm run update:locations` to append newly recorded runs from the API
+# Fill missing editorial fields, retaining all existing values.
+# Saves a pre-change backup under ignored .cache/notion-backups/.
+npm run books:sync -- --apply
 
-The page automatically surfaces runs with media in a gallery and links each gallery card back to its map marker.
-
-Local heavy datasets and prototypes are intentionally kept out of git via `.gitignore`.
-
-## Adding New Writings
-
-1. Create a new `.mdx` file in `src/data/writings/`
-2. Add the required frontmatter:
-
-```yaml
----
-title: "Your Post Title"
-description: "A brief summary of the post."
-date: 2026-02-09
-tags: ["tag1", "tag2"]
-draft: false
----
+# Refresh the versioned fallback snapshot after editing Notion.
+npm run books:refresh
+npm run validate:books
 ```
 
-3. Write your content below the frontmatter using standard Markdown and MDX components
-4. Available MDX components: `Callout` (with variants: default, warning, tip) and `Table` (responsive wrapper)
-5. Set `draft: true` to hide a post from listings and feeds
+The initial enrichment was applied to all 122 entries and a subsequent dry run reported zero pending changes. Builds never write to Notion. New published entries appear at the next build; add their editorial fields in Notion to provide a description and subject, then refresh the snapshot when convenient. Unannotated new books remain readable with a description placeholder and Goodreads search link.
 
-## Deployment
+## Check changes
 
-The site auto-deploys to Vercel on every push to the `main` branch. The Astro adapter (`@astrojs/vercel`) handles static pre-rendering for most pages and serverless functions for API routes.
+```sh
+npm test                 # Filter, undated/reading, sorting, and binding tests
+npm run build:strict     # Catalog validation, retained location validation, production build
+npx playwright install chromium  # Only if a usable system Chromium is unavailable
+npm run test:e2e          # Runs against the built Vercel static output
+```
 
-## Design
+Browser coverage includes the homepage links, all ten published article routes, combined filters, search/reset, topic selection, book details, mobile dialogs and focus restoration, list view, reduced motion, small-screen overflow, and the no-JavaScript catalog. CI runs these checks on pushes and pull requests. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
 
-See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the complete design token reference, color palette, typography scale, layout system, and component catalog.
+## Deploy and refresh
+
+Push to GitHub `main` to trigger the existing Vercel production integration for `lacerda.cl`. The Vercel project must have the two Notion variables configured for live refresh; cloud development environment variables are separate from Vercel's settings. Without them the deployment still serves the saved catalog.
+
+`.github/workflows/scheduled-rebuild.yml` requests a daily Vercel rebuild at 08:00 UTC through the existing `VERCEL_DEPLOY_HOOK` GitHub Actions secret. GitHub can disable scheduled workflows after repository inactivity. The workflow now fails clearly if the secret is missing or the hook returns an error. A manual run is available from GitHub Actions.
+
+After deployment, verify the custom domain, `/books/`, `/writings/`, article URLs, RSS, and the retired-route redirects. To roll back the redesign, revert its commit on `main` and let Vercel redeploy; the additive Notion fields can remain without affecting the old reader.

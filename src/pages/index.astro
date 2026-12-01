@@ -1,174 +1,192 @@
 ---
-import PageLayout from '../layouts/PageLayout.astro';
-import RetroTV from '../components/RetroTV.astro';
-import { getCollection } from 'astro:content';
-
-const posts = (await getCollection('writings'))
-  .filter((post) => !post.data.draft)
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
-  .slice(0, 5);
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Footer from '../components/Footer.astro';
+import { companies } from '../data/site';
 ---
 
-<PageLayout title="Clemente Lacerda">
-  <section class="hero">
-    <div class="hero-content">
-      <h1 class="hero-label label">Welcome</h1>
-      <p class="intro">
-        I write about things I find interesting and share what I'm working on.
-        This is a place for my writings, ideas, and a live dashboard of my training on Strava.
+<BaseLayout title="Clemente Lacerda">
+  <div class="home">
+    <main id="main" class="container" tabindex="-1">
+      <h1>
+        <button
+          id="name-study"
+          aria-expanded="false"
+          aria-label="Clemente Lacerda — explore the lettering"
+          aria-controls="lettering-study"
+        >
+          Clemente Lacerda
+          <svg
+            id="lettering-study"
+            class="construction"
+            aria-hidden="true"
+            viewBox="0 0 320 62"
+          >
+            <path d="M0 10H320M0 43H320M0 54H320M7 0V62M148 0V62M158 0V62M310 0V62" />
+            <ellipse cx="23" cy="28" rx="17" ry="20" />
+            <path d="M158 10V43H181M4 10L13 10M4 43H13" />
+          </svg>
+        </button>
+      </h1>
+      <p>Brazilian. Based in New York.</p>
+      <p class="now">
+        Finishing my second year at Columbia Business School.
+        <br />
+        Building AI projects on the side.
       </p>
-      <p class="currently">Currently: MBA Student at Columbia Business School, Class of 2027</p>
-    </div>
-    <div class="hero-tv">
-      <RetroTV />
-    </div>
-  </section>
-
-  <hr />
-
-  {posts.length > 0 && (
-    <section class="recent-writings">
-      <h2 class="label">Recent Writings</h2>
-      <ul class="post-list">
-        {posts.map((post) => {
-          const date = post.data.date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-          });
-          return (
+      <section class="previous" aria-labelledby="previous-label">
+        <h2 id="previous-label">Previously</h2>
+        <ul>
+          {companies.map((company) => (
             <li>
-              <a href={`/writings/${post.id}`} class="post-link">
-                <span class="post-title">{post.data.title}</span>
-                <span class="post-date">{date}</span>
-              </a>
+              <span class="company">
+                {company.name}
+                <a
+                  class="outbound"
+                  href={company.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Visit ${company.linkName} (opens in a new tab)`}
+                >
+                  <svg viewBox="0 0 14 14" aria-hidden="true">
+                    <path d="M3.2 10.8C5.7 8.2 8.2 5.7 10.8 3.2M4.8 3.2H10.8V9.2" />
+                  </svg>
+                </a>
+              </span>
+              <span>— {company.description}</span>
             </li>
-          );
-        })}
-      </ul>
-      <a href="/writings" class="view-all">View all writings &rarr;</a>
-    </section>
-  )}
-</PageLayout>
-
+          ))}
+        </ul>
+        <ul class="education">
+          <li>MSc Finance — National University of Singapore.</li>
+          <li>BA Economics — IBMEC, Rio de Janeiro.</li>
+        </ul>
+      </section>
+    </main>
+    <Footer />
+  </div>
+</BaseLayout>
+<script>
+  const name = document.querySelector<HTMLButtonElement>('#name-study');
+  const close = () => name?.setAttribute('aria-expanded', 'false');
+  name?.addEventListener('click', () =>
+    name.setAttribute(
+      'aria-expanded',
+      String(name.getAttribute('aria-expanded') !== 'true'),
+    ),
+  );
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
+  name?.addEventListener('blur', close);
+</script>
 <style>
-  .hero {
-    position: relative;
-    padding-top: var(--space-4xl);
-    padding-bottom: var(--space-2xl);
-  }
-
-  .hero-content {
-    position: relative;
-    z-index: 1;
-  }
-
-  .hero-tv {
-    display: none;
-  }
-
-  .hero-label {
-    display: block;
-    margin-bottom: var(--space-lg);
-    color: var(--color-accent);
-  }
-
-  .intro {
-    font-size: var(--text-lg);
-    color: var(--color-text-muted);
-    line-height: var(--leading-body);
-    max-width: var(--content-max-width);
-  }
-
-  .currently {
-    font-size: var(--text-sm);
-    color: #5B8FB9;
-    font-weight: 600;
-    margin-top: var(--space-md);
-    margin-bottom: 0;
-    letter-spacing: var(--tracking-wide);
-    font-variant: small-caps;
-    text-transform: lowercase;
-  }
-
-  .recent-writings {
-    padding-top: var(--space-xl);
-  }
-
-  .recent-writings h2 {
-    margin-bottom: var(--space-lg);
-  }
-
-  .post-list {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 var(--space-xl) 0;
-    max-width: var(--content-max-width);
-  }
-
-  .post-list li {
-    margin-bottom: 0;
-  }
-
-  .post-link {
+  .home {
+    min-height: 100svh;
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: var(--space-sm) 0;
-    gap: var(--space-md);
-    color: var(--color-text);
-    background-image: none;
-    border-bottom: 1px solid var(--color-border);
-    transition: color var(--transition-base);
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 100px 50px;
   }
-
-  .post-link:hover {
-    color: var(--color-accent);
-    background-size: 0% 0;
+  .home main {
+    text-align: center;
+    max-width: 700px;
   }
-
-  .post-link:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-    border-radius: 2px;
+  h1 {
+    font-size: 31px;
+    margin-bottom: 9px;
   }
-
-  .post-list li:last-child .post-link {
-    border-bottom: none;
+  h1 button {
+    font: inherit;
+    letter-spacing: 0.012em;
+    padding: 0;
+    position: relative;
   }
-
-  .post-title {
-    font-weight: 500;
+  p {
+    margin: 0;
   }
-
-  .post-date {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+  .now,
+  .previous {
+    margin-top: 42px;
+  }
+  .previous h2 {
+    font-size: 17px;
+    font-style: italic;
+    letter-spacing: 0.025em;
+    margin: 0 0 12px;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+    margin: 0;
+  }
+  li {
+    line-height: 1.6;
+  }
+  .education {
+    margin-top: 32px;
+  }
+  .company {
     white-space: nowrap;
-    flex-shrink: 0;
   }
-
-  .view-all {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+  .outbound {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: -3px;
+    width: 24px;
+    height: 24px;
+    margin: 0 1px;
   }
-
-  .view-all:hover {
-    color: var(--color-accent);
+  .outbound svg {
+    height: 12px;
+    width: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 160ms ease;
   }
-
-  @media (min-width: 640px) {
-    .hero {
-      padding-top: var(--space-5xl);
-      padding-bottom: var(--space-3xl);
+  .outbound:hover svg,
+  .outbound:focus-visible svg {
+    transform: translate(1px, -1px);
+  }
+  .construction {
+    position: absolute;
+    width: calc(100% + 28px);
+    max-width: none;
+    height: calc(100% + 22px);
+    left: -14px;
+    top: -9px;
+    pointer-events: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.55;
+    opacity: 0;
+    stroke-dasharray: 360;
+    stroke-dashoffset: 360;
+    transition:
+      opacity 240ms ease,
+      stroke-dashoffset 900ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  [aria-expanded='true'] .construction {
+    opacity: 0.35;
+    stroke-dashoffset: 0;
+  }
+  .home :global(.site-footer) {
+    padding-top: 48px;
+    padding-bottom: 0;
+  }
+  @media (max-width: 600px) {
+    .home {
+      padding-block: 64px 40px;
+      min-height: 100svh;
     }
   }
-
-  @media (min-width: 1100px) {
-    .hero-tv {
-      display: block;
-      position: absolute;
-      right: 0;
-      top: var(--space-5xl);
+  @media (prefers-reduced-motion: reduce) {
+    .outbound:hover svg,
+    .outbound:focus-visible svg {
+      transform: none;
     }
   }
 </style>

@@ -1,0 +1,29 @@
+---
+import { spineDesign, type LibraryBook } from '../lib/book-model';
+interface Props {
+  book: LibraryBook;
+}
+const { book } = Astro.props;
+const d = spineDesign(book.id);
+const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
+---
+
+<li class="book-slot" data-slot={book.id} style={`--height:${d.height}px`}>
+  <button
+    class={`spine binding-${d.variant} ${short.length > 19 || short.split(/\s+/).some((word) => word.length > 8) ? 'vertical-title' : ''}`}
+    data-book={book.id}
+    aria-label={`${book.name}, by ${book.author}${book.year ? `, read in ${book.year}` : ''}`}
+    aria-pressed="false"
+    style={`--binding:${d.color};--lettering:${d.ink};--width:${d.width}%`}
+  >
+    <span class="binding-top" aria-hidden="true"></span>
+    <span class="spine-title">{short}</span>
+    <span class={`spine-motif motif-${d.motif}`} aria-hidden="true"></span>
+    <span class="spine-author">{book.author.split(',')[0]}</span>
+    <span class="binding-bottom" aria-hidden="true"></span>
+  </button>
+  <span class="spine-tooltip" aria-hidden="true">
+    {book.name}
+    <em>{book.author}</em>
+  </span>
+</li>

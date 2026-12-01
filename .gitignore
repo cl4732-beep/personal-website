@@ -39,3 +39,6 @@ CLAUDE.md
 # jetbrains setting folder
 .idea/
 .vercel
+test-results/
+playwright-report/
+.env.*

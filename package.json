@@ -5,12 +5,17 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "build:strict": "npm run validate:locations && astro build",
+    "build:strict": "npm run validate:locations && npm run validate:books && astro build",
     "preview": "astro preview",
     "astro": "astro",
     "seed:locations": "node scripts/process-strava-export.mjs",
     "update:locations": "node scripts/update-run-locations.mjs",
-    "validate:locations": "node scripts/validate-run-locations.mjs"
+    "validate:locations": "node scripts/validate-run-locations.mjs",
+    "validate:books": "node scripts/validate-books.mjs",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
+    "books:sync": "node scripts/sync-book-metadata.mjs",
+    "books:refresh": "node scripts/refresh-book-snapshot.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.13",
@@ -25,6 +30,9 @@
     "leaflet.markercluster": "^1.5.3"
   },
   "devDependencies": {
-    "@types/leaflet": "^1.9.21"
+    "@playwright/test": "^1.65.1",
+    "@types/leaflet": "^1.9.21",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^1.1.2"
   }
 }

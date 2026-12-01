@@ -1,0 +1,65 @@
+export const footerLinks = [
+  { label: 'Writing', href: '/writings' },
+  { label: 'Books', href: '/books' },
+  { label: 'Email', href: 'mailto:clacerda27@gsb.columbia.edu' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/clementelacerda' },
+  { label: 'Strava', href: 'https://www.strava.com/athletes/7759885' },
+];
+export const companies = [
+  {
+    name: 'DJ FleetworX',
+    description: 'Truck upfitting and equipment.',
+    href: 'https://djfleetworx.com/',
+    linkName: 'DJ FleetworX',
+  },
+  {
+    name: 'Riza',
+    description: 'Asset management.',
+    href: 'https://rizaasset.com/home',
+    linkName: 'Riza',
+  },
+  {
+    name: 'Stark Infra',
+    description: 'Financial infrastructure.',
+    href: 'https://starkinfra.com/en',
+    linkName: 'Stark Infra',
+  },
+  {
+    name: '486 Capital',
+    description: 'Venture capital.',
+    href: 'https://vectiscs.com.br/',
+    linkName: 'Vectis',
+  },
+];
+export const writingInks = [
+  '#8b3d4b',
+  '#99552d',
+  '#704466',
+  '#286861',
+  '#4f6684',
+  '#62623c',
+  '#805b70',
+  '#85652b',
+  '#45596a',
+  '#795140',
+];
+export function writingInk(id: string) {
+  const known = [
+    'legibility-at-scale',
+    'does-the-right-tail-require-a-different-lens',
+    'holding-two-ideas-in-tension',
+    'drawing-and-the-art-of-letting-go',
+    'everyone-needs-a-johnny',
+    'questions',
+    'costco-and-framing',
+    'ramp-developing-the-ess-business-model',
+    'hello-world',
+    'paris',
+  ];
+  const index = known.indexOf(id);
+  const hash = Array.from(id).reduce(
+    (n, c) => (n * 31 + c.charCodeAt(0)) >>> 0,
+    0,
+  );
+  return writingInks[(index < 0 ? hash : index) % writingInks.length];
+}

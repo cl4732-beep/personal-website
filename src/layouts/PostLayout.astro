@@ -1,6 +1,5 @@
 ---
 import PageLayout from './PageLayout.astro';
-import SubscribeForm from '../components/SubscribeForm.astro';
 import type { CollectionEntry } from 'astro:content';
 
 interface Props {
@@ -30,7 +29,10 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
         <time datetime={frontmatter.date.toISOString()}>{formattedDate}</time>
         {formattedUpdated && (
           <span class="post-updated">
-            &middot; Updated <time datetime={frontmatter.updated!.toISOString()}>{formattedUpdated}</time>
+            &middot; Updated{' '}
+            <time datetime={frontmatter.updated!.toISOString()}>
+              {formattedUpdated}
+            </time>
           </span>
         )}
       </div>
@@ -45,7 +47,9 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
     <div class="prose">
       <slot />
     </div>
-    <SubscribeForm />
+    <p class="back-link">
+      <a href="/writings">← All writing</a>
+    </p>
   </article>
 </PageLayout>
 
@@ -53,7 +57,9 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('t');
   if (token) {
-    const slug = window.location.pathname.replace('/writings/', '').replace(/\/$/, '');
+    const slug = window.location.pathname
+      .replace('/writings/', '')
+      .replace(/\/$/, '');
     fetch('/api/track', {
       method: 'POST',
       body: JSON.stringify({ token, slug }),
@@ -65,12 +71,15 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
 
 <style>
   .post {
-    padding-top: var(--space-3xl);
+    padding-top: var(--space-lg);
     max-width: var(--content-max-width);
   }
 
   .post-header {
     margin-bottom: var(--space-3xl);
+  }
+  .back-link {
+    margin-top: 4rem;
   }
 
   .post-header h1 {
@@ -102,7 +111,9 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
     font-family: var(--font-mono);
     letter-spacing: var(--tracking-wide);
     text-transform: lowercase;
-    transition: color var(--transition-base), background-color var(--transition-base);
+    transition:
+      color var(--transition-base),
+      background-color var(--transition-base);
   }
 
   .tag:hover {
@@ -112,7 +123,7 @@ const formattedUpdated = frontmatter.updated?.toLocaleDateString('en-US', {
 
   @media (min-width: 640px) {
     .post {
-      padding-top: var(--space-4xl);
+      padding-top: var(--space-lg);
     }
   }
 </style>

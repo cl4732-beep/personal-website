@@ -1,0 +1,1389 @@
+[
+  {
+    "id": "d7fa7d0d59bf",
+    "title": "Of Wolves and Men",
+    "query": "https://openlibrary.org/search.json?title=Of+Wolves+and+Men&author=Barry+Lopez&limit=3",
+    "status": "matched",
+    "matchedTitle": "Of wolves and men",
+    "matchedAuthors": [
+      "Barry Lopez"
+    ],
+    "source": "https://openlibrary.org/works/OL14519W"
+  },
+  {
+    "id": "29387c4c8749",
+    "title": "The Predator’s Ball",
+    "query": "https://openlibrary.org/search.json?title=The+Predator%E2%80%99s+Ball&author=Connie+Bruck&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Predators' Ball",
+    "matchedAuthors": [
+      "Connie Bruck"
+    ],
+    "source": "https://openlibrary.org/works/OL3960564W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "6af880d865b1",
+    "title": "Expectations Investing",
+    "query": "https://openlibrary.org/search.json?title=Expectations+Investing&author=Michael+Mauboussin&limit=3",
+    "status": "matched",
+    "matchedTitle": "Expectations Investing",
+    "matchedAuthors": [
+      "Michael J. Mauboussin",
+      "Alfred Rappaport"
+    ],
+    "source": "https://openlibrary.org/works/OL15077314W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "363709638f91",
+    "title": "The Innovation Stack",
+    "query": "https://openlibrary.org/search.json?title=The+Innovation+Stack&author=Jim+McKelvey&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL20744078W",
+    "matchedTitle": "Innovation Stack",
+    "matchedAuthors": [
+      "Jim McKelvey"
+    ]
+  },
+  {
+    "id": "6da5292029ce",
+    "title": "The Outsiders (reread)",
+    "query": "https://openlibrary.org/search.json?title=The+Outsiders&author=Will+Thorndike&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL16599653W",
+    "matchedTitle": "The outsiders",
+    "matchedAuthors": [
+      "William Thorndike"
+    ]
+  },
+  {
+    "id": "1498fb1826b8",
+    "title": "Master of the Senate (The Years of Lyndon Johnson, #3)",
+    "query": "https://openlibrary.org/search.json?title=Master+of+the+Senate&author=Robert+Caro&limit=3",
+    "status": "matched",
+    "matchedTitle": "Master of the Senate",
+    "matchedAuthors": [
+      "Robert A. Caro"
+    ],
+    "source": "https://openlibrary.org/works/OL4195864W"
+  },
+  {
+    "id": "2ad832206def",
+    "title": "The Path to Power (The Years of Lyndon Johnson, #1)",
+    "query": "https://openlibrary.org/search.json?title=The+Path+to+Power&author=Robert+Caro&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Path To Power",
+    "matchedAuthors": [
+      "Robert A. Caro"
+    ],
+    "source": "https://openlibrary.org/works/OL4195862W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "6fda4e14b553",
+    "title": "Runnin’ Down A Dream",
+    "query": "https://openlibrary.org/search.json?title=Runnin%E2%80%99+Down+A+Dream&author=Bill+Gurley&limit=3",
+    "status": "matched",
+    "matchedTitle": "Runnin' Down a Dream",
+    "matchedAuthors": [
+      "Bill Gurley"
+    ],
+    "source": "https://openlibrary.org/works/OL45343315W"
+  },
+  {
+    "id": "f82cb4b845f0",
+    "title": "Richer, Wiser, Happier | How the world’s greatest investors win in markets and life",
+    "query": "https://openlibrary.org/search.json?title=Richer+Wiser+Happier&author=William+Green&limit=3",
+    "status": "matched",
+    "matchedTitle": "Richer, Wiser, Happier",
+    "matchedAuthors": [
+      "Green, William"
+    ],
+    "source": "https://openlibrary.org/works/OL24360172W"
+  },
+  {
+    "id": "4caa6305685c",
+    "title": "I and Thou",
+    "query": "https://openlibrary.org/search.json?title=I+and+Thou&author=Martin+Buber&limit=3",
+    "status": "matched",
+    "matchedTitle": "I and Thou",
+    "matchedAuthors": [
+      "Martin Buber",
+      "Walter Kaufmann"
+    ],
+    "source": "https://openlibrary.org/works/OL38247027W"
+  },
+  {
+    "id": "dadbee48a0dd",
+    "title": "Born Standing Up",
+    "query": "https://openlibrary.org/search.json?title=Born+Standing+Up&author=Steve+Martin&limit=3",
+    "status": "matched",
+    "matchedTitle": "Born standing up",
+    "matchedAuthors": [
+      "Steve Martin"
+    ],
+    "source": "https://openlibrary.org/works/OL15857593W"
+  },
+  {
+    "id": "139f222a165d",
+    "title": "All The Light We Cannot See",
+    "query": "https://openlibrary.org/search.json?title=All+The+Light+We+Cannot+See&author=Anthony+Doerr&limit=3",
+    "status": "matched",
+    "matchedTitle": "All the Light We Cannot See",
+    "matchedAuthors": [
+      "Anthony Doerr"
+    ],
+    "source": "https://openlibrary.org/works/OL16821606W"
+  },
+  {
+    "id": "d0d52100df26",
+    "title": "From Strength to Strength",
+    "query": "https://openlibrary.org/search.json?title=From+Strength+to+Strength&author=Arthur+Brooks&limit=3",
+    "status": "matched",
+    "matchedTitle": "From Strength to Strength",
+    "matchedAuthors": [
+      "Brooks, Arthur C."
+    ],
+    "source": "https://openlibrary.org/works/OL25483602W"
+  },
+  {
+    "id": "bb7d72351d77",
+    "title": "The Prince",
+    "query": "https://openlibrary.org/search.json?title=The+Prince&author=Niccolo+Machiavelli&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Prince",
+    "matchedAuthors": [
+      "Niccolò Machiavelli"
+    ],
+    "source": "https://openlibrary.org/works/OL1089297W"
+  },
+  {
+    "id": "9787d3a4f2d7",
+    "title": "Hojoki",
+    "query": "https://openlibrary.org/search.json?title=Hojoki&author=Kamo+no+Ch%C5%8Dmei&limit=3",
+    "status": "matched",
+    "matchedTitle": "Hōjōki",
+    "matchedAuthors": [
+      "Chōmei Kamo",
+      "Nicola Liscutin",
+      "Michael Hofmann",
+      "Matthew Stavros",
+      "Reginald Jackson"
+    ],
+    "source": "https://openlibrary.org/works/OL2533488W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "d32f8586ee5a",
+    "title": "The Midnight Library",
+    "query": "https://openlibrary.org/search.json?title=The+Midnight+Library&author=Matt+Haig&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Midnight Library",
+    "matchedAuthors": [
+      "Matt Haig"
+    ],
+    "source": "https://openlibrary.org/works/OL20965973W"
+  },
+  {
+    "id": "e5faea374a8c",
+    "title": "Ralph Lauren",
+    "query": "https://openlibrary.org/search.json?title=Ralph+Lauren&author=Jeffrey+A.+Trachtenberg&limit=3",
+    "status": "matched",
+    "matchedTitle": "Ralph Lauren",
+    "matchedAuthors": [
+      "Jeffrey A. Trachtenberg"
+    ],
+    "source": "https://openlibrary.org/works/OL3264916W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "14f85f82983b",
+    "title": "The Making of Prince of Persia",
+    "query": "https://openlibrary.org/search.json?title=The+Making+of+Prince+of+Persia&author=Jordan+Mechner&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Making of Prince of Persia",
+    "matchedAuthors": [
+      "Jordan Mechner"
+    ],
+    "source": "https://openlibrary.org/works/OL24029650W"
+  },
+  {
+    "id": "cdd441e57290",
+    "title": "Big Magic",
+    "query": "https://openlibrary.org/search.json?title=Big+Magic&author=Elizabeth+Gilbert&limit=3",
+    "status": "matched",
+    "matchedTitle": "Big Magic",
+    "matchedAuthors": [
+      "Elizabeth Gilbert"
+    ],
+    "source": "https://openlibrary.org/works/OL17356845W"
+  },
+  {
+    "id": "bc12d9690206",
+    "title": "Unreasonable Hospitality",
+    "query": "https://openlibrary.org/search.json?title=Unreasonable+Hospitality&author=Will+Guidara&limit=3",
+    "status": "matched",
+    "matchedTitle": "Unreasonable Hospitality",
+    "matchedAuthors": [
+      "Will Guidara"
+    ],
+    "source": "https://openlibrary.org/works/OL27245328W"
+  },
+  {
+    "id": "ca83b44e825f",
+    "title": "Journey By Moonlight",
+    "query": "https://openlibrary.org/search.json?title=Journey+By+Moonlight&author=Antal+Szerb&limit=3",
+    "status": "matched",
+    "matchedTitle": "Journey by moonlight",
+    "matchedAuthors": [
+      "Antal Szerb"
+    ],
+    "source": "https://openlibrary.org/works/OL3032583W"
+  },
+  {
+    "id": "bc009096b9f8",
+    "title": "Theo of Golden",
+    "query": "https://openlibrary.org/search.json?title=Theo+of+Golden&author=Allen+levi&limit=3",
+    "status": "matched",
+    "matchedTitle": "Theo of Golden",
+    "matchedAuthors": [
+      "Allen Levi"
+    ],
+    "source": "https://openlibrary.org/works/OL36475397W"
+  },
+  {
+    "id": "e9f686e49141",
+    "title": "Emotion By Design: Creative Leadership Lessons from a Life at Nike",
+    "query": "https://openlibrary.org/search.json?title=Emotion+by+Design&author=Greg+Hoffman&limit=3",
+    "status": "matched",
+    "matchedTitle": "Emotion by Design",
+    "matchedAuthors": [
+      "Greg Hoffman"
+    ],
+    "source": "https://openlibrary.org/works/OL25340896W"
+  },
+  {
+    "id": "1d56a2f0cd6f",
+    "title": "Born To Run",
+    "query": "https://openlibrary.org/search.json?title=Born+To+Run&author=Christopher+McDougall&limit=3",
+    "status": "matched",
+    "matchedTitle": "Born to Run",
+    "matchedAuthors": [
+      "Christopher McDougall",
+      "Fred Sanders"
+    ],
+    "source": "https://openlibrary.org/works/OL13805586W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "9be8187ae273",
+    "title": "Circe",
+    "query": "https://openlibrary.org/search.json?title=Circe&author=Madeline+Miller&limit=3",
+    "status": "matched",
+    "matchedTitle": "Circe",
+    "matchedAuthors": [
+      "Madeline Miller"
+    ],
+    "source": "https://openlibrary.org/works/OL18012166W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "45f030e62f95",
+    "title": "Daring Greatly",
+    "query": "https://openlibrary.org/search.json?title=Daring+Greatly&author=Bren%C3%A9+Brown&limit=3",
+    "status": "matched",
+    "matchedTitle": "Daring Greatly",
+    "matchedAuthors": [
+      "Brené Brown"
+    ],
+    "source": "https://openlibrary.org/works/OL16664399W"
+  },
+  {
+    "id": "a2dc3d6d0401",
+    "title": "The Invisible Life of Addie Larue",
+    "query": "https://openlibrary.org/search.json?title=The+Invisible+Life+of+Addie+Larue&author=V.E.+Schwab&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Invisible Life of Addie LaRue",
+    "matchedAuthors": [
+      "V. E. Schwab"
+    ],
+    "source": "https://openlibrary.org/works/OL20796936W"
+  },
+  {
+    "id": "2d7cb2e02146",
+    "title": "The 5 Types of Wealth: A Transformative Guide to Design Your Dream Life",
+    "query": "https://openlibrary.org/search.json?title=The+5+Types+of+Wealth&author=Sahil+Bloom&limit=3",
+    "status": "matched",
+    "matchedTitle": "5 Types of Wealth",
+    "matchedAuthors": [
+      "Sahil Bloom"
+    ],
+    "source": "https://openlibrary.org/works/OL42402814W"
+  },
+  {
+    "id": "14311defdbb4",
+    "title": "The Wind Up Bird Chronicle",
+    "query": "https://openlibrary.org/search.json?title=The+Wind-Up+Bird+Chronicle&author=Haruki+Murakami&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL2625412W",
+    "matchedTitle": "ねじまき鳥クロニクル",
+    "matchedAuthors": [
+      "村上春樹"
+    ]
+  },
+  {
+    "id": "c43edaa1fa63",
+    "title": "Klara E O Sol",
+    "query": "https://openlibrary.org/search.json?title=Klara+and+the+Sun&author=Kazuo+Ishiguro&limit=3",
+    "status": "matched",
+    "matchedTitle": "Klara and the Sun",
+    "matchedAuthors": [
+      "Kazuo Ishiguro"
+    ],
+    "source": "https://openlibrary.org/works/OL20883297W"
+  },
+  {
+    "id": "863eb671215b",
+    "title": "Novelist As A Vacation",
+    "query": "https://openlibrary.org/search.json?title=Novelist+as+a+Vocation&author=Haruki+Murakami&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL27809639W",
+    "matchedTitle": "Novelist As a Vocation",
+    "matchedAuthors": [
+      "村上春樹",
+      "Philip Gabriel",
+      "Ted Goossen"
+    ]
+  },
+  {
+    "id": "dd734a45592d",
+    "title": "The Gifts of Imperfection",
+    "query": "https://openlibrary.org/search.json?title=The+Gifts+of+Imperfection&author=Bren%C3%A9+Brown&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Gifts of Imperfection",
+    "matchedAuthors": [
+      "Brené Brown"
+    ],
+    "source": "https://openlibrary.org/works/OL16010306W"
+  },
+  {
+    "id": "c73bb3fc171a",
+    "title": "Ready Player One",
+    "query": "https://openlibrary.org/search.json?title=Ready+Player+One&author=Ernest+Cline&limit=3",
+    "status": "matched",
+    "matchedTitle": "Ready Player One",
+    "matchedAuthors": [
+      "Ernest Cline"
+    ],
+    "source": "https://openlibrary.org/works/OL15936512W"
+  },
+  {
+    "id": "5e95c1d28b2a",
+    "title": "The Lessons of History",
+    "query": "https://openlibrary.org/search.json?title=The+Lessons+of+History&author=Will+Durant&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lessons of History",
+    "matchedAuthors": [
+      "Will Durant",
+      "Ariel Durant",
+      "Ni yu ping",
+      "Zhang kang"
+    ],
+    "source": "https://openlibrary.org/works/OL1073956W"
+  },
+  {
+    "id": "385edc78dbfc",
+    "title": "Project Hail Mary",
+    "query": "https://openlibrary.org/search.json?title=Project+Hail+Mary&author=Andy+Weir&limit=3",
+    "status": "matched",
+    "matchedTitle": "Project Hail Mary",
+    "matchedAuthors": [
+      "Andy Weir"
+    ],
+    "source": "https://openlibrary.org/works/OL21745884W"
+  },
+  {
+    "id": "2dd424b181c1",
+    "title": "The Surrender Experiment",
+    "query": "https://openlibrary.org/search.json?title=The+Surrender+Experiment&author=Michael+Singer&limit=3",
+    "status": "matched",
+    "matchedTitle": "The surrender experiment",
+    "matchedAuthors": [
+      "Michael A. Singer"
+    ],
+    "source": "https://openlibrary.org/works/OL20005449W"
+  },
+  {
+    "id": "5af8b24236f2",
+    "title": "Am I Being Too Subtle?",
+    "query": "https://openlibrary.org/search.json?title=Am+I+Being+Too+Subtle%3F&author=Sam+Zell&limit=3",
+    "status": "matched",
+    "matchedTitle": "Am I being too subtle?",
+    "matchedAuthors": [
+      "Sam Zell"
+    ],
+    "source": "https://openlibrary.org/works/OL20056144W"
+  },
+  {
+    "id": "28cf382b2f1f",
+    "title": "Casas Estranhas",
+    "query": "https://openlibrary.org/search.json?title=Casas+Estranhas&author=Uketsu&limit=3",
+    "status": "matched",
+    "matchedTitle": "Strange Houses",
+    "matchedAuthors": [
+      "Uketsu"
+    ],
+    "source": "https://openlibrary.org/works/OL42427055W"
+  },
+  {
+    "id": "028a38ce814e",
+    "title": "The Law of Success",
+    "query": "https://openlibrary.org/search.json?title=The+Law+of+Success&author=Paramahansa+Yogananda&limit=3",
+    "status": "matched",
+    "matchedTitle": "Zakon uspjeha - The Law of Success",
+    "matchedAuthors": [
+      "Yogananda Paramahansa"
+    ],
+    "source": "https://openlibrary.org/works/OL24670735W"
+  },
+  {
+    "id": "e095aa896a9d",
+    "title": "The Art of Winning: Lessons from My Life in Football",
+    "query": "https://openlibrary.org/search.json?title=The+Art+of+Winning&author=Bill+Belichick&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL42537410W",
+    "matchedTitle": "Art of Winning",
+    "matchedAuthors": [
+      "Bill Belichick"
+    ]
+  },
+  {
+    "id": "4879921200ef",
+    "title": "Undeniable",
+    "query": "https://openlibrary.org/search.json?title=Undeniable&author=Cameron+Hanes&limit=3",
+    "status": "matched",
+    "matchedTitle": "Undeniable",
+    "matchedAuthors": [
+      "Cameron Hanes"
+    ],
+    "source": "https://openlibrary.org/works/OL42401743W"
+  },
+  {
+    "id": "e9b9c8769d56",
+    "title": "Competition Demystifying",
+    "query": "https://openlibrary.org/search.json?title=Competition+Demystified&author=Bruce+Greenwald&limit=3",
+    "status": "matched",
+    "matchedTitle": "Competition demystified",
+    "matchedAuthors": [
+      "Bruce Greenwald",
+      "Judd Kahn"
+    ],
+    "source": "https://openlibrary.org/works/OL18574747W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "af6d93ae148f",
+    "title": "Mastery: The Keys to Success and Long-Term Fulfillment",
+    "query": "https://openlibrary.org/search.json?title=Mastery&author=George+Leonard&limit=3",
+    "status": "matched",
+    "matchedTitle": "Mastery",
+    "matchedAuthors": [
+      "George Burr Leonard"
+    ],
+    "source": "https://openlibrary.org/works/OL3931223W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "916636249c2d",
+    "title": "Thinking in Systems",
+    "query": "https://openlibrary.org/search.json?title=Thinking+in+Systems&author=Donella+Meadows&limit=3",
+    "status": "matched",
+    "matchedTitle": "Thinking in systems",
+    "matchedAuthors": [
+      "Donella H. Meadows",
+      "Diana Wright"
+    ],
+    "source": "https://openlibrary.org/works/OL3737036W"
+  },
+  {
+    "id": "0eae0dff6401",
+    "title": "The Courage To Be Disliked",
+    "query": "https://openlibrary.org/search.json?title=The+Courage+To+Be+Disliked&author=Ichiro+Kishimi&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL19744000W",
+    "matchedTitle": "嫌われる勇気",
+    "matchedAuthors": [
+      "Ichirō Kishimi",
+      "Fumitake Koga"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "540c1a19bfc8",
+    "title": "The Art of Learning",
+    "query": "https://openlibrary.org/search.json?title=The+Art+of+Learning&author=Josh+Waitzkin&limit=3",
+    "status": "matched",
+    "matchedTitle": "The art of learning",
+    "matchedAuthors": [
+      "Josh Waitzkin"
+    ],
+    "source": "https://openlibrary.org/works/OL16028366W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "8db83c98d2ad",
+    "title": "The Lion’s Tracker Guide to Life",
+    "query": "https://openlibrary.org/search.json?title=The+Lion+Tracker%27s+Guide+to+Life&author=Boyd+Varty&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL21346791W",
+    "matchedTitle": "Lion Tracker's Guide to Life",
+    "matchedAuthors": [
+      "Boyd Varty"
+    ]
+  },
+  {
+    "id": "a5ac1d59bb3c",
+    "title": "The Art Thief",
+    "query": "https://openlibrary.org/search.json?title=The+Art+Thief&author=Michael+Finkel&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Art Thief",
+    "matchedAuthors": [
+      "Michael Finkel"
+    ],
+    "source": "https://openlibrary.org/works/OL26510226W"
+  },
+  {
+    "id": "275ef1f264be",
+    "title": "Lord of the Rings, Book 3",
+    "query": "https://openlibrary.org/search.json?title=The+Lord+of+the+Rings&author=J.+R.+Tolkien&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lord of the Rings",
+    "matchedAuthors": [
+      "J.R.R. Tolkien"
+    ],
+    "source": "https://openlibrary.org/works/OL27448W"
+  },
+  {
+    "id": "bf34425a00bd",
+    "title": "Lord of the Rings, Book 4",
+    "query": "https://openlibrary.org/search.json?title=The+Lord+of+the+Rings&author=J.+R.+Tolkien&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lord of the Rings",
+    "matchedAuthors": [
+      "J.R.R. Tolkien"
+    ],
+    "source": "https://openlibrary.org/works/OL27448W"
+  },
+  {
+    "id": "c58e5587e3f6",
+    "title": "Lord of the Rings, Book 5",
+    "query": "https://openlibrary.org/search.json?title=The+Lord+of+the+Rings&author=J.+R.+Tolkien&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lord of the Rings",
+    "matchedAuthors": [
+      "J.R.R. Tolkien"
+    ],
+    "source": "https://openlibrary.org/works/OL27448W"
+  },
+  {
+    "id": "2fec10ecf56b",
+    "title": "Lord of the Rings, Book 6",
+    "query": "https://openlibrary.org/search.json?title=The+Lord+of+the+Rings&author=J.+R.+Tolkien&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lord of the Rings",
+    "matchedAuthors": [
+      "J.R.R. Tolkien"
+    ],
+    "source": "https://openlibrary.org/works/OL27448W"
+  },
+  {
+    "id": "131c482b3bcb",
+    "title": "Lord of the Rings, Book 2",
+    "query": "https://openlibrary.org/search.json?title=The+Lord+of+the+Rings&author=J.+R.+Tolkien&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lord of the Rings",
+    "matchedAuthors": [
+      "J.R.R. Tolkien"
+    ],
+    "source": "https://openlibrary.org/works/OL27448W"
+  },
+  {
+    "id": "9c0eb5d863f2",
+    "title": "Lord of the Rings, Book 1",
+    "query": "https://openlibrary.org/search.json?title=The+Lord+of+the+Rings&author=J.+R.+Tolkien&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Lord of the Rings",
+    "matchedAuthors": [
+      "J.R.R. Tolkien"
+    ],
+    "source": "https://openlibrary.org/works/OL27448W"
+  },
+  {
+    "id": "7c9f85d69020",
+    "title": "The Idea Factory: Bell Labs and the Great Age of American Innovation",
+    "query": "https://openlibrary.org/search.json?title=The+Idea+Factory&author=Jon+Gertner&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Idea Factory",
+    "matchedAuthors": [
+      "Jon Gernter"
+    ],
+    "source": "https://openlibrary.org/works/OL16184356W"
+  },
+  {
+    "id": "9997b9987ec0",
+    "title": "Rebeldes Têm Asas",
+    "query": "https://openlibrary.org/search.json?title=Rebeldes+T%C3%AAm+Asas&author=Rony+Meisler&limit=3",
+    "status": "unresolved"
+  },
+  {
+    "id": "ca676f514de8",
+    "title": "The Beginning of Infinity: Explanations That Transform the World",
+    "query": "https://openlibrary.org/search.json?title=The+Beginning+of+Infinity&author=David+Deutsch&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Beginning of Infinity",
+    "matchedAuthors": [
+      "David Deutsch"
+    ],
+    "source": "https://openlibrary.org/works/OL4325174W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "f73564f9dc41",
+    "title": "The Ins-N-Outs of In-N-Out Burger: The Inside Story of California's First Drive-Through and How it Became a Beloved Cultural Icon",
+    "query": "https://openlibrary.org/search.json?title=The+Ins-N-Outs+of+In-N-Out+Burger&author=Lynsi+Snyder&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL34242066W",
+    "matchedTitle": "Ins and Outs of In-N-Out",
+    "matchedAuthors": [
+      "Lynsi Snyder"
+    ]
+  },
+  {
+    "id": "f900d3907c24",
+    "title": "Lee Kuan Yew: One Man’s View of the World",
+    "query": "https://openlibrary.org/search.json?title=One+Man%27s+View+of+the+World&author=Lee+Kuan+Yew&limit=3",
+    "status": "matched",
+    "matchedTitle": "One man's view of the world",
+    "matchedAuthors": [
+      "Lee Kuan Yew"
+    ],
+    "source": "https://openlibrary.org/works/OL20006568W"
+  },
+  {
+    "id": "a0ac58ad802c",
+    "title": "The Inner Game of Tenis",
+    "query": "https://openlibrary.org/search.json?title=The+Inner+Game+of+Tennis&author=W.+Timothy+Gallwey&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Inner Game of Tennis",
+    "matchedAuthors": [
+      "W. Timothy Gallwey"
+    ],
+    "source": "https://openlibrary.org/works/OL2619503W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "17eb0c6d1e28",
+    "title": "Tomorrow, and Tomorrow, and Tomorrow",
+    "query": "https://openlibrary.org/search.json?title=Tomorrow%2C+and+Tomorrow%2C+and+Tomorrow&author=Gabrielle+Zevin&limit=3",
+    "status": "matched",
+    "matchedTitle": "Tomorrow, and Tomorrow, and Tomorrow",
+    "matchedAuthors": [
+      "Gabrielle Zevin"
+    ],
+    "source": "https://openlibrary.org/works/OL26004554W"
+  },
+  {
+    "id": "3a69fc289948",
+    "title": "Witch King",
+    "query": "https://openlibrary.org/search.json?title=Witch+King&author=Martha+Wells&limit=3",
+    "status": "matched",
+    "matchedTitle": "Witch King",
+    "matchedAuthors": [
+      "Martha Wells"
+    ],
+    "source": "https://openlibrary.org/works/OL28764208W"
+  },
+  {
+    "id": "7f027a359749",
+    "title": "Ways of Seeing",
+    "query": "https://openlibrary.org/search.json?title=Ways+of+Seeing&author=John+Berger&limit=3",
+    "status": "matched",
+    "matchedTitle": "Ways of Seeing",
+    "matchedAuthors": [
+      "John Berger"
+    ],
+    "source": "https://openlibrary.org/works/OL1980231W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "c41f48d1d159",
+    "title": "This Is Not a T-Shirt: A Brand, a Culture, a Community--a Life in Streetwear",
+    "query": "https://openlibrary.org/search.json?title=This+Is+Not+a+T-Shirt&author=Bobby+Hundreds&limit=3",
+    "status": "matched",
+    "matchedTitle": "This Is Not a T-Shirt",
+    "matchedAuthors": [
+      "Bobby Hundreds",
+      "Bobby Hundreds"
+    ],
+    "source": "https://openlibrary.org/works/OL20816874W"
+  },
+  {
+    "id": "4ff65ea05b81",
+    "title": "You Are What You Watch",
+    "query": "https://openlibrary.org/search.json?title=You+Are+What+You+Watch&author=Walt+Hickey&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL35717611W",
+    "matchedTitle": "You Are What You Watch",
+    "matchedAuthors": [
+      "Walter Hickey"
+    ]
+  },
+  {
+    "id": "9a5cc46c2c44",
+    "title": "Becoming Steve Jobs",
+    "query": "https://openlibrary.org/search.json?title=Becoming+Steve+Jobs&author=Brent+Schlender&limit=3",
+    "status": "matched",
+    "matchedTitle": "Becoming Steve Jobs",
+    "matchedAuthors": [
+      "Brent Schlender",
+      "Rick Tetzeli"
+    ],
+    "source": "https://openlibrary.org/works/OL17881333W"
+  },
+  {
+    "id": "e7f5a125ca1d",
+    "title": "Snow Crash",
+    "query": "https://openlibrary.org/search.json?title=Snow+Crash&author=Neal+Stephenson&limit=3",
+    "status": "matched",
+    "matchedTitle": "Snow Crash",
+    "matchedAuthors": [
+      "Neal Stephenson"
+    ],
+    "source": "https://openlibrary.org/works/OL38501W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "1de5fa7c25b3",
+    "title": "The Heart of Business",
+    "query": "https://openlibrary.org/search.json?title=The+Heart+of+Business&author=Hubert+Joly&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Heart of Business",
+    "matchedAuthors": [
+      "Hubert Joly",
+      "Caroline Lambert"
+    ],
+    "source": "https://openlibrary.org/works/OL24390732W"
+  },
+  {
+    "id": "0e8a4bf11f69",
+    "title": "The Obstacle Is The Way",
+    "query": "https://openlibrary.org/search.json?title=The+Obstacle+Is+The+Way&author=Ryan+Holiday&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Obstacle is the Way",
+    "matchedAuthors": [
+      "Ryan Holiday"
+    ],
+    "source": "https://openlibrary.org/works/OL19977665W"
+  },
+  {
+    "id": "a23417f04b5f",
+    "title": "Norwegian Wood",
+    "query": "https://openlibrary.org/search.json?title=Norwegian+Wood&author=Haruki+Murakami&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL2625457W",
+    "matchedTitle": "Norwegian Wood",
+    "matchedAuthors": [
+      "村上春樹"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "5a8b12b63c53",
+    "title": "What I Talk About When I Talk About Running",
+    "query": "https://openlibrary.org/search.json?title=What+I+Talk+About+When+I+Talk+About+Running&author=Haruki+Murakami&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL31446613W",
+    "matchedTitle": "What I Talk About When I Talk About Running",
+    "matchedAuthors": [
+      "村上春樹"
+    ]
+  },
+  {
+    "id": "61353be3faab",
+    "title": "Courage is Calling",
+    "query": "https://openlibrary.org/search.json?title=Courage+is+Calling&author=Ryan+Holiday&limit=3",
+    "status": "matched",
+    "matchedTitle": "Courage Is Calling",
+    "matchedAuthors": [
+      "Ryan Holiday"
+    ],
+    "source": "https://openlibrary.org/works/OL24698824W"
+  },
+  {
+    "id": "d0e25c3d0b4c",
+    "title": "Greenlights",
+    "query": "https://openlibrary.org/search.json?title=Greenlights&author=Matthew+McConaughey&limit=3",
+    "status": "matched",
+    "matchedTitle": "Greenlights",
+    "matchedAuthors": [
+      "Matthew McConaughey"
+    ],
+    "source": "https://openlibrary.org/works/OL21911019W"
+  },
+  {
+    "id": "6920c839b782",
+    "title": "The Rose That Grew From Concrete",
+    "query": "https://openlibrary.org/search.json?title=The+Rose+That+Grew+From+Concrete&author=Tupac+Shakur&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Rose That Grew From Concrete",
+    "matchedAuthors": [
+      "Tupac Shakur"
+    ],
+    "source": "https://openlibrary.org/works/OL5754917W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "a8d332b06e52",
+    "title": "Charlie's Almanack",
+    "query": "https://openlibrary.org/search.json?title=Poor+Charlie%27s+Almanack&author=Charlie+Munger&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL8928012W",
+    "matchedTitle": "Poor Charlie's Almanack",
+    "matchedAuthors": [
+      "Charles T. Munger",
+      "Charles T. Munger"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "7283a460d1f9",
+    "title": "Hidden Potential",
+    "query": "https://openlibrary.org/search.json?title=Hidden+Potential&author=Adam+Grant&limit=3",
+    "status": "matched",
+    "matchedTitle": "Hidden Potential",
+    "matchedAuthors": [
+      "Adam Grant"
+    ],
+    "source": "https://openlibrary.org/works/OL35858291W"
+  },
+  {
+    "id": "0e8554730d90",
+    "title": "A Giant Win",
+    "query": "https://openlibrary.org/search.json?title=A+Giant+Win&author=Tom+Coughlin&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL27855246W",
+    "matchedTitle": "Giant Win",
+    "matchedAuthors": [
+      "Tom Coughlin",
+      "Greg Hanlon",
+      "Eli Manning"
+    ]
+  },
+  {
+    "id": "59ce22ff4bfa",
+    "title": "Poor Charlie's Almanack",
+    "query": "https://openlibrary.org/search.json?title=Poor+Charlie%27s+Almanack&author=Charlie+Munger&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL8928012W",
+    "matchedTitle": "Poor Charlie's Almanack",
+    "matchedAuthors": [
+      "Charles T. Munger",
+      "Charles T. Munger"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "0381b3b3c0fb",
+    "title": "The Heaven & Earth Grocery Store: A Novel",
+    "query": "https://openlibrary.org/search.json?title=The+Heaven+and+Earth+Grocery+Store&author=James+McBride&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL34059667W",
+    "matchedTitle": "The Heaven & Earth Grocery Store",
+    "matchedAuthors": [
+      "James McBride"
+    ]
+  },
+  {
+    "id": "e84dda6dc6bd",
+    "title": "Same as Ever",
+    "query": "https://openlibrary.org/search.json?title=Same+as+Ever&author=Morgan+Housel&limit=3",
+    "status": "matched",
+    "matchedTitle": "Same as Ever",
+    "matchedAuthors": [
+      "Morgan Housel"
+    ],
+    "source": "https://openlibrary.org/works/OL35156586W"
+  },
+  {
+    "id": "14bd674030f6",
+    "title": "The Everything Store",
+    "query": "https://openlibrary.org/search.json?title=The+Everything+Store&author=Brad+Stone&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Everything Store",
+    "matchedAuthors": [
+      "Brad Stone",
+      "Brad Stone",
+      "BRAD STONE"
+    ],
+    "source": "https://openlibrary.org/works/OL16808249W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "6bdc389bc248",
+    "title": "Remembrance of Earth's Past: Death's End (3)",
+    "query": "https://openlibrary.org/search.json?title=Death%27s+End&author=Cixin+Liu&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL17610507W",
+    "matchedTitle": "Death's End (The Three-Body Problem Series Book 3)",
+    "matchedAuthors": [
+      "刘慈欣"
+    ]
+  },
+  {
+    "id": "7b19ddecb9da",
+    "title": "Remembrance of Earth's Past: The Dark Forest (2)",
+    "query": "https://openlibrary.org/search.json?title=The+Dark+Forest&author=Cixin+Liu&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL16314245W",
+    "matchedTitle": "The Dark Forest (The Three-Body Problem Series Book 2)",
+    "matchedAuthors": [
+      "刘慈欣"
+    ]
+  },
+  {
+    "id": "95b5b9dd5060",
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "query": "https://openlibrary.org/search.json?title=The+Hitchhiker%27s+Guide+to+the+Galaxy&author=Douglas+Adam&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL2163649W",
+    "matchedTitle": "The Hitchhiker's Guide to the Galaxy",
+    "matchedAuthors": [
+      "Douglas Adams"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "0af081741b4e",
+    "title": "The Sixth Man",
+    "query": "https://openlibrary.org/search.json?title=The+Sixth+Man&author=Andre+Iguodala&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Sixth Man",
+    "matchedAuthors": [
+      "Andre Iguodala"
+    ],
+    "source": "https://openlibrary.org/works/OL20922669W"
+  },
+  {
+    "id": "eadfccacc10c",
+    "title": "Leading",
+    "query": "https://openlibrary.org/search.json?title=Leading&author=Alex+Ferguson&limit=3",
+    "status": "matched",
+    "matchedTitle": "Leading",
+    "matchedAuthors": [
+      "Alex Ferguson"
+    ],
+    "source": "https://openlibrary.org/works/OL20031119W"
+  },
+  {
+    "id": "3acb390f540b",
+    "title": "Only the Paranoid Survive",
+    "query": "https://openlibrary.org/search.json?title=Only+the+Paranoid+Survive&author=Andy+Grove&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL20110347W",
+    "matchedTitle": "Only the Paranoid Survive",
+    "matchedAuthors": [
+      "Andrew S. Grove"
+    ]
+  },
+  {
+    "id": "6d2ba5670841",
+    "title": "Remembrance of Earth's Past: The Three Body Problem (1)",
+    "query": "https://openlibrary.org/search.json?title=The+Three-Body+Problem&author=Cixin+Liu&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Three-Body Problem",
+    "matchedAuthors": [
+      "Cixin Liu"
+    ],
+    "source": "https://openlibrary.org/works/OL46515196W"
+  },
+  {
+    "id": "fe32a944c53f",
+    "title": "When Breath Becomes Air",
+    "query": "https://openlibrary.org/search.json?title=When+Breath+Becomes+Air&author=Paul+Kalanithi&limit=3",
+    "status": "matched",
+    "matchedTitle": "When Breath Becomes Air",
+    "matchedAuthors": [
+      "Paul Kalanithi"
+    ],
+    "source": "https://openlibrary.org/works/OL17356252W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "129ea9c110e8",
+    "title": "Zero To One",
+    "query": "https://openlibrary.org/search.json?title=Zero+To+One&author=Peter+Thiel&limit=3",
+    "status": "matched",
+    "matchedTitle": "Zero to One",
+    "matchedAuthors": [
+      "Peter A. Thiel",
+      "Blake Masters"
+    ],
+    "source": "https://openlibrary.org/works/OL17078706W"
+  },
+  {
+    "id": "cebff66cb771",
+    "title": "Invent and Wander | The Collected Writings of Jeff Bezos",
+    "query": "https://openlibrary.org/search.json?title=Invent+and+Wander&author=Jeff+Bezos&limit=3",
+    "status": "matched",
+    "matchedTitle": "Invent and Wander",
+    "matchedAuthors": [
+      "Walter Isaacson",
+      "Jeff Bezos"
+    ],
+    "source": "https://openlibrary.org/works/OL20895272W"
+  },
+  {
+    "id": "c8a18e0e0d0c",
+    "title": "Elon Musk",
+    "query": "https://openlibrary.org/search.json?title=Elon+Musk&author=Walter+Isaacson&limit=3",
+    "status": "matched",
+    "matchedTitle": "Elon Musk",
+    "matchedAuthors": [
+      "Walter Isaacson"
+    ],
+    "source": "https://openlibrary.org/works/OL35720357W"
+  },
+  {
+    "id": "3a7a7bdbc463",
+    "title": "Man's Search for Meaning",
+    "query": "https://openlibrary.org/search.json?title=Man%27s+Search+for+Meaning&author=Viktor+E.+Frankl&limit=3",
+    "status": "matched",
+    "matchedTitle": "... Trotzdem Ja zum Leben sagen",
+    "matchedAuthors": [
+      "Viktor Emil Frankl"
+    ],
+    "source": "https://openlibrary.org/works/OL1268413W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "bb8189722b1f",
+    "title": "No Rules Rules, Netflix and the Culture of Reinvention",
+    "query": "https://openlibrary.org/search.json?title=No+Rules+Rules&author=Reed+Hastings&limit=3",
+    "status": "matched",
+    "matchedTitle": "No Rules Rules",
+    "matchedAuthors": [
+      "Reed Hastings",
+      "Erin Meyer"
+    ],
+    "source": "https://openlibrary.org/works/OL21674578W"
+  },
+  {
+    "id": "7abb0f388e1a",
+    "title": "7 Rules of Power",
+    "query": "https://openlibrary.org/search.json?title=7+Rules+of+Power&author=Jeffrey+Pfeffer&limit=3",
+    "status": "matched",
+    "matchedTitle": "7 Rules of Power",
+    "matchedAuthors": [
+      "Jeffrey Pfeffer"
+    ],
+    "source": "https://openlibrary.org/works/OL27491664W"
+  },
+  {
+    "id": "813c5e760787",
+    "title": "Amp It Up",
+    "query": "https://openlibrary.org/search.json?title=Amp+It+Up&author=Frank+Slootman&limit=3",
+    "status": "matched",
+    "matchedTitle": "Amp It Up",
+    "matchedAuthors": [
+      "Frank Slootman"
+    ],
+    "source": "https://openlibrary.org/works/OL25325891W"
+  },
+  {
+    "id": "e5be0dbcc447",
+    "title": "Understanding Michael Porter",
+    "query": "https://openlibrary.org/search.json?title=Understanding+Michael+Porter&author=Joan+Magretta&limit=3",
+    "status": "matched",
+    "matchedTitle": "Understanding Michael Porter",
+    "matchedAuthors": [
+      "Joan Magretta",
+      "Don Hagen",
+      "Erik Synnestvedt"
+    ],
+    "source": "https://openlibrary.org/works/OL24138735W"
+  },
+  {
+    "id": "2450dc163539",
+    "title": "Competing Against Luck",
+    "query": "https://openlibrary.org/search.json?title=Competing+Against+Luck&author=Clayton+Christensen&limit=3",
+    "status": "matched",
+    "matchedTitle": "Competing Against Luck",
+    "matchedAuthors": [
+      "Clayton M. Christensen"
+    ],
+    "source": "https://openlibrary.org/works/OL17842331W"
+  },
+  {
+    "id": "24ad3b6b0798",
+    "title": "Setting the Table",
+    "query": "https://openlibrary.org/search.json?title=Setting+the+Table&author=Danny+Meyer&limit=3",
+    "status": "matched",
+    "matchedTitle": "Setting the Table",
+    "matchedAuthors": [
+      "Danny Meyer"
+    ],
+    "source": "https://openlibrary.org/works/OL3453898W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "283b65ad2fca",
+    "title": "On Writing",
+    "query": "https://openlibrary.org/search.json?title=On+Writing&author=Stephen+King&limit=3",
+    "status": "matched",
+    "matchedTitle": "On Writing",
+    "matchedAuthors": [
+      "Stephen King"
+    ],
+    "source": "https://openlibrary.org/works/OL81601W"
+  },
+  {
+    "id": "a9f3c9e97564",
+    "title": "Working Backwards",
+    "query": "https://openlibrary.org/search.json?title=Working+Backwards&author=Colin+Bryar&limit=3",
+    "status": "matched",
+    "matchedTitle": "Working Backwards",
+    "matchedAuthors": [
+      "Colin Bryar",
+      "Bill Carr"
+    ],
+    "source": "https://openlibrary.org/works/OL20924654W"
+  },
+  {
+    "id": "b7ee32c5d66f",
+    "title": "Continuous Discovery Habits",
+    "query": "https://openlibrary.org/search.json?title=Continuous+Discovery+Habits&author=Teresa+Torres&limit=3",
+    "status": "matched",
+    "matchedTitle": "Continuous Discovery Habits",
+    "matchedAuthors": [
+      "Teresa Torres"
+    ],
+    "source": "https://openlibrary.org/works/OL24510436W"
+  },
+  {
+    "id": "65ca4391e682",
+    "title": "Build",
+    "query": "https://openlibrary.org/search.json?title=Build&author=Tony+Fadell&limit=3",
+    "status": "matched",
+    "matchedTitle": "Build",
+    "matchedAuthors": [
+      "Tony Fadell"
+    ],
+    "source": "https://openlibrary.org/works/OL27739453W"
+  },
+  {
+    "id": "5aee5ed6078f",
+    "title": "The Creative Act: A Way of Being",
+    "query": "https://openlibrary.org/search.json?title=The+Creative+Act&author=Rick+Rubin&limit=3",
+    "status": "matched",
+    "matchedTitle": "The Creative Act",
+    "matchedAuthors": [
+      "Rick Rubin"
+    ],
+    "source": "https://openlibrary.org/works/OL27955361W"
+  },
+  {
+    "id": "78dd1f811479",
+    "title": "Purple Cow",
+    "query": "https://openlibrary.org/search.json?title=Purple+Cow&author=Seth+Godin&limit=3",
+    "status": "matched",
+    "matchedTitle": "Purple Cow",
+    "matchedAuthors": [
+      "Seth Godin"
+    ],
+    "source": "https://openlibrary.org/works/OL2329258W",
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "1fcd8e4df76a",
+    "title": "Creative Selection",
+    "query": "https://openlibrary.org/search.json?title=Creative+Selection&author=Ken+Kocienda&limit=3",
+    "status": "matched",
+    "matchedTitle": "Creative Selection",
+    "matchedAuthors": [
+      "Ken Kocienda"
+    ],
+    "source": "https://openlibrary.org/works/OL19754856W"
+  },
+  {
+    "id": "0bc28f9fc12b",
+    "title": "Hooked",
+    "query": "https://openlibrary.org/search.json?title=Hooked&author=Nir+Eyal&limit=3",
+    "status": "matched",
+    "matchedTitle": "Hooked",
+    "matchedAuthors": [
+      "Nir Eyal"
+    ],
+    "source": "https://openlibrary.org/works/OL19992071W"
+  },
+  {
+    "id": "df7af99224cb",
+    "title": "Alchemy: The Dark Art and Curious Science of Creating Magic in Brands, Business, and Life",
+    "query": "https://openlibrary.org/search.json?title=Alchemy&author=Rory+Sutherland&limit=3",
+    "status": "matched",
+    "matchedTitle": "Alchemy",
+    "matchedAuthors": [
+      "Rory Sutherland"
+    ],
+    "source": "https://openlibrary.org/works/OL20866639W"
+  },
+  {
+    "id": "c59b6857d4a2",
+    "title": "Leap",
+    "query": "https://openlibrary.org/search.json?title=Leap&author=Howards+Yu&limit=3",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL19762208W",
+    "matchedTitle": "Leap",
+    "matchedAuthors": [
+      "Howard Yu"
+    ]
+  },
+  {
+    "id": "40e44293d38280b5bd46c2504c29ab9c",
+    "title": "I Regret Almost Everything",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=I+Regret+Almost+Everything&author=Keith+McNally&limit=5",
+    "source": "https://openlibrary.org/works/OL45261787W",
+    "matchedTitle": "I Regret Almost Everything",
+    "matchedAuthors": [
+      "Keith McNally"
+    ]
+  },
+  {
+    "id": "3fa44293d3828071913dd897347cb57d",
+    "title": "Hyperion",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=Hyperion&author=Dan+Simmons&limit=5",
+    "source": "https://openlibrary.org/works/OL1963268W",
+    "matchedTitle": "Hyperion",
+    "matchedAuthors": [
+      "Dan Simmons"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "3f944293d38280039c5de8c25591e024",
+    "title": "The Compounders",
+    "status": "unresolved",
+    "query": "https://openlibrary.org/search.json?title=The+Compounders&author=Oddbj%C3%B8rn+Dybvad&limit=5"
+  },
+  {
+    "id": "3f844293d3828051bd9afb29a5f12826",
+    "title": "The Fountainhead",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=The+Fountainhead&author=Ayn+Rand&limit=5",
+    "source": "https://openlibrary.org/works/OL731663W",
+    "matchedTitle": "The Fountainhead",
+    "matchedAuthors": [
+      "Ayn Rand"
+    ]
+  },
+  {
+    "id": "3ec44293d3828064844bf7a721532b10",
+    "title": "Jonathan Livingston Seagull",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=Jonathan+Livingston+Seagull&author=Richard+Bach&limit=5",
+    "source": "https://openlibrary.org/works/OL62073W",
+    "matchedTitle": "Jonathan Livingston Seagull"
+  },
+  {
+    "id": "3d344293d3828062a954c0cae8da056c",
+    "title": "Softwar",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=Softwar&author=Matthew+Symonds&limit=5",
+    "source": "https://openlibrary.org/works/OL8443126W",
+    "matchedTitle": "Softwar",
+    "matchedAuthors": [
+      "Matthew Symonds",
+      "Larry Ellison"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "38344293d38280d092a1fdd2fe078332",
+    "title": "Buy Then Build",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=Buy+Then+Build&author=Walker+Deibel&limit=5",
+    "source": "https://openlibrary.org/works/OL20573094W",
+    "matchedTitle": "Buy Then Build",
+    "matchedAuthors": [
+      "Walker Deibel"
+    ]
+  },
+  {
+    "id": "37c44293d382803c892ae6a983beb496",
+    "title": "HBR Guide to Buying a Small Business",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=HBR+Guide+to+Buying+a+Small+Business&author=Richard+Ruback&limit=5",
+    "source": "https://openlibrary.org/works/OL22059857W",
+    "matchedTitle": "HBR Guide to Buying a Small Business",
+    "matchedAuthors": [
+      "Richard S. Ruback",
+      "Royce Yudkoff"
+    ]
+  },
+  {
+    "id": "33c44293d38280f4adaadb319174477a",
+    "title": "Zen and the Art of Motorcycle Maintenance",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=Zen+and+the+Art+of+Motorcycle+Maintenance&author=Robert+M.+Pirsig&limit=5",
+    "source": "https://openlibrary.org/works/OL827357W",
+    "matchedTitle": "Zen and the Art of Motorcycle Maintenance",
+    "matchedAuthors": [
+      "Robert M. Pirsig"
+    ]
+  },
+  {
+    "id": "33144293d382809bad8eefc49aac6449",
+    "title": "The Lessons of History (reread)",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=The+Lessons+of+History&author=Will+%26+Ariel+Durant&limit=5",
+    "source": "https://openlibrary.org/works/OL1073956W",
+    "matchedTitle": "The Lessons of History",
+    "matchedAuthors": [
+      "Will Durant",
+      "Ariel Durant",
+      "Ni yu ping",
+      "Zhang kang"
+    ]
+  },
+  {
+    "id": "32c44293d38280deb4a6f68235d81a99",
+    "title": "the curious incident of the dog in the night-time",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=the+curious+incident+of+the+dog+in+the+night-time&author=Mark+Haddon&limit=5",
+    "source": "https://openlibrary.org/works/OL2965102W",
+    "matchedTitle": "The Curious Incident of the Dog in the Night-Time",
+    "matchedAuthors": [
+      "Mark Haddon"
+    ],
+    "goodreadsSource": "Open Library edition identifier"
+  },
+  {
+    "id": "31644293d38280de8bcbdd66804652c2",
+    "title": "The Passage of Power (The Years of Lyndon Johnson, #4)",
+    "status": "matched",
+    "query": "https://openlibrary.org/search.json?title=The+Passage+of+Power&author=Robert+Caro&limit=5",
+    "source": "https://openlibrary.org/works/OL16585481W",
+    "matchedTitle": "The passage of power",
+    "matchedAuthors": [
+      "Robert A. Caro"
+    ]
+  },
+  {
+    "id": "31644293d3828039987edd20bd7672d6",
+    "title": "Means of Ascent (The Years of Lyndon Johnson, #2)",
+    "status": "matched",
+    "source": "https://openlibrary.org/works/OL4195859W"
+  }
+]
