@@ -1,0 +1,232 @@
+{
+  "at": "2026-12-01T22:31:39.842Z",
+  "url": "http://127.0.0.1:4325/books/",
+  "browser": "156.0.8078.79",
+  "platform": "linux x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCPUs": 5,
+  "viewport": "1440×1000",
+  "warmed": true,
+  "headless": true,
+  "workload": "Six index hovers (280ms dwell) or pins (360ms dwell), then departure and 500ms settling.",
+  "results": [
+    {
+      "rate": 1,
+      "run": 1,
+      "mode": "hover",
+      "frames": 154,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "framesOver34ms": 0,
+      "feedbackMax": 16.7,
+      "activationP95": 63.9,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 550,
+        "ScriptDuration": 34,
+        "LayoutDuration": 6,
+        "RecalcStyleDuration": 68
+      }
+    },
+    {
+      "rate": 1,
+      "run": 1,
+      "mode": "selection",
+      "frames": 186,
+      "frameP50": 16.7,
+      "frameP95": 16.7,
+      "framesOver34ms": 1,
+      "feedbackMax": 18.7,
+      "activationP95": 9.7,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 725,
+        "ScriptDuration": 53,
+        "LayoutDuration": 8,
+        "RecalcStyleDuration": 104
+      }
+    },
+    {
+      "rate": 1,
+      "run": 2,
+      "mode": "hover",
+      "frames": 150,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "framesOver34ms": 0,
+      "feedbackMax": 16.8,
+      "activationP95": 63.9,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 522,
+        "ScriptDuration": 34,
+        "LayoutDuration": 8,
+        "RecalcStyleDuration": 65
+      }
+    },
+    {
+      "rate": 1,
+      "run": 2,
+      "mode": "selection",
+      "frames": 184,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "framesOver34ms": 0,
+      "feedbackMax": 22,
+      "activationP95": 14.5,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 702,
+        "ScriptDuration": 41,
+        "LayoutDuration": 7,
+        "RecalcStyleDuration": 113
+      }
+    },
+    {
+      "rate": 1,
+      "run": 3,
+      "mode": "hover",
+      "frames": 154,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "framesOver34ms": 0,
+      "feedbackMax": 16.7,
+      "activationP95": 64.5,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 559,
+        "ScriptDuration": 33,
+        "LayoutDuration": 6,
+        "RecalcStyleDuration": 64
+      }
+    },
+    {
+      "rate": 1,
+      "run": 3,
+      "mode": "selection",
+      "frames": 181,
+      "frameP50": 16.7,
+      "frameP95": 16.8,
+      "framesOver34ms": 0,
+      "feedbackMax": 16.9,
+      "activationP95": 7.7,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 584,
+        "ScriptDuration": 38,
+        "LayoutDuration": 7,
+        "RecalcStyleDuration": 89
+      }
+    },
+    {
+      "rate": 4,
+      "run": 1,
+      "mode": "hover",
+      "frames": 167,
+      "frameP50": 16.7,
+      "frameP95": 33.3,
+      "framesOver34ms": 0,
+      "feedbackMax": 35.5,
+      "activationP95": 75.1,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 2067,
+        "ScriptDuration": 133,
+        "LayoutDuration": 26,
+        "RecalcStyleDuration": 252
+      }
+    },
+    {
+      "rate": 4,
+      "run": 1,
+      "mode": "selection",
+      "frames": 181,
+      "frameP50": 16.7,
+      "frameP95": 33.4,
+      "framesOver34ms": 4,
+      "feedbackMax": 63.7,
+      "activationP95": 49.8,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 2652,
+        "ScriptDuration": 165,
+        "LayoutDuration": 41,
+        "RecalcStyleDuration": 408
+      }
+    },
+    {
+      "rate": 4,
+      "run": 2,
+      "mode": "hover",
+      "frames": 165,
+      "frameP50": 16.7,
+      "frameP95": 33.4,
+      "framesOver34ms": 4,
+      "feedbackMax": 26,
+      "activationP95": 95.2,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 2299,
+        "ScriptDuration": 170,
+        "LayoutDuration": 31,
+        "RecalcStyleDuration": 251
+      }
+    },
+    {
+      "rate": 4,
+      "run": 2,
+      "mode": "selection",
+      "frames": 186,
+      "frameP50": 16.7,
+      "frameP95": 33.4,
+      "framesOver34ms": 3,
+      "feedbackMax": 49.3,
+      "activationP95": 39.1,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 2524,
+        "ScriptDuration": 143,
+        "LayoutDuration": 30,
+        "RecalcStyleDuration": 394
+      }
+    },
+    {
+      "rate": 4,
+      "run": 3,
+      "mode": "hover",
+      "frames": 169,
+      "frameP50": 16.7,
+      "frameP95": 33.3,
+      "framesOver34ms": 1,
+      "feedbackMax": 17.9,
+      "activationP95": 76.2,
+      "longTasks": [],
+      "metrics": {
+        "TaskDuration": 1979,
+        "ScriptDuration": 92,
+        "LayoutDuration": 29,
+        "RecalcStyleDuration": 266
+      }
+    },
+    {
+      "rate": 4,
+      "run": 3,
+      "mode": "selection",
+      "frames": 187,
+      "frameP50": 16.7,
+      "frameP95": 33.4,
+      "framesOver34ms": 3,
+      "feedbackMax": 151.6,
+      "activationP95": 142.7,
+      "longTasks": [
+        111
+      ],
+      "metrics": {
+        "TaskDuration": 2186,
+        "ScriptDuration": 114,
+        "LayoutDuration": 33,
+        "RecalcStyleDuration": 304
+      }
+    }
+  ]
+}

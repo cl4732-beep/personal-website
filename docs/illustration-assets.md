@@ -19,6 +19,8 @@ The approved Living Library reference is the workspace source `exec-aa73eb3a-679
 
 The original binding atlas, wooden plank, paper card, branch, village and city drawings remain in use. A shared SVG symbol sheet supplies small eye, sun, tower, wolf, bird, arrow, laurel and leaf motifs; titles/authors remain HTML.
 
+`src/components/BookCoverGlyphs.astro` adds original vector ink studies for eight featured titles: a seed/sun for *The Creative Act*, an eye for *Ways of Seeing*, a planetary landscape for *Hyperion*, architecture for *The Fountainhead*, a wolf/forest for *Of Wolves and Men*, a book/laurel for *The Lessons of History*, a schematic path for *Working Backwards*, and blocks for *Buy Then Build*. A botanical study serves other illustrated covers. These are interpretations, not scans or claims about published editions. Material/color variation is deterministic in `src/lib/book-appearance.ts`; this revision adds no raster downloads.
+
 ## Regeneration
 
 - `node scripts/optimize-library-artwork.mjs` regenerates binding, cover, wood and card display assets and embedded previews from retained WebP originals.

@@ -1,5 +1,17 @@
 # Change log
 
+## December 1, 2026 — Living Library handling and approved reference composition
+
+- Added immediate pointer feedback and identity-based hover intent, without restarting the timer as the pointer moves within a title. Kept preview/pin/card/index state connected.
+- Made off-case physical books inert and mounted/reused cases on demand; selection changes update affected identities, and animation paints only moving, mounted volumes.
+- Replaced restarting easing with a critically damped spring preserving velocity. Books travel before turning; closed faces share one projection and cached shadow silhouettes. Ribbons and tabs belong to the spine surface.
+- Added four binding treatments and eight original cover illustrations. After preview feedback that 25 books felt empty, restored 41/41/40 desktop cases with two outward-facing covers, tightly grouped spines, varied heights/thicknesses, a middle stack surrounded by standing volumes, closer planks and richer visible wear. Kept the leaf, postcard, vase and sketches physically placed.
+- Fixed the paper-card frame and anchored its controls around a single scrollable text/reading-history region. Full text updates immediately with a brief, interruptible ink transition; preserve same-book scroll and reset it on a changed selection.
+- Used browser traces to identify texture rerasterization from layer churn. Retained surface layers only for the mounted case and simplified resting/contact shadows while preserving detailed moving shadows. The warmed normal-speed runs now have 16.7–16.8ms p95 frame intervals and no tasks over 50ms. Throttled p95 stays at 33.3–33.4ms, with one documented stressed selection outlier; see the handling record and retained raw measurements.
+- Corrected mobile first-paint card visibility introduced by the new flex frame. Preserved server-rendered shelves, embedded material previews, all 122 entries, filtering, keyboard/touch behavior and reduced motion.
+- Added a repeatable performance script, card stability/scroll/focus coverage and the handling review record. Updated README, the design system and illustration provenance. The user approved the denser visual revision. No Notion/catalog changes or new raster downloads.
+- Validation: strict production build, 13 unit tests and 73 browser checks passed across Chromium, Firefox and WebKit; two expected skips cover Chromium-specific CDP touch injection. Interaction JavaScript is 6,517 bytes gzip; library display artwork remains 848,944 bytes.
+
 ## December 1, 2026 — Sequential Living Library refinement
 
 Implemented and visually reviewed five checkpoints in order; the detailed record is in [docs/LIBRARY_REFINEMENT.md](docs/LIBRARY_REFINEMENT.md).

@@ -4,7 +4,7 @@
   --postcard-x: var(--dpostcard-x);
   --postcard-y: var(--dpostcard-y);
   position: relative;
-  height: calc(730 * var(--u));
+  height: calc(670 * var(--u));
   isolation: isolate;
 }
 .shelves {
@@ -235,7 +235,7 @@
   top: calc(var(--shadow-y) * var(--u));
   width: calc(var(--shadow-width) * var(--u));
   height: calc(var(--shadow-height) * var(--u));
-  opacity: 0.16;
+  opacity: 0.12;
   filter: blur(min(3px, calc(var(--shadow-blur) * var(--u))));
   transform: translate(
     min(12px, calc(var(--shadow-dx) * var(--u))),
@@ -250,6 +250,15 @@
   background: #402d1e;
   clip-path: var(--shadow-outline);
 }
+/* A resting binding is close to the wall. Reserve soft cast-shadow filtering
+   for the selected/moving volumes instead of maintaining 41 filtered layers. */
+.book-slot:not(.is-active):not(.is-moving) .book-cast-shadow {
+  filter: none;
+}
+.book-slot.is-active .book-cast-shadow,
+.book-slot.is-moving .book-cast-shadow {
+  opacity: 0.16;
+}
 .book-contact-shadow {
   position: absolute;
   left: calc(var(--shadow-x) * var(--u));
@@ -259,14 +268,16 @@
   background: #372517;
   opacity: 0.19;
   border-radius: 50%;
-  filter: blur(min(1px, var(--u)));
   pointer-events: none;
 }
 .book-slot.is-active {
   z-index: 20;
 }
-.book-slot.is-moving .book-solid,
-.book-slot.is-moving .book-face {
+/* Retain the current case's small surface layers between interactions. Repeated
+   promotion/demotion rerasterizes the textured SVGs and causes a visible hitch.
+   Other cases are inert templates/detached nodes, so they allocate no layers. */
+.book-solid,
+.book-face {
   will-change: transform;
 }
 .book-slot.is-moving:not(.is-active) {
@@ -293,7 +304,7 @@
   position: absolute;
   left: 60%;
   top: 98%;
-  height: calc(52 * var(--u));
+  height: calc(36 * var(--u));
   width: calc(9 * var(--u));
   background: linear-gradient(90deg, #21396e, #5c78aa 60%, #233c70);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
@@ -326,10 +337,10 @@
   top: calc(248 * var(--u));
 }
 .plank-1 {
-  top: calc(503 * var(--u));
+  top: calc(468 * var(--u));
 }
 .plank-2 {
-  top: calc(703 * var(--u));
+  top: calc(643 * var(--u));
 }
 .shelf-room::before {
   content: '';
@@ -371,7 +382,7 @@
 .prop-vase {
   width: calc(115 * var(--u));
   right: calc(22 * var(--u));
-  bottom: calc(480 * var(--u));
+  bottom: calc(420 * var(--u));
   z-index: 5;
 }
 .prop-vase .city-drawing {
@@ -415,7 +426,7 @@
 .prop-leaf {
   width: calc(112 * var(--u));
   right: 1%;
-  top: calc(655 * var(--u));
+  top: calc(595 * var(--u));
   z-index: 6;
   transform: rotate(-8deg);
   filter: drop-shadow(3px 2px 1.5px #412c193d);
@@ -423,13 +434,14 @@
 .prop-mountains {
   width: calc(150 * var(--u));
   right: 2%;
-  top: calc(547 * var(--u));
+  top: calc(487 * var(--u));
   opacity: 0.7;
   z-index: 1;
 }
 .library .book-detail {
-  min-height: 570px;
-  padding: 65px 28px 42px 34px;
+  width: min(100%, calc((100svh - 64px) / 2));
+  height: min(560px, calc(100svh - 64px));
+  padding: 61px 25px 37px 32px;
   background: transparent;
   background-image:
     url('/artwork/library-card-display.webp'), var(--card-preview);
@@ -438,12 +450,17 @@
   background-repeat: no-repeat;
   filter: drop-shadow(3px 2px 4px #42291626);
 }
+.library .book-detail[open] {
+  display: flex;
+  flex-direction: column;
+}
 .card-label {
   font: 10px var(--font-mono) !important;
   text-align: center;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  margin: 0 0 27px;
+  margin: 0 0 24px;
+  flex-shrink: 0;
 }
 
 @media (min-width: 1101px) {
@@ -470,6 +487,21 @@
   }
 }
 @media (max-width: 1100px) and (min-width: 651px) {
+  .plank-1 {
+    top: calc(503 * var(--u));
+  }
+  .plank-2 {
+    top: calc(703 * var(--u));
+  }
+  .prop-vase {
+    bottom: calc(480 * var(--u));
+  }
+  .prop-leaf {
+    top: calc(655 * var(--u));
+  }
+  .prop-mountains {
+    top: calc(547 * var(--u));
+  }
   .shelf-room {
     --u: calc(1cqw / 7.6);
     --postcard-x: var(--tpostcard-x);
@@ -528,9 +560,15 @@
   }
 }
 @media (max-width: 1100px) {
+  .library:not(.enhanced) .book-detail[open] {
+    display: none;
+  }
   .library .book-detail[open] {
-    padding: 65px 36px 44px;
-    min-height: 0;
+    width: min(560px, 100%);
+    height: min(660px, 83svh);
+    padding: 76px 36px 28px;
+    background-size: 100% auto;
+    background-position: center top;
   }
   .book-detail #detail-close {
     top: 28px;
@@ -625,6 +663,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .book-solid,
+  .book-face {
+    will-change: auto;
+  }
+  .book-solid,
   .book-face,
   .book-cast-shadow,
   .book-shadow-shape,
@@ -697,7 +739,7 @@
   pointer-events: none;
 }
 [data-material='cloth'] .binding-art {
-  opacity: 0.3;
+  opacity: 0.75;
   mix-blend-mode: luminosity;
 }
 [data-material='cloth'] .book-face {
@@ -708,11 +750,12 @@
   );
 }
 [data-material='cloth'] .cover-material {
-  opacity: 0.48;
+  opacity: 0.72;
 }
 [data-material='paperback'] .binding-art,
 [data-material='jacket'] .binding-art {
-  opacity: 0.07;
+  opacity: 0.38;
+  mix-blend-mode: luminosity;
 }
 [data-material='paperback'] .cover-material,
 [data-material='jacket'] .cover-material {

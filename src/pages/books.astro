@@ -179,15 +179,37 @@ const serialized = JSON.stringify(
             ×
           </button>
           <p class="card-label">From the shelf</p>
-          <p class="detail-eyebrow" id="detail-year">
-            {initialDetails?.eyebrow}
-          </p>
-          <h2 id="detail-title" tabindex="-1">
-            {featured?.name}
-          </h2>
-          <p id="detail-author">{featured?.author}</p>
-          <p id="detail-category">{initialDetails?.category}</p>
-          <p id="detail-blurb">{featured?.blurb}</p>
+          <div
+            class="detail-scroll"
+            id="detail-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Book details and reading record"
+          >
+            <p class="detail-eyebrow" id="detail-year">
+              {initialDetails?.eyebrow}
+            </p>
+            <h2 id="detail-title" tabindex="-1">
+              {featured?.name}
+            </h2>
+            <p id="detail-author">{featured?.author}</p>
+            <p id="detail-category">{initialDetails?.category}</p>
+            <p id="detail-blurb">{featured?.blurb}</p>
+            <section
+              class="reading-record"
+              aria-labelledby="reading-record-title"
+            >
+              <h3 id="reading-record-title">Reading record</h3>
+              <ul id="detail-history">
+                {initialDetails?.history.map((entry) => (
+                  <li>
+                    <span>{entry.date}</span>
+                    <span>{entry.format}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
           <a
             id="detail-goodreads"
             href={featured?.goodreadsUrl || 'https://www.goodreads.com/'}
@@ -196,20 +218,6 @@ const serialized = JSON.stringify(
           >
             {initialDetails?.goodreadsLabel || 'Goodreads'}
           </a>
-          <section
-            class="reading-record"
-            aria-labelledby="reading-record-title"
-          >
-            <h3 id="reading-record-title">Reading record</h3>
-            <ul id="detail-history">
-              {initialDetails?.history.map((entry) => (
-                <li>
-                  <span>{entry.date}</span>
-                  <span>{entry.format}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
         </dialog>
       </div>
       <div class="library-main">

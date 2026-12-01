@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 for (const [width, count, pages] of [
-  [1440, 25, 5],
+  [1440, 41, 3],
   [390, 12, 11],
 ]) {
   test(`shelves are present before JavaScript and material downloads at ${width}px`, async ({
@@ -171,7 +171,7 @@ test('illustrations are unique to each section and reduced motion retains finish
 test('failed textures leave usable material previews', async ({ page }) => {
   await page.route('**/artwork/*-display.webp', (route) => route.abort());
   await page.goto('/books/');
-  await expect(page.locator('.spine:visible')).toHaveCount(25);
+  await expect(page.locator('.spine:visible')).toHaveCount(41);
   await expect(
     page.locator('.spine:visible .binding-art image').first(),
   ).toHaveAttribute('opacity', '0');

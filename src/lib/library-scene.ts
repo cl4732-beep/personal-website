@@ -30,15 +30,24 @@ export interface SceneBook {
   phone: Placement;
 }
 export const sceneSizes = {
-  desktop: { capacity: 27, width: 850, height: 730, bottoms: [250, 505, 705] },
+  desktop: { capacity: 42, width: 850, height: 670, bottoms: [250, 470, 645] },
   tablet: { capacity: 18, width: 760, height: 730, bottoms: [250, 505, 705] },
   phone: { capacity: 12, width: 400, height: 710, bottoms: [245, 475, 685] },
 } as const;
 export function seedFor(id: string) {
   return Array.from(id).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
 }
-const rowCounts = (count: number) =>
-  [0, 1, 2].map((row) => Math.floor(count / 3) + (row < count % 3 ? 1 : 0));
+const rowCounts = (count: number) => {
+  const rows = [0, 1, 2].map(
+    (row) => Math.floor(count / 3) + (row < count % 3 ? 1 : 0),
+  );
+  // The vase occupies the top right; the middle shelf can carry another volume.
+  if (count >= 30) {
+    rows[0]--;
+    rows[1]++;
+  }
+  return rows;
+};
 /** Compose the opening display deliberately, then preserve the remaining order. */
 function openingOrder(books: LibraryBook[]) {
   const ordered = curateShelf(books);
@@ -57,21 +66,24 @@ function openingOrder(books: LibraryBook[]) {
     );
     if (at >= 0) first[starts[row] + index] = pool.splice(at, 1)[0];
   };
-  place(0, 0, 'The Creative Act');
-  place(0, Math.floor(counts[0] / 2), 'Ways of Seeing');
-  place(0, counts[0] - 2, 'Hyperion');
-  place(1, 0, 'Working Backwards');
-  place(1, 2, 'Buy Then Build');
-  place(1, counts[1] - 3, 'Jonathan Livingston');
-  place(1, counts[1] - 2, 'The Art of Winning');
-  place(1, counts[1] - 1, 'The Path to Power');
-  place(2, 0, 'Of Wolves and Men');
-  place(2, 1, 'The Fountainhead');
-  place(2, 2, 'The Lessons of History');
+  const dense = count >= 30;
+  const lead = dense ? 3 : 0;
+  place(0, lead, 'The Creative Act');
+  place(0, lead + 1, 'Ways of Seeing');
+  place(0, lead + 2, 'Hyperion');
+  place(0, lead + 3, 'The Fountainhead');
+  place(0, lead + 4, 'Of Wolves and Men');
+  place(0, lead + 5, 'The Lessons of History');
+  place(1, dense ? 4 : 0, 'Working Backwards');
+  place(1, dense ? 5 : 2, 'Buy Then Build');
+  const stackAt = counts[1] - (dense ? 6 : 3);
+  place(1, stackAt, 'Jonathan Livingston');
+  place(1, stackAt + 1, 'The Art of Winning');
+  place(1, stackAt + 2, 'The Path to Power');
   for (let i = 0; i < first.length; i++) if (!first[i]) first[i] = pool.shift();
   return [...(first as LibraryBook[]), ...ordered.slice(count)];
 }
-/** Physical thickness never stretches to fill a shelf. Blank space is composed. */
+/** Physical thickness stays plausible; clusters and partial turns compose density. */
 export function makeScene(books: LibraryBook[]): SceneBook[] {
   const result = openingOrder(books).map((book) => ({
     book,
@@ -94,16 +106,23 @@ export function makeScene(books: LibraryBook[]): SceneBook[] {
           cursor + offset + rowCount,
         );
         const stacked = size !== 'phone' && row > 0 && rowCount >= 6 ? 3 : 0;
-        const stackStart = rowCount - stacked;
+        const stackStart =
+          rowCount -
+          stacked -
+          (size === 'desktop' && row === 1 && rowCount >= 12 ? 3 : 0);
+        const stackEnd = stackStart + stacked;
         const faces = new Set(
-          size === 'desktop' && rowCount >= 5
-            ? [0, Math.floor((rowCount - stacked) / 2)]
+          size === 'desktop' && rowCount >= 10
+            ? row < 2
+              ? [row === 0 ? 3 : 4]
+              : []
             : [Math.min(1, rowCount - 1)],
         );
         if (size !== 'desktop') {
           const firstFeature = entries.findIndex(
             (entry, i) =>
-              i < stackStart && entry.appearance.design !== 'botanical',
+              (i < stackStart || i >= stackEnd) &&
+              entry.appearance.design !== 'botanical',
           );
           if (firstFeature >= 0) {
             faces.clear();
@@ -112,19 +131,47 @@ export function makeScene(books: LibraryBook[]): SceneBook[] {
         }
         const placements = entries.map((entry, i): Placement => {
           const seed = seedFor(entry.book.id),
-            horizontal = stacked > 0 && i >= stackStart;
+            horizontal = stacked > 0 && i >= stackStart && i < stackEnd;
           const baseHeight = (
-            size === 'phone' ? [216, 204, 182] : [238, 212, 174]
+            size === 'phone'
+              ? [216, 204, 182]
+              : size === 'desktop'
+                ? [228, 190, 160]
+                : [238, 212, 174]
           )[row];
-          const uprightHeight = baseHeight + (seed % 21) - 10;
+          const featured = entry.appearance.design !== 'botanical';
+          const uprightHeight =
+            baseHeight *
+              (size === 'desktop'
+                ? featured
+                  ? 0.96 + (seed % 5) * 0.015
+                  : 0.76 + (seed % 9) * 0.034
+                : 1) +
+            (seed % 11) -
+            5;
           const thickness = Math.max(
             size === 'phone' ? 25 : 18,
             uprightHeight * entry.appearance.thickness,
+            size === 'desktop' && row === 2 && !horizontal
+              ? uprightHeight * (0.22 + (seed % 4) * 0.035)
+              : 0,
           );
           const cover = uprightHeight * entry.appearance.coverRatio;
-          const restYaw = !horizontal && faces.has(i) ? 75 : 0;
+          const restYaw = horizontal
+            ? 0
+            : faces.has(i)
+              ? size === 'desktop'
+                ? 56
+                : 75
+              : size === 'desktop' &&
+                  row > 0 &&
+                  (i === 1 || i === 7 || (row === 2 && i === 4))
+                ? 16
+                : 0;
           const lean =
-            !horizontal && !restYaw && i > 0 && seed % 4 === 0 ? -4 : 0;
+            !horizontal && i > 0 && !faces.has(i) && seed % 4 === 0
+              ? -5 - (seed % 3)
+              : 0;
           const width = horizontal ? uprightHeight * 0.89 : thickness;
           const height = horizontal ? thickness : uprightHeight;
           const footprint = horizontal
@@ -148,11 +195,14 @@ export function makeScene(books: LibraryBook[]): SceneBook[] {
           };
         });
         const stackWidth = stacked
-          ? Math.max(...placements.slice(stackStart).map((p) => p.width))
+          ? Math.max(
+              ...placements.slice(stackStart, stackEnd).map((p) => p.width),
+            )
           : 0;
         const groupWidth =
-          placements.slice(0, stackStart).reduce((n, p) => n + p.footprint, 0) +
-          stackWidth;
+          placements
+            .filter((p) => !p.horizontal)
+            .reduce((n, p) => n + p.footprint, 0) + stackWidth;
         const endSpace =
           row === 0
             ? size === 'phone'
@@ -166,7 +216,7 @@ export function makeScene(books: LibraryBook[]): SceneBook[] {
         const available = config.width - 36 - endSpace;
         // Scale the whole object uniformly only for unusually dense/new catalogs.
         const groups = rowCount - stacked + (stacked ? 1 : 0);
-        const gap = size === 'phone' ? 9 : 6;
+        const gap = size === 'phone' ? 9 : size === 'desktop' ? 2 : 6;
         const scale = Math.min(
           1,
           (available - gap * Math.max(0, groups - 1)) / Math.max(1, groupWidth),
@@ -178,15 +228,18 @@ export function makeScene(books: LibraryBook[]): SceneBook[] {
           p.footprint *= scale;
         }
         const filled = groupWidth * scale + gap * Math.max(0, groups - 1);
-        let x = 18 + Math.max(0, available - filled) * 0.48;
+        let x =
+          18 +
+          Math.max(0, available - filled) * (size === 'desktop' ? 0.16 : 0.48);
         const stackX = { value: 0 };
         placements.forEach((p, i) => {
           if (p.horizontal) {
             if (i === stackStart) stackX.value = x;
             p.x = stackX.value + (stackWidth * scale - p.width) * 0.5;
             p.y -= placements
-              .slice(i + 1)
+              .slice(i + 1, stackEnd)
               .reduce((n, below) => n + below.height + 1.5, 0);
+            if (i === stackEnd - 1) x += stackWidth * scale + gap;
           } else {
             p.x =
               x +

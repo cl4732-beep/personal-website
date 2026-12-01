@@ -135,7 +135,7 @@
 .library-body {
   position: relative;
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 196px;
+  grid-template-columns: 280px minmax(0, 1fr) 196px;
   grid-template-areas: 'details shelf index';
   gap: 24px;
   align-items: start;
@@ -275,12 +275,12 @@
   width: 100%;
   margin: 0;
   max-height: calc(100svh - 44px);
-  overflow: auto;
+  overflow: hidden;
 }
 .book-detail h2 {
   margin: 0 0 7px;
   line-height: 1.04;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 400;
   overflow-wrap: break-word;
 }
@@ -321,6 +321,23 @@
 }
 #detail-goodreads {
   font-size: 17px;
+  align-self: flex-start;
+  flex-shrink: 0;
+  margin-top: 18px;
+}
+.detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #183b8b55 transparent;
+  scrollbar-gutter: stable;
+  padding-right: 5px;
+}
+.detail-scroll:focus-visible {
+  outline: 1px solid #183b8b66;
+  outline-offset: 3px;
 }
 .reading-record {
   margin-top: 28px;

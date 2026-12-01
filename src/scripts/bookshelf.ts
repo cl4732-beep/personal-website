@@ -30,6 +30,9 @@ if (root) {
   const body = root.querySelector<HTMLElement>('.library-body')!;
   const index = el<HTMLDialogElement>('index-panel');
   const detail = el<HTMLDialogElement>('book-detail');
+  const detailScroll = el('detail-scroll');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let inkAnimation: Animation | null = null;
   const subjectsDialog = el<HTMLDialogElement>('subjects-dialog');
   const search = el<HTMLInputElement>('book-search');
   const mobileSearch = el<HTMLInputElement>('mobile-book-search');
@@ -98,6 +101,15 @@ if (root) {
     const link = el<HTMLAnchorElement>('detail-goodreads');
     link.href = book.goodreadsUrl;
     link.textContent = data.goodreadsLabel;
+    detailScroll.scrollTop = 0;
+    inkAnimation?.cancel();
+    inkAnimation =
+      displayed && !reducedMotion.matches
+        ? detailScroll.animate([{ opacity: 0.65 }, { opacity: 1 }], {
+            duration: 80,
+            easing: 'ease-out',
+          })
+        : null;
     displayed = id;
   }
   function renderActive(force = false) {

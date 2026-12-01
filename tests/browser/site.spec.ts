@@ -169,13 +169,13 @@ test('three shelves page through the full collection and the index finds books i
   page,
 }) => {
   await page.goto('/books/');
-  await expect(page.locator('.spine:visible')).toHaveCount(25);
+  await expect(page.locator('.spine:visible')).toHaveCount(41);
   const first = await page
     .locator('.spine:visible')
     .first()
     .getAttribute('data-book');
   await page.locator('#shelf-next').click();
-  await expect(page.locator('#shelf-position')).toHaveText('2 / 5');
+  await expect(page.locator('#shelf-position')).toHaveText('2 / 3');
   expect(
     await page.locator('.spine:visible').first().getAttribute('data-book'),
   ).not.toBe(first);
@@ -191,7 +191,9 @@ test('three shelves page through the full collection and the index finds books i
     'data-book',
     first!,
   );
-  await expect(page.locator('.spine:visible').first()).not.toHaveClass(
-    /not-matching/,
+  await expect(page.locator('.spine:enabled')).toHaveCount(1);
+  await expect(page.locator('.spine:enabled')).toHaveAttribute(
+    'data-book',
+    (await page.locator('#library').getAttribute('data-featured-book'))!,
   );
 });
