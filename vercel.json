@@ -73,6 +73,26 @@
       "source": "/projects/:path*",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/about/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/strava/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/across-the-world/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/projects/:path*/",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

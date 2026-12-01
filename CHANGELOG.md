@@ -71,7 +71,7 @@ This release implements the agreed redesign and replaces the previous multi-sect
 ### Removed routes and compatibility
 
 - Removed the About, Strava dashboard, Across the World, and Projects/Tracklist page files.
-- Added permanent Vercel redirects from their former URLs to the homepage, including nested project URLs.
+- Added permanent Vercel redirects from their former URLs to the homepage, including nested project URLs. Live checks exposed Vercel’s separate handling of trailing slashes, so explicit trailing-slash variants were added too.
 - Retained existing backend APIs, historical location data, old unreferenced components/assets, security headers, and location validation for compatibility.
 - Removed map, training dashboard, private-project, and newsletter UI from the public navigation.
 
@@ -91,3 +91,5 @@ This release implements the agreed redesign and replaces the previous multi-sect
 ### Deployment record
 
 The release uses GitHub `main` and the existing Vercel production integration for `lacerda.cl`. GitHub deployment statuses identify the production URL and commit. The daily Scheduled Rebuild workflow was confirmed active; its next run depends on the existing `VERCEL_DEPLOY_HOOK` repository secret.
+
+Production checks on December 1 confirmed the new homepage, writing index/article, RSS, fonts, social image, and live Notion catalog on the custom domain. All 122 production books have descriptions and categories. A production browser check exercised search, book selection, mobile details, Escape, and focus restoration without JavaScript errors. The implementation also passed GitHub’s Site checks workflow.
