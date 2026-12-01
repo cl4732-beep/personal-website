@@ -51,7 +51,16 @@ test('shelf filtering preserves positions, intersects search, and resets empty r
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/books/');
-  await expect(page.locator('.spine')).toHaveCount(snapshot.books.length);
+  await expect(page.locator('#book-list [data-list-item]')).toHaveCount(
+    snapshot.books.length,
+  );
+  expect(await page.locator('.spine').count()).toBe(
+    await page.locator('.spine:visible').count(),
+  );
+  expect(
+    (await page.locator('.spine').count()) +
+      (await page.locator('[data-volume-template]').count()),
+  ).toBe(snapshot.books.length);
   const before = await page
     .locator('[data-slot]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-slot')));

@@ -251,6 +251,15 @@
   background: #183b8b08;
   border-left-color: #183b8b;
 }
+#book-index .is-intent {
+  background: #183b8b10;
+  border-left-color: #183b8b;
+  transition: none;
+}
+.spine.is-intent .book-spine {
+  outline: 1px solid #d3b17899;
+  outline-offset: 1px;
+}
 #book-index [aria-pressed='true']::after {
   content: '·';
   position: absolute;

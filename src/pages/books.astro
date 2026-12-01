@@ -6,7 +6,7 @@ import previews from '../data/library-previews.json';
 import CityDrawing from '../components/CityDrawing.astro';
 import { getLibrary } from '../lib/books';
 import { subjects, curateShelf, bookDetails } from '../lib/book-model';
-import { makeScene } from '../lib/library-scene';
+import { makeScene, sceneSizes } from '../lib/library-scene';
 import '../styles/bookshelf.css';
 import '../styles/living-library.css';
 const catalog = await getLibrary();
@@ -15,7 +15,7 @@ const shelfBooks = curateShelf(books);
 const featured = shelfBooks[0];
 const initialDetails = featured ? bookDetails(featured, books) : null;
 const scene = makeScene(books);
-const pages = Math.ceil(books.length / 42);
+const pages = Math.ceil(books.length / sceneSizes.desktop.capacity);
 const years = [
   ...new Set(books.map((b) => b.year).filter((y): y is number => y !== null)),
 ].sort((a, b) => b - a);
@@ -129,10 +129,16 @@ const serialized = JSON.stringify(
       </div>
       <div class="library-tools">
         <div class="view-controls" role="group" aria-label="Library view">
-          <button data-view="shelf" aria-pressed="true">Shelf</button>
-          <button data-view="list" aria-pressed="false">List</button>
+          <button data-view="shelf" aria-pressed="true">
+            Shelf
+          </button>
+          <button data-view="list" aria-pressed="false">
+            List
+          </button>
         </div>
-        <button id="index-open" aria-haspopup="dialog">Index</button>
+        <button id="index-open" aria-haspopup="dialog">
+          Index
+        </button>
       </div>
       <div class="library-filter-status">
         <p
@@ -208,13 +214,32 @@ const serialized = JSON.stringify(
         <div class="shelf-room">
           <div class="window-light" aria-hidden="true"></div>
           <ul class="shelves" aria-label="Books on the current shelves">
-            {scene.map((entry) => (
-              <BookSpine
-                entry={entry}
-                selected={entry.book.id === featured?.id}
-              />
-            ))}
+            {scene
+              .filter(
+                (entry) =>
+                  entry.desktop.page === 0 ||
+                  entry.tablet.page === 0 ||
+                  entry.phone.page === 0,
+              )
+              .map((entry) => (
+                <BookSpine
+                  entry={entry}
+                  selected={entry.book.id === featured?.id}
+                />
+              ))}
           </ul>
+          {scene
+            .filter(
+              (entry) =>
+                entry.desktop.page !== 0 &&
+                entry.tablet.page !== 0 &&
+                entry.phone.page !== 0,
+            )
+            .map((entry) => (
+              <template data-volume-template={entry.book.id}>
+                <BookSpine entry={entry} />
+              </template>
+            ))}
           <div class="shelf-planks" aria-hidden="true">
             {[0, 1, 2].map((i) => (
               <svg

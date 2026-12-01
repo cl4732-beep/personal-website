@@ -7,6 +7,7 @@ import {
 } from '../lib/book-model';
 import type { Placement, SceneSize } from '../lib/library-scene';
 import { createBookMotion } from './book-motion';
+import { createShelfDOM } from './book-shelf-dom';
 
 const root = document.querySelector<HTMLElement>('#library');
 if (root) {
@@ -18,12 +19,9 @@ if (root) {
   );
   const byId = new Map(books.map((book) => [book.id, book]));
   const placements = new Map(scene.map((entry) => [entry.id, entry]));
-  const slots = Array.from(root.querySelectorAll<HTMLElement>('[data-slot]'));
+  const shelfDOM = createShelfDOM(root);
   const rows = Array.from(
     root.querySelectorAll<HTMLElement>('[data-index-item]'),
-  );
-  const buttons = Array.from(
-    root.querySelectorAll<HTMLButtonElement>('[data-book]'),
   );
   const body = root.querySelector<HTMLElement>('.library-body')!;
   const index = el<HTMLDialogElement>('index-panel');
@@ -46,8 +44,28 @@ if (root) {
     pages: number[] = [];
   let restoringFocus = false;
   let hoverTimer = 0;
+  let candidate: string | null = null;
+  let rendered = {
+    active: null as string | null,
+    pinned: null as string | null,
+    preview: null as string | null,
+  };
+  const setCandidate = (id: string | null) => {
+    if (id === candidate) return;
+    if (candidate)
+      for (const button of shelfDOM.controls.get(candidate) || [])
+        button.classList.remove('is-intent');
+    candidate = id;
+    if (id)
+      for (const button of shelfDOM.controls.get(id) || [])
+        button.classList.add('is-intent');
+  };
+  const cancelIntent = () => {
+    clearTimeout(hoverTimer);
+    setCandidate(null);
+  };
   const effective = () => preview || pinned;
-  const motion = createBookMotion(slots, placements, () => size);
+  const motion = createBookMotion(shelfDOM.visible, placements, () => size);
   const onPage = (id: string) => placements.get(id)?.[size].page === page;
   const firstMatch = () =>
     scene.find((entry) => onPage(entry.id) && matching.has(entry.id))?.id ||
@@ -78,23 +96,47 @@ if (root) {
     link.textContent = data.goodreadsLabel;
     displayed = id;
   }
-  function renderActive() {
+  function renderActive(force = false) {
     const active = effective();
-    root!.dataset.activeBook = active || '';
-    root!.dataset.pinnedBook = pinned || '';
-    for (const slot of slots) {
-      const id = slot.dataset.slot!;
-      slot.classList.toggle('is-active', id === active);
-      slot.classList.toggle('is-preview', id === preview && id !== pinned);
-      slot.classList.toggle('is-pinned', id === pinned);
+    if (root!.dataset.activeBook !== (active || ''))
+      root!.dataset.activeBook = active || '';
+    if (root!.dataset.pinnedBook !== (pinned || ''))
+      root!.dataset.pinnedBook = pinned || '';
+    const changed = new Set([
+      rendered.active,
+      rendered.pinned,
+      rendered.preview,
+      active,
+      pinned,
+      preview,
+    ]);
+    if (force)
+      for (const slot of shelfDOM.visible()) changed.add(slot.dataset.slot!);
+    for (const id of changed) {
+      if (!id) continue;
+      if (
+        !force &&
+        id === rendered.active &&
+        id === active &&
+        rendered.pinned === pinned &&
+        rendered.preview === preview
+      )
+        continue;
+      const slot = shelfDOM.slot(id);
+      if (slot?.isConnected) {
+        slot.classList.toggle('is-active', id === active);
+        slot.classList.toggle('is-preview', id === preview && id !== pinned);
+        slot.classList.toggle('is-pinned', id === pinned);
+      }
+      for (const button of shelfDOM.controls.get(id) || []) {
+        if (!button.isConnected) continue;
+        const pressed = String(id === pinned);
+        if (button.getAttribute('aria-pressed') !== pressed)
+          button.setAttribute('aria-pressed', pressed);
+        button.classList.toggle('is-active', id === active);
+      }
     }
-    for (const button of buttons) {
-      button.setAttribute(
-        'aria-pressed',
-        String(button.dataset.book === pinned),
-      );
-      button.classList.toggle('is-active', button.dataset.book === active);
-    }
+    rendered = { active, pinned, preview };
     if (active) {
       fillCard(active);
       if (size === 'desktop' && !detail.open) detail.show();
@@ -108,14 +150,14 @@ if (root) {
     );
   }
   function restorePreview() {
-    clearTimeout(hoverTimer);
+    cancelIntent();
+    if (!preview) return;
     preview = null;
     renderActive();
   }
   function previewBook(id: string, source: HTMLElement) {
     if (size !== 'desktop' || !matching.has(id) || !onPage(id)) return;
-    preview = id;
-    renderActive();
+    if (preview === id || (!preview && pinned === id)) return;
     if (source.closest('.shelves')) {
       const row = rows.find((row) => row.dataset.indexItem === id)!;
       const list = el('book-index'),
@@ -125,11 +167,15 @@ if (root) {
       else if (r.bottom > bounds.bottom)
         list.scrollTop += r.bottom - bounds.bottom;
     }
+    preview = id;
+    renderActive();
   }
   function renderPage(resetScroll = false) {
-    for (const slot of slots) {
+    const mounted = shelfDOM.mount(
+      scene.filter((entry) => onPage(entry.id)).map((entry) => entry.id),
+    );
+    for (const slot of shelfDOM.visible()) {
       const id = slot.dataset.slot!;
-      slot.hidden = !onPage(id);
       slot.classList.toggle('not-matching', !matching.has(id));
       slot.querySelector<HTMLButtonElement>('button')!.disabled =
         !matching.has(id);
@@ -147,10 +193,10 @@ if (root) {
     el('shelf-navigation').hidden = !pages.length;
     el('index-empty').hidden = Boolean(firstMatch());
     if (resetScroll) el('book-index').scrollTop = 0;
-    renderActive();
+    renderActive(mounted);
   }
   function applyFilters() {
-    clearTimeout(hoverTimer);
+    cancelIntent();
     preview = null;
     matching = new Set(
       books
@@ -214,14 +260,15 @@ if (root) {
   }
   function choose(id: string, button: HTMLElement, keyboard = false) {
     if (!byId.has(id)) return;
-    clearTimeout(hoverTimer);
+    cancelIntent();
     preview = null;
     pinned = id;
     opener = button;
     const nextPage = placements.get(id)![size].page;
     const changed = nextPage !== page;
     page = nextPage;
-    renderPage(changed);
+    if (changed) renderPage(true);
+    else renderActive();
     if (size !== 'desktop') {
       index.close();
       detail.close();
@@ -230,6 +277,7 @@ if (root) {
     } else if (keyboard) el('detail-title').focus({ preventScroll: true });
   }
   function closeDetail(restore = true) {
+    cancelIntent();
     preview = null;
     pinned = null;
     detail.close();
@@ -276,33 +324,37 @@ if (root) {
       root!
         .querySelectorAll('button[data-view]')
         .forEach((b) => b.setAttribute('aria-pressed', String(b === view)));
-      restorePreview();
+      cancelIntent();
+      preview = null;
+      renderActive();
     }
   });
-  // Layout changes can fire pointerover beneath a stationary cursor. Preview
-  // only after deliberate pointer movement, never as a side effect of filtering.
+  // Only real pointer movement starts intent; a layout change cannot do so.
   body.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch' || size !== 'desktop') return;
     const button = (event.target as Element).closest<HTMLButtonElement>(
       '[data-book]',
     );
-    if (!button || button.disabled) return;
-    clearTimeout(hoverTimer);
-    hoverTimer = window.setTimeout(
-      () => previewBook(button.dataset.book!, button),
-      65,
-    );
+    if (!button || button.disabled || !onPage(button.dataset.book!)) {
+      cancelIntent();
+      return;
+    }
+    const id = button.dataset.book!;
+    if (candidate === id) return;
+    cancelIntent();
+    setCandidate(id);
+    if (effective() === id) return;
+    hoverTimer = window.setTimeout(() => previewBook(id, button), 60);
   });
   body.addEventListener('pointerout', (event) => {
-    const button = (event.target as Element).closest('[data-book]');
-    if (
-      button &&
-      !(
-        event.relatedTarget instanceof Node &&
-        button.contains(event.relatedTarget)
-      )
-    )
-      clearTimeout(hoverTimer);
+    const button = (event.target as Element).closest<HTMLElement>(
+      '[data-book]',
+    );
+    const next =
+      event.relatedTarget instanceof Element
+        ? event.relatedTarget.closest<HTMLElement>('[data-book]')
+        : null;
+    if (button && button.dataset.book !== next?.dataset.book) cancelIntent();
   });
   body.addEventListener('pointerleave', restorePreview);
   body.addEventListener('focusin', (event) => {
@@ -311,7 +363,7 @@ if (root) {
       '[data-book]',
     );
     if (button && !button.disabled) {
-      clearTimeout(hoverTimer);
+      cancelIntent();
       previewBook(button.dataset.book!, button);
     }
   });
@@ -369,7 +421,7 @@ if (root) {
     el(id).addEventListener('click', () => {
       const next = pages[pages.indexOf(page) + delta];
       if (next === undefined) return;
-      clearTimeout(hoverTimer);
+      cancelIntent();
       preview = null;
       page = next;
       pinned = size === 'desktop' ? firstMatch() : null;
@@ -437,13 +489,15 @@ if (root) {
       applyFilters();
     }
   });
-  buttons.forEach((button) => (button.disabled = false));
   el<HTMLButtonElement>('detail-close').disabled = false;
   el<HTMLFieldSetElement>('library-controls').disabled = false;
   if (size !== 'desktop') {
     detail.close();
     index.close();
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelIntent();
+  });
   root.classList.add('enhanced');
   applyFilters();
 }
