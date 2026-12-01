@@ -17,7 +17,7 @@ if (root) {
   const detail = el<HTMLDialogElement>('book-detail');
   const subjectDialog = el<HTMLDialogElement>('subjects-dialog');
   const search = el<HTMLInputElement>('book-search');
-  const mobile = window.matchMedia('(max-width: 900px)');
+  const mobile = window.matchMedia('(max-width: 1100px)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let year = 'all',
     subject = 'all',
@@ -120,7 +120,7 @@ if (root) {
     const link = el<HTMLAnchorElement>('detail-goodreads');
     link.href = b.goodreadsUrl;
     link.textContent =
-      b.goodreadsKind === 'book' ? 'Goodreads ↗' : 'Find on Goodreads ↗';
+      b.goodreadsKind === 'book' ? 'Goodreads' : 'Find on Goodreads';
     if (mobile.matches) {
       index.close();
       if (detail.open) detail.close();

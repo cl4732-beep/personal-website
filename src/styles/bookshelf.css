@@ -61,11 +61,13 @@
 }
 .library-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 250px;
-  gap: 42px;
+  grid-template-columns: 232px minmax(0, 1fr) 232px;
+  grid-template-areas: 'details shelf index';
+  gap: 32px;
   align-items: start;
 }
 .library-main {
+  grid-area: shelf;
   min-width: 0;
 }
 .shelves {
@@ -329,9 +331,17 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+.library-details,
 .library-sidebar {
+  min-width: 0;
   position: sticky;
   top: 24px;
+}
+.library-details {
+  grid-area: details;
+}
+.library-sidebar {
+  grid-area: index;
 }
 .library dialog {
   color: var(--color-text);
@@ -386,7 +396,7 @@
   list-style: none;
   padding: 15px 4px 0 0;
   margin: 0;
-  max-height: 35vh;
+  max-height: min(68vh, 680px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #bcc8e6 transparent;
@@ -425,10 +435,10 @@
 .book-detail {
   position: relative;
   width: 100%;
-  margin: 28px 0 0;
+  margin: 0;
   padding: 22px 19px;
   box-shadow: 0 2px 12px #251f181c;
-  max-height: 43vh;
+  max-height: calc(100svh - 48px);
   overflow: auto;
 }
 .book-detail h2 {
@@ -528,7 +538,11 @@ dialog::backdrop {
   text-align: center;
   font-style: italic;
 }
-@media (min-width: 901px) {
+@media (min-width: 1101px) {
+  .library-tools {
+    width: calc(100% - 528px);
+    margin-inline: auto;
+  }
   .library:not(.enhanced) .library-body {
     display: block;
   }
@@ -538,20 +552,9 @@ dialog::backdrop {
 }
 @media (max-width: 1100px) {
   .library-body {
-    gap: 26px;
-    grid-template-columns: minmax(0, 1fr) 220px;
-  }
-  .enhanced[data-view='shelf'] .shelves {
-    grid-template-columns: repeat(auto-fill, minmax(63px, 1fr));
-  }
-  .spine-title {
-    font-size: 14px;
-  }
-}
-@media (max-width: 900px) {
-  .library-body {
     display: block;
   }
+  .library-details,
   .library-sidebar {
     position: static;
   }
@@ -692,4 +695,9 @@ dialog::backdrop {
     max-height: calc(var(--height) * 0.86 - 60px);
     height: calc(var(--height) * 0.86 - 60px);
   }
+}
+
+/* The selected book already has a full detail card. */
+.spine[aria-pressed='true'] + .spine-tooltip {
+  opacity: 0;
 }

@@ -85,6 +85,30 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
       </p>
     </noscript>
     <div class="library-body">
+      <div class="library-details">
+        <dialog
+          class="book-detail"
+          id="book-detail"
+          aria-labelledby="detail-title"
+        >
+          <button id="detail-close" aria-label="Close book details">
+            ×
+          </button>
+          <p class="detail-eyebrow" id="detail-year"></p>
+          <h2 id="detail-title"></h2>
+          <p id="detail-author"></p>
+          <p id="detail-category"></p>
+          <p id="detail-blurb"></p>
+          <a
+            id="detail-goodreads"
+            href="https://www.goodreads.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Goodreads ↗
+          </a>
+        </dialog>
+      </div>
       <div class="library-main">
         <p id="empty-results" hidden>
           No books match these filters.{' '}
@@ -153,28 +177,6 @@ const serialized = JSON.stringify(books).replace(/</g, '\\u003c');
           <p id="index-empty" hidden>
             No matching titles.
           </p>
-        </dialog>
-        <dialog
-          class="book-detail"
-          id="book-detail"
-          aria-labelledby="detail-title"
-        >
-          <button id="detail-close" aria-label="Close book details">
-            ×
-          </button>
-          <p class="detail-eyebrow" id="detail-year"></p>
-          <h2 id="detail-title"></h2>
-          <p id="detail-author"></p>
-          <p id="detail-category"></p>
-          <p id="detail-blurb"></p>
-          <a
-            id="detail-goodreads"
-            href="https://www.goodreads.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Goodreads ↗
-          </a>
         </dialog>
       </div>
     </div>

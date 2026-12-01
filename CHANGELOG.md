@@ -93,3 +93,12 @@ This release implements the agreed redesign and replaces the previous multi-sect
 The release uses GitHub `main` and the existing Vercel production integration for `lacerda.cl`. GitHub deployment statuses identify the production URL and commit. The daily Scheduled Rebuild workflow was confirmed active; its next run depends on the existing `VERCEL_DEPLOY_HOOK` repository secret.
 
 Production checks on December 1 confirmed the new homepage, writing index/article, RSS, fonts, social image, and live Notion catalog on the custom domain. All 122 production books have descriptions and categories. A production browser check exercised search, book selection, mobile details, Escape, and focus restoration without JavaScript errors. The implementation also passed GitHub’s Site checks workflow.
+
+### Follow-up — centered bookshelf and left-hand details
+
+- Centered the desktop bookshelf between equal-width side columns.
+- Moved the selected-book card to the left of the shelf and kept the searchable index on the right.
+- Aligned the book count and shelf/list controls with the centered shelf.
+- Gave the independent detail card and index more vertical room. Hid the selected spine’s redundant tooltip and simplified its Goodreads link label.
+- Switched tablets at 1100 pixels and below to the mobile dialogs and bottom sheet so three columns never crowd the shelf.
+- Updated the README and rechecked desktop alignment, tablet/mobile dialogs, filtering, and keyboard focus.
