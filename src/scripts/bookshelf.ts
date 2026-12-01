@@ -6,6 +6,7 @@ import {
   type ShelfBook,
 } from '../lib/book-model';
 import type { Placement, SceneSize } from '../lib/library-scene';
+import { createBookMotion } from './book-motion';
 
 const root = document.querySelector<HTMLElement>('#library');
 if (root) {
@@ -46,6 +47,7 @@ if (root) {
   let restoringFocus = false;
   let hoverTimer = 0;
   const effective = () => preview || pinned;
+  const motion = createBookMotion(slots, placements, () => size);
   const onPage = (id: string) => placements.get(id)?.[size].page === page;
   const firstMatch = () =>
     scene.find((entry) => onPage(entry.id) && matching.has(entry.id))?.id ||
@@ -97,6 +99,13 @@ if (root) {
       fillCard(active);
       if (size === 'desktop' && !detail.open) detail.show();
     } else if (size === 'desktop') detail.close();
+    motion.update(
+      active,
+      preview && preview !== pinned ? preview : null,
+      root!.classList.contains('is-filtered'),
+      matching,
+      root!.dataset.view === 'shelf',
+    );
   }
   function restorePreview() {
     clearTimeout(hoverTimer);

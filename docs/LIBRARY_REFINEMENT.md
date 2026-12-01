@@ -18,3 +18,11 @@ Implement and review each checkpoint before starting the next. Publish the compl
 
 - Removed the SVG, endpoint, styles, frame loop and connector-only resize/scroll/font observers. Retained responsive layout handling and the shared selection state.
 - Strict build and three connected-interaction browser tests passed. Reviewed a selected-book screenshot: no line or residual spacing, and book/card/index still agree through hover, click, Escape, paging and search.
+
+## 4. Closed-book movement — reviewed
+
+- Replaced independent surface transforms and obsolete 3D overrides with one orthographic closed-volume model shared by server rendering and the browser.
+- Preview turns 25° over 180ms; selection turns 55° over 300ms. Surfaces share vertices, the base stays on its plank, and complete projected bounds stay inside the room. Stacks slide intact. Interrupted movements continue from the current pose.
+- Paper appears on the top as the book tilts; resting books do not have artificial paper caps or a contradictory second page edge. Reduced motion disables the global micro-transition fallback on every book face.
+- Ten unit tests passed, including all catalog entries at six intermediate poses in all three layouts. Nine Chromium interaction/loading tests passed. The new actual-DOM surface-join, bounds and reduced-motion check passed in Chromium, Firefox and WebKit.
+- Reviewed desktop/phone/tablet renders plus midpoint and edge-selection captures. Face joins remain within one CSS pixel; controls, card and index remain outside the book geometry.

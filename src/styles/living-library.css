@@ -12,8 +12,6 @@
   padding: 0;
   list-style: none;
   z-index: 3;
-  perspective: 1600px;
-  perspective-origin: 50% 40%;
 }
 .book-slot {
   --x: var(--dx);
@@ -22,7 +20,13 @@
   --h: var(--dh);
   --c: var(--dc);
   --lean: var(--dlean);
-  --pull: var(--dpull);
+  --pose-cos: var(--dpose-cos);
+  --pose-sin: var(--dpose-sin);
+  --pose-rise: var(--dpose-rise);
+  --pose-fall: var(--dpose-fall);
+  --pose-roll: var(--dpose-roll);
+  --pose-x: var(--dpose-x);
+  --pose-y: var(--dpose-y);
   position: absolute;
   left: calc(var(--x) * var(--u));
   top: calc((var(--y) - var(--h)) * var(--u));
@@ -42,8 +46,6 @@
   border: 0;
   background: none;
   color: var(--lettering);
-  perspective: 900px;
-  transform-style: preserve-3d;
   cursor: pointer;
   outline-offset: 5px;
   -webkit-tap-highlight-color: transparent;
@@ -52,19 +54,23 @@
   position: absolute;
   inset: 0;
   display: block;
-  transform-style: preserve-3d;
-  transform-origin: 40% 100%;
-  transform: rotateZ(var(--lean));
-  transition: transform 340ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  transform-origin: 0 100%;
+  transform: translate(
+      calc(var(--pose-x) * var(--u)),
+      calc(var(--pose-y) * var(--u))
+    )
+    rotate(calc(var(--pose-roll) * 1deg));
 }
 .book-face {
   position: absolute;
   display: block;
-  backface-visibility: hidden;
   border-radius: 2px;
+  transform-origin: 0 0;
 }
 .book-spine {
   inset: 0;
+  z-index: 1;
+  transform: matrix(var(--pose-cos), var(--pose-rise), 0, 1, 0, 0);
   background: var(--binding);
   box-shadow:
     inset 2px 0 2px #fff3,
@@ -128,12 +134,16 @@
   bottom: auto;
 }
 .book-front {
-  left: 100%;
+  left: 0;
   top: 0;
   width: calc(var(--c) * var(--u));
   height: 100%;
-  transform-origin: left;
-  transform: rotateY(90deg);
+  z-index: 2;
+  transform: translate(
+      calc(var(--w) * var(--pose-cos) * var(--u)),
+      calc(var(--w) * var(--pose-rise) * var(--u))
+    )
+    matrix(var(--pose-sin), var(--pose-fall), 0, 1, 0, 0);
   background: var(--binding);
   display: flex;
   flex-direction: column;
@@ -178,27 +188,29 @@
   margin: auto;
 }
 .book-pages {
-  width: calc(var(--w) * var(--u) - 4px);
-  height: calc(100% - 5px);
-  top: 2px;
-  left: 2px;
-  transform: translateZ(calc(-1 * var(--c) * var(--u)));
+  position: absolute;
+  inset: calc(2 * var(--u));
   background: repeating-linear-gradient(
     90deg,
-    #d8c5a0 0 1px,
-    #f0dfbc 1px 3px,
-    #c1ab83 3px 4px
+    #deccaa 0 calc(0.7 * var(--u)),
+    #eadbbf calc(0.7 * var(--u)) calc(1.6 * var(--u))
   );
 }
 .book-top {
-  left: 2px;
-  top: 2px;
-  width: calc(100% - 4px);
-  height: calc(var(--c) * var(--u) - 2px);
-  transform-origin: top;
-  transform: rotateX(-90deg);
-  background: repeating-linear-gradient(90deg, #d8c5a0 0 1px, #f0dfbc 1px 3px);
-  border: 1px solid #af8d61;
+  left: 0;
+  top: 0;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--c) * var(--u));
+  transform: matrix(
+    var(--pose-cos),
+    var(--pose-rise),
+    var(--pose-sin),
+    var(--pose-fall),
+    0,
+    0
+  );
+  background: var(--binding);
+  z-index: 3;
 }
 .book-cast-shadow {
   position: absolute;
@@ -217,19 +229,10 @@
 .book-slot.is-active {
   z-index: 20;
 }
-.book-slot.is-active .book-solid {
-  transform: translate3d(
-      calc(-8 * var(--u)),
-      calc(-2 * var(--u)),
-      calc(42 * var(--u))
-    )
-    rotateZ(-3deg) rotateY(-59deg);
+.book-slot.is-moving:not(.is-active) {
+  z-index: 15;
 }
-.book-slot.is-preview .book-solid {
-  transition-duration: 200ms;
-  transform: translate3d(calc(-5 * var(--u)), 0, calc(30 * var(--u)))
-    rotateZ(-2deg) rotateY(-48deg);
-}
+
 .book-slot.is-active .book-cast-shadow {
   opacity: 0.28;
   transform: translate(24px, 10px) skewY(9deg) scaleX(1.6);
@@ -248,27 +251,24 @@
 .book-slot.not-matching .book-cast-shadow {
   opacity: 0.06;
 }
-.is-filtered .book-slot:not(.not-matching):not(.is-active) .book-solid {
-  transform: translateZ(calc(12 * var(--u))) rotateY(-7deg) rotateZ(var(--lean));
-}
+
 .book-ribbon {
   position: absolute;
-  left: 60%;
-  top: 98%;
+  left: calc(0.6 * var(--w) * var(--pose-cos) * var(--u));
+  top: calc((0.98 * var(--h) + 0.6 * var(--w) * var(--pose-rise)) * var(--u));
   height: calc(52 * var(--u));
   width: calc(9 * var(--u));
   background: linear-gradient(90deg, #21396e, #5c78aa 60%, #233c70);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
-  transform: translateZ(2px);
 }
 .book-tab {
   position: absolute;
-  top: calc(-14 * var(--u));
-  left: 25%;
+  top: calc((-14 + 0.25 * var(--w) * var(--pose-rise)) * var(--u));
+  left: calc(0.25 * var(--w) * var(--pose-cos) * var(--u));
   width: calc(13 * var(--u));
   height: calc(24 * var(--u));
   background: linear-gradient(90deg, #d69b8f, #edbcb2);
-  transform: translateZ(-2px) rotate(-3deg);
+  transform: scaleX(var(--pose-cos)) rotate(-3deg);
   box-shadow: 1px 2px 2px #3224;
 }
 .shelf-planks {
@@ -398,9 +398,7 @@
   text-transform: uppercase;
   margin: 0 0 27px;
 }
-.library:not(.enhanced) .book-solid {
-  transition: none;
-}
+
 @media (min-width: 1101px) {
   [data-desktop-horizontal='true'] .spine-lettering {
     inset: calc(8 * var(--u)) calc(16 * var(--u));
@@ -421,14 +419,6 @@
   [data-desktop-horizontal='true'] .book-front {
     display: none;
   }
-  [data-desktop-horizontal='true'].is-active .book-solid {
-    transform: translate3d(
-        calc(-16 * var(--u)),
-        calc(-1 * var(--u)),
-        calc(35 * var(--u))
-      )
-      rotateZ(-1deg);
-  }
 }
 @media (max-width: 1100px) and (min-width: 651px) {
   .shelf-room {
@@ -442,7 +432,13 @@
     --h: var(--th);
     --c: var(--tc);
     --lean: var(--tlean);
-    --pull: var(--tpull);
+    --pose-cos: var(--tpose-cos);
+    --pose-sin: var(--tpose-sin);
+    --pose-rise: var(--tpose-rise);
+    --pose-fall: var(--tpose-fall);
+    --pose-roll: var(--tpose-roll);
+    --pose-x: var(--tpose-x);
+    --pose-y: var(--tpose-y);
   }
   .library:not(.enhanced) [data-desktop-case] {
     display: block;
@@ -468,17 +464,12 @@
   [data-tablet-horizontal='true'] .book-front {
     display: none;
   }
-  [data-tablet-horizontal='true'].is-active .book-solid {
-    transform: translate3d(-12px, -2px, 25px);
-  }
+
   .prop-postcard {
     left: 60%;
   }
 }
 @media (max-width: 1100px) {
-  .library:not(.enhanced) .book-slot.is-active .book-solid {
-    transform: rotateZ(var(--lean));
-  }
   .library .book-detail[open] {
     padding: 65px 36px 44px;
     min-height: 0;
@@ -500,7 +491,13 @@
     --h: var(--ph);
     --c: var(--pc);
     --lean: var(--plean);
-    --pull: var(--ppull);
+    --pose-cos: var(--ppose-cos);
+    --pose-sin: var(--ppose-sin);
+    --pose-rise: var(--ppose-rise);
+    --pose-fall: var(--ppose-fall);
+    --pose-roll: var(--ppose-roll);
+    --pose-x: var(--ppose-x);
+    --pose-y: var(--ppose-y);
   }
   .library:not(.enhanced) [data-desktop-case] {
     display: block;
@@ -550,15 +547,14 @@
     top: calc(505 * var(--u));
     right: 0;
   }
-  .book-slot.is-active .book-solid {
-    transform: translateZ(20px) rotateY(-18deg) rotateZ(-2deg);
-  }
+
   .window-light {
     inset: -5% 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .book-solid,
+  .book-face,
   .book-cast-shadow,
   #book-index button {
     transition: none !important;
@@ -641,120 +637,6 @@
 }
 .book-cast-shadow {
   pointer-events: none;
-}
-
-/* Project the book's separate surfaces in 2D. This preserves the same volume in
-   software renderers, which may advertise 3D hit testing but flatten its paint. */
-.shelves,
-.spine {
-  perspective: none;
-}
-.spine,
-.book-solid {
-  transform-style: flat;
-}
-.book-spine {
-  z-index: 1;
-  transform-origin: left center;
-  transition: transform 340ms cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-.book-front {
-  z-index: 2;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 340ms cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-.book-pages {
-  z-index: 1;
-  left: calc((0.515 * var(--w) + 0.857 * var(--c)) * var(--u));
-  top: 3px;
-  width: calc(7 * var(--u));
-  height: calc(100% - 6px);
-  transform: skewY(-8deg);
-  opacity: 0;
-  background: repeating-linear-gradient(0deg, #c8b28d 0 1px, #ebdbb7 1px 3px);
-  transition: opacity 200ms;
-}
-.book-top {
-  display: none;
-}
-.book-slot.is-active .book-solid {
-  transform: translate(calc(var(--pull) * var(--u)), calc(-2 * var(--u)))
-    rotate(-3deg);
-}
-.book-slot.is-active .book-spine {
-  transform: scaleX(0.515) skewY(-10deg);
-}
-.book-slot.is-active .book-front {
-  transform: translate(
-      calc(-0.485 * var(--w) * var(--u)),
-      calc(-0.1763 * var(--w) * var(--u))
-    )
-    skewY(6deg) scaleX(0.857);
-}
-.book-slot.is-active .book-pages {
-  opacity: 1;
-}
-.book-slot.is-preview .book-solid {
-  transform: translate(calc(var(--pull) * 0.9 * var(--u)), 0) rotate(-2deg);
-}
-.book-slot.is-preview .book-spine {
-  transform: scaleX(0.669) skewY(-7deg);
-}
-.book-slot.is-preview .book-front {
-  transform: translate(
-      calc(-0.331 * var(--w) * var(--u)),
-      calc(-0.1228 * var(--w) * var(--u))
-    )
-    skewY(4deg) scaleX(0.743);
-}
-.book-slot.is-preview .book-pages {
-  left: calc((0.669 * var(--w) + 0.743 * var(--c)) * var(--u));
-}
-.is-filtered .book-slot:not(.not-matching):not(.is-active) .book-solid {
-  transform: translateY(calc(-5 * var(--u))) rotate(var(--lean));
-}
-@media (min-width: 1101px) {
-  [data-desktop-horizontal='true'].is-active .book-solid {
-    transform: translate(calc(-16 * var(--u)), calc(-2 * var(--u)))
-      rotate(-1deg);
-  }
-  [data-desktop-horizontal='true'].is-active .book-spine {
-    transform: none;
-  }
-  [data-desktop-horizontal='true'] .book-pages {
-    display: none;
-  }
-}
-@media (min-width: 651px) and (max-width: 1100px) {
-  [data-tablet-horizontal='true'].is-active .book-solid {
-    transform: translate(-12px, -2px) rotate(-1deg);
-  }
-  [data-tablet-horizontal='true'].is-active .book-spine {
-    transform: none;
-  }
-  [data-tablet-horizontal='true'] .book-pages {
-    display: none;
-  }
-}
-.library:not(.enhanced) .book-face {
-  transition: none;
-}
-@media (max-width: 1100px) {
-  .library:not(.enhanced) .book-slot.is-active .book-spine {
-    transform: none;
-  }
-  .library:not(.enhanced) .book-slot.is-active .book-front {
-    transform: scaleX(0);
-  }
-  .library:not(.enhanced) .book-slot.is-active .book-pages {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .book-face {
-    transition: none !important;
-  }
 }
 
 .spine-tooling {

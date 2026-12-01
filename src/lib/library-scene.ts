@@ -155,7 +155,6 @@ export function placementStyle(entry: SceneBook) {
         `--${prefix}h:${p.height}`,
         `--${prefix}c:${p.cover.toFixed(2)}`,
         `--${prefix}lean:${p.lean}deg`,
-        `--${prefix}pull:${Math.min(-8, sceneSizes[size].width - 20 - (p.x + p.width * 0.515 + p.cover * 0.857 + 7)).toFixed(2)}`,
       ];
     })
     .join(';');

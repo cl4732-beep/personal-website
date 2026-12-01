@@ -1,6 +1,12 @@
 ---
 import BookBinding from './BookBinding.astro';
-import { placementStyle, seedFor, type SceneBook } from '../lib/library-scene';
+import {
+  placementStyle,
+  seedFor,
+  sceneSizes,
+  type SceneBook,
+} from '../lib/library-scene';
+import { bookPose, poseStyle } from '../lib/book-pose';
 interface Props {
   entry: SceneBook;
   selected?: boolean;
@@ -10,6 +16,18 @@ const { book, binding, ornament } = entry;
 const seed = seedFor(book.id);
 const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
 const longestWord = Math.max(...short.split(/\s+/).map((word) => word.length));
+const initialPose = (['desktop', 'tablet', 'phone'] as const)
+  .map((size) =>
+    poseStyle(
+      bookPose(
+        entry[size],
+        sceneSizes[size].width,
+        selected && size === 'desktop' ? 1 : 0,
+      ),
+      size[0],
+    ),
+  )
+  .join(';');
 const mark = short.startsWith('Ways of Seeing')
   ? 'eye'
   : short.startsWith('Hyperion')
@@ -69,7 +87,7 @@ const cloth = [
   data-desktop-horizontal={entry.desktop.horizontal}
   data-tablet-horizontal={entry.tablet.horizontal}
   data-phone-horizontal={entry.phone.horizontal}
-  style={`${placementStyle(entry)};--binding:${cloth};--lettering:${ink};--cover-position:${(binding / 7) * 100}%;--spine-size:${Math.min(21, (entry.desktop.width - 12) / (longestWord * 0.48))};--tablet-spine-size:${Math.min(19, (entry.tablet.width - 14) / (longestWord * 0.48))};--title-size:${short.length > 26 ? 24 : 31};--wear:${seed % 3}`}
+  style={`${placementStyle(entry)};${initialPose};--binding:${cloth};--lettering:${ink};--cover-position:${(binding / 7) * 100}%;--spine-size:${Math.min(21, (entry.desktop.width - 12) / (longestWord * 0.48))};--tablet-spine-size:${Math.min(19, (entry.tablet.width - 14) / (longestWord * 0.48))};--title-size:${short.length > 26 ? 24 : 31};--wear:${seed % 3}`}
 >
   <span class="book-cast-shadow" aria-hidden="true"></span>
   <button
@@ -106,8 +124,9 @@ const cloth = [
         </svg>
         <span class="cover-author">{book.author.split(',')[0]}</span>
       </span>
-      <span class="book-pages book-face"></span>
-      <span class="book-top book-face"></span>
+      <span class="book-top book-face">
+        <span class="book-pages"></span>
+      </span>
       {(book.status === 'Reading' ||
         book.name.startsWith('The Creative Act') ||
         seed % 13 === 0) && <span class="book-ribbon"></span>}
