@@ -1,49 +1,50 @@
+import { createTypewriter } from './typewriter-player';
 const scene = document.querySelector<HTMLElement>(
   '[data-writing-illustration]',
 );
 if (scene) {
+  const svg = scene.querySelector<SVGSVGElement>('[data-typewriter]')!;
   const replay = scene.querySelector<HTMLButtonElement>('[data-draft-replay]')!;
-  const image = scene.querySelector<HTMLImageElement>('img')!;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let loaded = false;
-  function finish() {
-    scene!.classList.remove('is-writing');
-    scene!.dataset.animation = 'finished';
-    replay.disabled = false;
-  }
-  function play() {
-    if (motion.matches || !loaded) return;
-    scene!.classList.add('is-writing');
-    scene!.dataset.animation = 'playing';
-    replay.disabled = true;
-  }
-  replay.addEventListener('click', play);
-  scene
-    .querySelector('[data-last-line]')!
-    .addEventListener('animationend', finish);
-  const respectMotion = () => {
-    replay.hidden = motion.matches || !loaded;
-    if (motion.matches) finish();
-  };
-  motion.addEventListener('change', respectMotion);
-  // Animate once, only when the artwork is loaded and actually in view.
-  image
-    .decode()
+  const player = createTypewriter(svg, replay);
+  let started = false,
+    ready = false,
+    inView = false;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      inView = entries.some((entry) => entry.isIntersecting);
+      if (!inView) player.pause();
+      else if (ready) {
+        if (!started) {
+          started = true;
+          player.play();
+        } else player.resume();
+      }
+    },
+    { threshold: 0.4 },
+  );
+  observer.observe(scene);
+  Promise.all(
+    ['/artwork/typewriter-small.webp', '/artwork/typewriter-body.webp'].map(
+      (src) => {
+        const image = new Image();
+        image.src = src;
+        return image.decode();
+      },
+    ),
+  )
     .then(() => {
-      loaded = true;
-      respectMotion();
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            play();
-            observer.disconnect();
-          }
-        },
-        { threshold: 0.4 },
-      );
-      observer.observe(scene);
+      ready = true;
+      if (inView && !started) {
+        started = true;
+        player.play();
+      }
     })
     .catch(() => {
+      player.finish();
       replay.hidden = true;
     });
+  document.addEventListener('artwork-typewriter-open', () => player.pause());
+  document.addEventListener('artwork-typewriter-close', () => {
+    if (inView) player.resume();
+  });
 }

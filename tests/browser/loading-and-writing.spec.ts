@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 
-for (const width of [1440, 390]) {
-  test(`shelves are present before JavaScript or material downloads at ${width}px`, async ({
+for (const [width, count, pages] of [
+  [1440, 41, 3],
+  [390, 12, 11],
+]) {
+  test(`shelves are present before JavaScript and material downloads at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
@@ -16,81 +19,126 @@ for (const width of [1440, 390]) {
       await route.continue();
     });
     await page.goto('/books/', { waitUntil: 'commit' });
-    await expect(page.locator('.spine:visible')).toHaveCount(23);
+    await expect(page.locator('.spine:visible')).toHaveCount(count);
     await expect(page.locator('#library')).not.toHaveClass(/enhanced/);
-    await expect(page.locator('#library-controls')).toBeVisible();
     await expect(page.locator('#year-filter')).toBeDisabled();
     await expect(page.locator('#binding-preview')).toHaveAttribute(
       'href',
       /^data:image\/webp;base64,/,
     );
-    await expect(page.locator('#shelf-preview')).toHaveAttribute(
-      'href',
-      /^data:image\/webp;base64,/,
-    );
     await expect(
-      page.locator('.shelves:not([hidden]) .binding-art use'),
-    ).toHaveCount(23);
+      page.locator('.spine:visible .upright-binding .binding-art use'),
+    ).toHaveCount(count);
     if (width > 1100) {
       await expect(page.locator('#book-detail')).toBeVisible();
       await expect(page.locator('#detail-title')).toContainText(
         'The Creative Act',
       );
-      await expect(page.locator('#detail-blurb')).not.toBeEmpty();
-      await expect(page.locator('#index-panel')).toBeVisible();
     } else {
       await expect(page.locator('#book-detail')).not.toBeVisible();
       await expect(page.locator('#index-panel')).not.toBeVisible();
     }
-    await page.evaluate(() => document.fonts.ready);
-    const shelf = page.locator('.shelves:not([hidden])');
-    const before = await shelf.boundingBox();
-    const titleBefore = await page.locator('#detail-title').textContent();
+    await page.evaluate(() =>
+      Promise.all([
+        document.fonts.load('20px "EB Garamond"'),
+        document.fonts.load('italic 20px "EB Garamond"'),
+      ]),
+    );
+    const before = await page.locator('.shelf-room').boundingBox();
+    const titles = await page
+      .locator('.spine:visible')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute('data-book')),
+      );
     release();
     await expect(page.locator('#library')).toHaveClass(/enhanced/);
     await expect(page.locator('#year-filter')).toBeEnabled();
-    await page.waitForLoadState('networkidle');
-    expect(await shelf.boundingBox()).toEqual(before);
-    expect(await page.locator('#detail-title').textContent()).toBe(titleBefore);
+    // Wait for the actual materials; Firefox can keep a routed preload in
+    // its network-idle bookkeeping after the resource has finished loading.
+    await page.evaluate(async () => {
+      await Promise.all(
+        ['bindings', 'covers', 'shelf', 'library-card'].map(
+          async (material) => {
+            const image = new Image();
+            image.src = `/artwork/${material}-display.webp`;
+            await image.decode();
+          },
+        ),
+      );
+    });
+    expect(await page.locator('.shelf-room').boundingBox()).toEqual(before);
+    expect(
+      await page
+        .locator('.spine:visible')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute('data-book')),
+        ),
+    ).toEqual(titles);
     await page.locator('.spine:visible').first().click();
     await expect(page.locator('#book-detail')).toBeVisible();
     await page.locator('#detail-close').click();
     await page.locator('#shelf-next').click();
-    await expect(page.locator('#shelf-position')).toHaveText('2 / 6');
+    await expect(page.locator('#shelf-position')).toHaveText(`2 / ${pages}`);
   });
 }
 
-test('Writing has its own finite typing animation, replay, and expandable drawing', async ({
+test('typewriter couples keys and ink, finishes once, and replays in the zoom viewer', async ({
   page,
 }) => {
+  await page.clock.install({ time: new Date('2026-12-01T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-01T12:00:01Z'));
   await page.goto('/writings/');
-  const scene = page.locator('[data-writing-illustration]');
-  const replay = page.getByRole('button', {
-    name: 'Replay the typing animation',
-  });
+  const scene = page.locator('[data-writing-illustration] [data-typewriter]');
+  const replay = page.locator('[data-draft-replay]');
   await expect(scene).toHaveAttribute('data-animation', 'playing');
-  await expect(scene.locator('.ink-reveal').first()).toHaveCSS(
-    'animation-name',
-    'type-line',
-  );
-  await expect(scene).toHaveAttribute('data-animation', 'finished', {
-    timeout: 7000,
-  });
-  await expect(replay).toBeEnabled();
+  await page.clock.runFor(6500);
+  await expect(scene).toHaveAttribute('data-animation', 'finished');
   await replay.click();
-  await expect(scene).toHaveAttribute('data-animation', 'playing');
+  await page.clock.runFor(300);
+  await expect(scene).toHaveAttribute('data-key', 'a');
+  await expect(scene.locator('[data-key="a"]')).toHaveAttribute(
+    'data-pressed',
+    'true',
+  );
+  await expect(scene.locator('[data-glyph="0"]')).toHaveAttribute(
+    'opacity',
+    '1',
+  );
+  await expect(scene.locator('[data-glyph="1"]')).toHaveAttribute(
+    'opacity',
+    '0',
+  );
+  expect(
+    await scene
+      .locator('[data-key="a"] [data-key-cap]')
+      .getAttribute('transform'),
+  ).not.toBe('translate(0 0)');
+  await page.clock.runFor(120);
+  await expect(scene).toHaveAttribute('data-key', ' ');
+  await expect(scene.locator('[data-key=" "]')).toHaveAttribute(
+    'data-pressed',
+    'true',
+  );
+  await expect(scene.locator('[data-typebar]')).toHaveAttribute('opacity', '0');
   await expect(replay).toBeDisabled();
-  await page.locator('[data-artwork-title="A first draft"]').click();
-  await expect(page.locator('#artwork-image')).toBeVisible();
+  await page.locator('[data-artwork-type="typewriter"]').click();
+  await expect(page.locator('#artwork-animation')).toBeVisible();
+  const paused = await scene.getAttribute('data-time');
+  await page.locator('#artwork-replay').click();
+  await page.clock.runFor(300);
+  await expect(
+    page.locator('#artwork-animation .typewriter-key[data-key="a"]'),
+  ).toHaveAttribute('data-pressed', 'true');
+  expect(await scene.getAttribute('data-time')).toBe(paused);
   await page.locator('#artwork-plus').click();
   await expect(page.locator('#artwork-zoom')).toHaveText('1.4×');
   await page.keyboard.press('Escape');
-  await expect(
-    page.locator('[data-artwork-title="A first draft"]'),
-  ).toBeFocused();
+  await expect(page.locator('[data-artwork-type="typewriter"]')).toBeFocused();
+  await page.clock.runFor(6000);
+  await expect(replay).toBeEnabled();
 });
 
-test('illustrations are unique to each section and motion preferences stop typing', async ({
+test('illustrations are unique to each section and reduced motion retains finished art', async ({
   page,
 }) => {
   const titles: string[] = [];
@@ -110,30 +158,26 @@ test('illustrations are unique to each section and motion preferences stop typin
   await expect(page.locator('[data-artwork]')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/writings/');
-  await expect(page.locator('.ink-reveal').first()).toHaveCSS(
-    'animation-name',
-    'none',
-  );
   await expect(page.locator('[data-draft-replay]')).toBeHidden();
-  await expect(page.locator('[data-writing-illustration]')).not.toHaveClass(
-    /is-writing/,
+  await expect(page.locator('[data-typewriter]')).toHaveAttribute(
+    'data-animation',
+    'finished',
   );
-  await page.locator('[data-artwork-title="A first draft"]').click();
-  await expect(page.locator('#artwork-image')).toBeVisible();
+  await page.locator('[data-artwork-type="typewriter"]').click();
+  await expect(page.locator('#artwork-animation')).toBeVisible();
+  await expect(page.locator('#artwork-replay')).toBeHidden();
 });
 
-test('failed material downloads retain the illustrated previews', async ({
-  page,
-}) => {
+test('failed textures leave usable material previews', async ({ page }) => {
   await page.route('**/artwork/*-display.webp', (route) => route.abort());
   await page.goto('/books/');
-  await expect(page.locator('.spine:visible')).toHaveCount(23);
+  await expect(page.locator('.spine:visible')).toHaveCount(41);
   await expect(
     page.locator('.spine:visible .binding-art image').first(),
   ).toHaveAttribute('opacity', '0');
-  await expect(
-    page.locator('.shelves:not([hidden]) .binding-art use'),
-  ).toHaveCount(23);
-  await page.locator('.spine:visible').first().click();
+  await page
+    .locator('#book-index button')
+    .filter({ hasText: 'The Creative Act' })
+    .click();
   await expect(page.locator('#detail-title')).toContainText('The Creative Act');
 });

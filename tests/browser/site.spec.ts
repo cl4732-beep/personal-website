@@ -110,7 +110,8 @@ test('mobile index, bottom sheet, Escape, and focus restoration', async ({
   await page.keyboard.press('Escape');
   await expect(page.locator('#book-detail')).not.toBeVisible();
   await expect(page.locator('#index-open')).toBeFocused();
-  const spine = page.locator('.spine').first();
+  await page.locator('#reset-filters').click();
+  const spine = page.locator('.spine:visible').first();
   await spine.click();
   await page.locator('#detail-close').click();
   await expect(spine).toBeFocused();
@@ -149,9 +150,9 @@ test('small screens and reduced motion remain usable', async ({ page }) => {
     ).toBe(true);
   }
   await page.goto('/books/');
-  await expect(page.locator('.spine').first()).toHaveCSS(
+  await expect(page.locator('.book-solid').first()).toHaveCSS(
     'transition-duration',
-    '1e-05s',
+    '0s',
   );
 });
 
@@ -159,23 +160,24 @@ test('three shelves page through the full collection and the index finds books i
   page,
 }) => {
   await page.goto('/books/');
-  await expect(page.locator('.spine:visible')).toHaveCount(23);
+  await expect(page.locator('.spine:visible')).toHaveCount(41);
   const first = await page
     .locator('.spine:visible')
     .first()
     .getAttribute('data-book');
   await page.locator('#shelf-next').click();
-  await expect(page.locator('#shelf-position')).toHaveText('2 / 6');
+  await expect(page.locator('#shelf-position')).toHaveText('2 / 3');
   expect(
     await page.locator('.spine:visible').first().getAttribute('data-book'),
   ).not.toBe(first);
-  const last = page.locator('#book-index button').last();
+  const last = page.locator('#book-index li:visible button').last();
   const id = await last.getAttribute('data-book');
   const title = await last.locator('span').textContent();
   await last.click();
   await expect(page.locator(`.spine[data-book="${id}"]`)).toBeVisible();
   await expect(page.locator('#detail-title')).toHaveText(title!);
   await page.locator('#book-search').fill('The Creative Act');
+  await expect(page.locator('#detail-title')).toContainText('The Creative Act');
   await expect(page.locator('.spine:visible').first()).toHaveAttribute(
     'data-book',
     first!,

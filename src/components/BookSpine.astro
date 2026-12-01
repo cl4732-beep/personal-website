@@ -1,22 +1,34 @@
 ---
-import {
-  spineDesign,
-  bindingVariant,
-  type LibraryBook,
-} from '../lib/book-model';
 import BookBinding from './BookBinding.astro';
+import { placementStyle, seedFor, type SceneBook } from '../lib/library-scene';
 interface Props {
-  book: LibraryBook;
-  horizontal?: boolean;
+  entry: SceneBook;
   selected?: boolean;
 }
-const { book, horizontal = false, selected = false } = Astro.props;
-const d = spineDesign(book.id);
-const binding = bindingVariant(book);
+const { entry, selected = false } = Astro.props;
+const { book, binding, ornament } = entry;
+const seed = seedFor(book.id);
+const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
+const longestWord = Math.max(...short.split(/\s+/).map((word) => word.length));
+const mark = short.startsWith('Ways of Seeing')
+  ? 'eye'
+  : short.startsWith('Hyperion')
+    ? 'sun'
+    : short.startsWith('The Fountainhead')
+      ? 'tower'
+      : short.startsWith('Of Wolves')
+        ? 'wolf'
+        : short.startsWith('Jonathan Livingston')
+          ? 'bird'
+          : short.startsWith('Working Backwards')
+            ? 'arrow'
+            : book.subject === 'history'
+              ? 'laurel'
+              : 'leaf';
 const ink = [
   '#e9cc96',
-  '#f6e2bf',
-  '#433121',
+  '#f9e5c4',
+  '#352a1e',
   '#efd5a5',
   '#f2d29a',
   '#352619',
@@ -33,66 +45,73 @@ const cloth = [
   '#63634d',
   '#674425',
 ][binding];
-const short = book.name.split(':')[0].replace(/\s*\(.*?\)/g, '');
 ---
 
 <li
-  class:list={['book-slot', { horizontal }]}
+  class:list={[
+    'book-slot',
+    `ornament-${ornament}`,
+    { 'is-active': selected, 'is-pinned': selected },
+  ]}
+  data-desktop-wide={
+    entry.desktop.width > 60 && !book.name.startsWith('Hyperion')
+  }
+  data-tablet-wide={entry.tablet.width > 60}
+  data-phone-wide={
+    entry.phone.width > 60 &&
+    short.length < 28 &&
+    short.split(/\s+/).every((word) => word.length < 11)
+  }
   data-slot={book.id}
-  style={`--height:${d.height}px`}
+  data-desktop-case={entry.desktop.page}
+  data-tablet-case={entry.tablet.page}
+  data-phone-case={entry.phone.page}
+  data-desktop-horizontal={entry.desktop.horizontal}
+  data-tablet-horizontal={entry.tablet.horizontal}
+  data-phone-horizontal={entry.phone.horizontal}
+  style={`${placementStyle(entry)};--binding:${cloth};--lettering:${ink};--cover-position:${(binding / 7) * 100}%;--spine-size:${Math.min(21, (entry.desktop.width - 12) / (longestWord * 0.48))};--tablet-spine-size:${Math.min(19, (entry.tablet.width - 14) / (longestWord * 0.48))};--title-size:${short.length > 26 ? 24 : 31};--wear:${seed % 3}`}
 >
+  <span class="book-cast-shadow" aria-hidden="true"></span>
   <button
-    class={`spine binding-${d.variant} ${!horizontal && (short.length > 24 || short.split(/\s+/).some((word) => word.length > 10)) ? 'vertical-title' : ''}`}
+    class="spine"
     data-book={book.id}
-    aria-label={`${book.name}, by ${book.author}${book.year ? `, read in ${book.year}` : ''}`}
     aria-pressed={String(selected)}
+    aria-controls="book-detail"
+    aria-label={`${book.name}, by ${book.author}${book.year ? `, read in ${book.year}` : ''}`}
     disabled
-    style={`--title-size:${short.length > 18 ? 16 : 19}px;--binding:${cloth};--lettering:${ink};--width:${horizontal ? 94 + d.variant : d.width}%;--lean:${!horizontal && d.variant === 4 ? '-2' : '0'}deg`}
   >
-    <BookBinding variant={binding} horizontal={horizontal} />
-    <span class="binding-top" aria-hidden="true"></span>
-    <span class="spine-title">{short}</span>
-    <svg class="binding-illustration" viewBox="0 0 40 44" aria-hidden="true">
-      {book.subject === 'fiction' ? (
-        <>
-          <path d="M20 4v36M5 22h30M9 10l22 24M31 10L9 34" />
-          <circle cx="20" cy="22" r="9" />
-        </>
-      ) : book.subject === 'craft' ? (
-        <>
-          <path d="M3 22Q20 3 37 22Q20 41 3 22Z" />
-          <circle cx="20" cy="22" r="6" />
-        </>
-      ) : book.subject === 'science' ? (
-        <>
-          <path d="M20 40V14M20 27Q3 27 7 11Q21 11 20 27ZM20 21Q35 23 34 5Q20 5 20 21Z" />
-        </>
-      ) : book.subject === 'history' ? (
-        <>
-          <path d="M20 38Q2 27 8 7M20 38Q38 27 32 7M9 12l8 2M7 20l9 2M10 29l9 1M31 12l-8 2M33 20l-9 2M30 29l-9 1" />
-        </>
-      ) : book.subject === 'business' ? (
-        <>
-          <path d="M5 36h30M8 33V17h5v16M18 33V11h5v22M28 33V5h5v28" />
-        </>
-      ) : (
-        <>
-          <circle cx="20" cy="22" r="12" />
-          <path d="M20 5v34M3 22h34M9 12l22 20M31 12L9 32" />
-        </>
-      )}
-    </svg>
-    <span class="spine-author">{book.author.split(',')[0]}</span>
-    {(book.status === 'Reading' || (d.variant === 2 && d.motif === 4)) && (
-      <span class="book-ribbon" aria-hidden="true"></span>
-    )}
-    {!horizontal && d.variant === 3 && d.motif === 1 && (
-      <span class="book-tab" aria-hidden="true"></span>
-    )}
-    <span class="binding-bottom" aria-hidden="true"></span>
+    <span class="book-solid" aria-hidden="true">
+      <span class="book-spine book-face">
+        <span class="upright-binding">
+          <BookBinding variant={binding} />
+        </span>
+        {(entry.desktop.horizontal || entry.tablet.horizontal) && (
+          <span class="horizontal-binding">
+            <BookBinding variant={binding} horizontal />
+          </span>
+        )}
+        <span class="spine-lettering">
+          <span class="spine-title">{short}</span>
+          <span class="spine-author">{book.author.split(',')[0]}</span>
+        </span>
+        <svg class="spine-tooling" viewBox="0 0 50 50">
+          <use href={`#book-mark-${mark}`} />
+        </svg>
+      </span>
+      <span class="book-front book-face">
+        <span class="cover-material"></span>
+        <span class="cover-title">{short}</span>
+        <svg class="cover-mark" viewBox="0 0 50 50">
+          <use href={`#book-mark-${mark}`} />
+        </svg>
+        <span class="cover-author">{book.author.split(',')[0]}</span>
+      </span>
+      <span class="book-pages book-face"></span>
+      <span class="book-top book-face"></span>
+      {(book.status === 'Reading' ||
+        book.name.startsWith('The Creative Act') ||
+        seed % 13 === 0) && <span class="book-ribbon"></span>}
+      {seed % 8 === 0 && <span class="book-tab"></span>}
+    </span>
   </button>
-  <span class="spine-tooltip" aria-hidden="true">
-    {book.name}
-    <em>{book.author}</em>
-  </span>
 </li>

@@ -1,0 +1,199 @@
+---
+import {
+  draftLines,
+  typingFrame,
+  typingDuration,
+} from '../lib/typewriter-timeline';
+const { prefix = 'draft' } = Astro.props;
+const final = typingFrame(typingDuration);
+const rows = [
+  { letters: 'qwertyuiop', x: 304, y: 910 },
+  { letters: 'asdfghjkl;', x: 335, y: 974 },
+  { letters: 'zxcvbnm,.', x: 363, y: 1037 },
+];
+let glyph = 0;
+---
+
+<svg
+  class="typewriter-scene"
+  data-typewriter
+  viewBox="0 0 1254 1254"
+  aria-hidden="true"
+>
+  <defs>
+    <clipPath id={`${prefix}-paper-shape`}>
+      <rect x="334" y="170" width="582" height="600" />
+    </clipPath>
+    <clipPath id={`${prefix}-paper-window`}>
+      <rect x="150" y="0" width="950" height="595" />
+    </clipPath>
+    <clipPath id={`${prefix}-carriage`}>
+      <path clip-rule="evenodd" d="M165 565H1110V705H1000V625H250V705H165ZM240 480H334V565H240ZM916 480H1000V565H916ZM334 565H916V595H334Z" />
+    </clipPath>
+    <clipPath id={`${prefix}-keycap`}>
+      <ellipse cx="304" cy="911" rx="31" ry="22" />
+    </clipPath>
+    <linearGradient id={`${prefix}-metal`} x2="0" y2="1">
+      <stop stop-color="#f5deb0" />
+      <stop offset=".35" stop-color="#7583a1" />
+      <stop offset=".56" stop-color="#ead9b8" />
+      <stop offset="1" stop-color="#334d7c" />
+    </linearGradient>
+    <radialGradient id={`${prefix}-ivory`}>
+      <stop stop-color="#f9ebd3" />
+      <stop offset="1" stop-color="#e1c699" />
+    </radialGradient>
+  </defs>
+  <g data-carriage transform={`translate(${final.carriage} 0)`}>
+    <g clip-path={`url(#${prefix}-paper-window)`}>
+      <g data-paper transform={`translate(0 ${-final.feed})`}>
+        <!-- Sample only blank paper; roller hardware must never feed with it. -->
+        <g clip-path={`url(#${prefix}-paper-shape)`}>
+          <g transform="translate(-14.38 96.53) scale(1.02465 1.22449)">
+            <image
+              href="/artwork/typewriter-small.webp"
+              width="1254"
+              height="1254"
+            />
+          </g>
+        </g>
+        <rect
+          x="334"
+          y="170"
+          width="582"
+          height="600"
+          fill="none"
+          stroke="#53617b"
+          stroke-width="1.3"
+        />
+        <g
+          class="typed-ink"
+          fill="#233c70"
+          font-family="Courier New, monospace"
+          font-size="30"
+        >
+          {draftLines.map((line, row) =>
+            [...line].map((letter, column) => (
+              <text
+                data-glyph={glyph++}
+                x={400 + column * 22}
+                y={580 + row * 55}
+              >
+                {letter}
+              </text>
+            )),
+          )}
+        </g>
+      </g>
+    </g>
+    <image
+      href="/artwork/typewriter-small.webp"
+      width="1254"
+      height="1254"
+      clip-path={`url(#${prefix}-carriage)`}
+    />
+    <g
+      data-return-lever
+      transform="rotate(0 255 565)"
+      fill="none"
+      stroke-linecap="round"
+    >
+      <path
+        d="M255 565Q184 531 157 599L97 715"
+        stroke="#243967"
+        stroke-width="16"
+      />
+      <path
+        d="M255 563Q183 529 157 596L97 712"
+        stroke={`url(#${prefix}-metal)`}
+        stroke-width="11"
+      />
+    </g>
+  </g>
+  <image href="/artwork/typewriter-body.webp" width="1254" height="1254" />
+  <g data-typebar opacity="0" transform="rotate(-60 625 813)">
+    <path d="M625 813V601" stroke="#23385d" stroke-width="9" />
+    <path d="M626 809V603" stroke="#d8c19b" stroke-width="4" />
+    <rect
+      x="617"
+      y="587"
+      width="18"
+      height="19"
+      rx="2"
+      fill="#bdaf92"
+      stroke="#253b65"
+      stroke-width="2"
+    />
+  </g>
+  {rows.map((row) =>
+    [...row.letters].map((letter, i) => {
+      const x = row.x + i * 67.5,
+        y = row.y;
+      return (
+        <g class="typewriter-key" data-key={letter}>
+          <ellipse
+            cx={x + 2}
+            cy={y + 64}
+            rx="26"
+            ry="10"
+            fill="#0a173b"
+            opacity=".6"
+          />
+          <path
+            data-key-stem
+            d={`M${x - 5} ${y + 64}V${y + 5}h10v59`}
+            fill={`url(#${prefix}-metal)`}
+            stroke="#283d69"
+            stroke-width="2"
+          />
+          <g data-key-cap>
+            <g transform={`translate(${x - 304} ${y - 910})`}>
+              <image
+                href="/artwork/typewriter-small.webp"
+                width="1254"
+                height="1254"
+                clip-path={`url(#${prefix}-keycap)`}
+              />
+            </g>
+            <text
+              x={x}
+              y={y + 5}
+              text-anchor="middle"
+              font-family="Georgia,serif"
+              font-size="17"
+              fill="#2b426a"
+            >
+              {letter.toUpperCase()}
+            </text>
+          </g>
+        </g>
+      );
+    }),
+  )}
+  <g data-key=" " class="typewriter-key">
+    <rect x="354" y="1122" width="533" height="20" rx="13" fill="#0c1c40" />
+    <g data-key-cap>
+      <rect
+        x="343"
+        y="1097"
+        width="551"
+        height="32"
+        rx="17"
+        fill={`url(#${prefix}-metal)`}
+        stroke="#20345d"
+        stroke-width="3"
+      />
+      <rect
+        x="350"
+        y="1097"
+        width="535"
+        height="18"
+        rx="12"
+        fill="#c5c1b9"
+        stroke="#e7d8b9"
+        stroke-width="2"
+      />
+      <path d="M370 1101H867" stroke="#f1dfbb" stroke-width="2" />
+    </g>
+  </g>
+</svg>

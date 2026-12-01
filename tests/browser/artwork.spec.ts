@@ -8,7 +8,13 @@ test('margin drawings on writing and books stay clickable above the page layout'
     for (const drawing of await page.locator('[data-artwork]').all()) {
       if (!(await drawing.isVisible())) continue;
       await drawing.click();
-      await expect(page.locator('#artwork-image')).toBeVisible();
+      await expect(
+        page.locator(
+          (await drawing.getAttribute('data-artwork-type')) === 'typewriter'
+            ? '#artwork-animation'
+            : '#artwork-image',
+        ),
+      ).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(drawing).toBeFocused();
     }
@@ -80,7 +86,12 @@ test('drawing zoom, pan, fit, and keyboard controls work without moving the page
 
 test('phone pinch zoom and close controls work with all cities reachable', async ({
   browser,
+  browserName,
 }) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Touch injection uses the Chromium CDP API.',
+  );
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -149,5 +160,14 @@ test('drawing failures offer a readable recovery and no-JavaScript links remain 
   const response = await fallback.request.get('http://127.0.0.1:4322' + href);
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain('image/webp');
+  // The standalone drawing must decode as XML, not merely return HTTP 200.
+  expect(
+    await page.evaluate(async () => {
+      const drawing = new Image();
+      drawing.src = '/artwork/first-draft.svg';
+      await drawing.decode();
+      return drawing.naturalWidth;
+    }),
+  ).toBe(1254);
   await context.close();
 });

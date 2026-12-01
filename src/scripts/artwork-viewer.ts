@@ -1,9 +1,15 @@
+import { createTypewriter } from './typewriter-player';
 const dialog = document.querySelector<HTMLDialogElement>('#artwork-viewer');
 if (dialog) {
   const el = <T extends HTMLElement>(id: string) =>
     document.getElementById(id) as T;
   const stage = el('artwork-stage');
   const image = el<HTMLImageElement>('artwork-image');
+  const animation = el('artwork-animation');
+  const replay = el<HTMLButtonElement>('artwork-replay');
+  let animated = false,
+    restored = true;
+  let player: ReturnType<typeof createTypewriter> | null = null;
   const minus = el<HTMLButtonElement>('artwork-minus');
   const plus = el<HTMLButtonElement>('artwork-plus');
   const loading = el('artwork-loading');
@@ -32,22 +38,26 @@ if (dialog) {
     const maxY = Math.max(0, (fitHeight * scale - stage.clientHeight) / 2);
     x = clamp(x, -maxX, maxX);
     y = clamp(y, -maxY, maxY);
-    image.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${scale})`;
+    const visual = animated ? animation : image;
+    visual.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${scale})`;
     stage.classList.toggle('is-zoomed', scale > 1);
     el('artwork-zoom').textContent = `${Number(scale.toFixed(1))}×`;
     minus.disabled = scale <= 1;
     plus.disabled = !fitWidth || scale >= 6;
   }
   function fit() {
-    if (!image.naturalWidth || !dialog!.open) return;
+    if ((!animated && !image.naturalWidth) || !dialog!.open) return;
+    const width = animated ? 1254 : image.naturalWidth;
+    const height = animated ? 1254 : image.naturalHeight;
     const ratio = Math.min(
-      (stage.clientWidth - 24) / image.naturalWidth,
-      (stage.clientHeight - 24) / image.naturalHeight,
+      (stage.clientWidth - 24) / width,
+      (stage.clientHeight - 24) / height,
     );
-    fitWidth = image.naturalWidth * ratio;
-    fitHeight = image.naturalHeight * ratio;
-    image.style.width = `${fitWidth}px`;
-    image.style.height = `${fitHeight}px`;
+    fitWidth = width * ratio;
+    fitHeight = height * ratio;
+    const visual = animated ? animation : image;
+    visual.style.width = `${fitWidth}px`;
+    visual.style.height = `${fitHeight}px`;
     scale = 1;
     x = 0;
     y = 0;
@@ -66,6 +76,10 @@ if (dialog) {
   }
   async function open(link: HTMLAnchorElement) {
     opener = link;
+    restored = false;
+    animated = link.dataset.artworkType === 'typewriter';
+    animation.hidden = !animated;
+    replay.hidden = true;
     const version = ++loadVersion;
     el('artwork-title').textContent = link.dataset.artworkTitle || 'Drawing';
     el('artwork-description').textContent =
@@ -87,6 +101,41 @@ if (dialog) {
     document.body.style.overflow = 'hidden';
     dialog!.showModal();
     el('artwork-close').focus();
+    if (animated) {
+      const source = link.querySelector<SVGSVGElement>('[data-typewriter]')!;
+      animation.innerHTML = source.outerHTML.replaceAll(
+        'draft-',
+        'viewer-draft-',
+      );
+      const svg = animation.querySelector<SVGSVGElement>('svg')!;
+      const images = Array.from(svg.querySelectorAll('image'));
+      for (const href of new Set(
+        images.map((image) => image.getAttribute('href')!),
+      )) {
+        const full = href
+          .replace('typewriter-small.webp', 'typewriter-full.webp')
+          .replace('typewriter-body.webp', 'typewriter-body-full.webp');
+        const decoded = new Image();
+        decoded.src = full;
+        decoded
+          .decode()
+          .then(() => {
+            if (version !== loadVersion || !dialog!.open) return;
+            images
+              .filter((image) => image.getAttribute('href') === href)
+              .forEach((image) => image.setAttribute('href', full));
+          })
+          .catch(() => {
+            /* The cached display illustration remains available. */
+          });
+      }
+      player = createTypewriter(svg, replay);
+      player.render(Number(source.dataset.time || 0));
+      loading.hidden = true;
+      document.dispatchEvent(new Event('artwork-typewriter-open'));
+      fit();
+      return;
+    }
     image.src = link.href;
     try {
       await image.decode();
@@ -115,6 +164,14 @@ if (dialog) {
     void open(link);
   });
   function restorePage() {
+    if (restored) return;
+    restored = true;
+    player?.destroy();
+    player = null;
+    animation.replaceChildren();
+    animation.hidden = true;
+    replay.hidden = true;
+    if (animated) document.dispatchEvent(new Event('artwork-typewriter-close'));
     loadVersion++;
     pointers.clear();
     gesture = null;

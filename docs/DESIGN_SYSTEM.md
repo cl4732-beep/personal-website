@@ -1,48 +1,64 @@
 # The Living Library design system
 
-A personal website that feels like a well-loved book: warm paper, cobalt ink, generous serif headings, and small drawings worth looking at closely.
+A personal website that feels like a well-loved book: warm paper, cobalt ink, generous serif headings, and small drawings worth examining. The library should evoke quiet discovery and a room cared for over time.
 
-## Shared materials and typography
+## Shared identity
 
-- Paper: `#f8e6d3`; raised paper: `#fbf0e2`. Use the same quiet, tiled SVG grain across page backgrounds and paper cards.
-- Ink: `#183b8b`; active/darker ink: `#102b6a`. Hairline rules use a translucent version of the main ink.
-- Headings and prose: self-hosted EB Garamond. Page titles are centered, regular weight, and responsive from 52 to 96 pixels. The home name starts at 48 pixels; long article titles use 42–70 pixels for readable wrapping.
-- Essay titles: self-hosted Allura with the existing individual, muted ink colors. Navigation, dates, controls, and prose remain blue.
-- The homepage uses its large name once. Inner pages have a small name masthead with two short ink rules, then the large page title.
-- Decorative imagery never replaces selectable text or normal links.
+- Paper: `#f8e6d3`; raised paper: `#fbf0e2`; quiet tiled grain from `public/textures/paper.svg`.
+- Ink: `#183b8b`; darker active ink: `#102b6a`. Use translucent cobalt for hairlines.
+- Headings and prose: self-hosted EB Garamond, regular and italic. Centered page titles remain responsive, approximately 52–96px.
+- Essay titles: self-hosted Allura and the existing individual muted ink colors. Other interface text stays blue.
+- The homepage uses the name once. Inner pages have a small name masthead and large title.
+- Keep the approved concise homepage copy, company links, education, and Writing/Books/Email/LinkedIn/Strava/X footer.
 
-## Drawings
+## Unique drawings and their viewer
 
-The ten standalone illustrations are generated pen-and-ink studies, not photographs or measured architectural surveys. Rio shows Sugarloaf and Guanabara Bay; São Paulo shows MASP on Paulista; Singapore shows Marina Bay; New York shows Central Park from above with surrounding Manhattan buildings; Paris shows the Seine and Eiffel Tower. Writing owns the notebook study and a cobalt typewriter. The cities appear only on Home; individual articles use typography and paper without repeating section artwork. The library has a leafy branch in the upper left, an imagined hilltop village in the upper right, and a blue-and-white vase on its first shelf.
+Home owns Rio, São Paulo, Singapore, New York, and Paris. Writing owns the typewriter and notebook; articles use typography without repeated section ornaments. The library owns its branch, hillside village, porcelain vase with flowers, sailboat postcard, autumn leaf, and mountain sketch.
 
-`src/data/artwork.ts` supplies titles, descriptions, and dimensions. `CityDrawing.astro` renders the still illustrations as real links to their full images, with optimized small WebP thumbnails. `WritingIllustration.astro` adds animated type, a moving caret, and small key highlights over the typewriter; its full-image SVG contains the finished page. Transparent image backgrounds let the site's paper show through. The full-resolution image is requested when the visitor opens it. The generated source PNGs remain outside the repository; the web assets are in `public/artwork/`.
+These are generated artistic studies, not photographs or claims about actual possessions. `src/data/artwork.ts` supplies titles, descriptions and dimensions. Images have real links to their full artwork, with optimized display WebPs. The vase has a trimmed display asset so its visible base rests on the plank. Keep decorative wear, ribbons, and tabs distinct from actual reading records; never invent annotations, ratings, dates, or family/publisher details.
 
-Keep drawings small in desktop margins. On narrow screens they flow below the content in an accessible group instead of overlapping the text or disappearing. Each is keyboard reachable, named, and clickable. A light caption appears on hover/focus and stays available on touch screens.
+The native drawing dialog supports 1×–6× zoom, plus/minus, Fit, wheel, pinch and drag. Keyboard: `+`/`-`, arrows to pan, `0` to fit, Escape to close. Restore focus and the previous scroll lock. Full images load on demand; failures retain a recovery link. The enlarged typewriter reuses the layered SVG and has its own replay, with the underlying animation paused.
 
-## Drawing viewer
+## Physical shelf composition
 
-The shared native dialog has a fitted initial view, 1×–6× zoom, plus/minus buttons, Fit drawing, close, and an original-image link. Wheel, double-click, touch pinch, and dragging are supported. Keyboard: `+`/`-` zoom, arrows pan, `0` fits, and Escape closes. Native modal behavior contains focus; closing restores the originating link and the page's previous scroll-lock state. Image failures produce a readable message and an original-image recovery link. Without JavaScript, each drawing link opens the image directly.
+`src/lib/library-scene.ts` generates deterministic visual placements independently of the catalog. Desktop displays hold at most 42 entries, balanced across cases (122 entries become 41/41/40). Each case has three shelves with varied heights, widths and lean, plus horizontal stacks. Phones use at most 12 entries, tablets at most 18; one set of book elements has precomputed coordinates for all three sizes. Resizing preserves the active book's case.
 
-## A living library
+The opening display deliberately groups familiar titles from the reference. Every physical volume corresponds to a real catalog entry. New entries receive stable materials and participate in the balanced layout. The source of truth for titles, authors, dates, status, blurbs and Goodreads remains Notion/the saved snapshot.
 
-The shelves sit between a paper detail card on the left and an index on the right. Each display case holds up to 23 books across three shelves: seven upright books and a vase, then two shelves mixing upright volumes with horizontal stacks. The eight-column composition becomes four columns on phones. More books/Previous browses the remaining cases. The complete catalog stays searchable in the index and List view. Search and filters jump to a case with matching books; nonmatches stay in place and dim. Selecting a title in the index opens its case and details. The initial desktop card features The Creative Act without stealing focus.
+Bindings, broad cover textures and page edges are separate surfaces, with live text and small title/subject motifs. Eight material families include linen, vellum and leather. Front covers use their own atlas instead of stretching a thin spine into a cover. A selected upright book reveals a broad cover; a preview turns less; stacked books slide forward. Use projected 2D transforms for the separate surfaces: some software WebKit renderers expose CSS 3D support but flatten its painting, hiding bindings behind page edges. The projection preserves the intended volume across engines without a GPU or WebGL dependency.
 
-Eight illustrated binding textures share one optimized WebP atlas, cropped in SVG using `src/data/bindings.json`. Live text and subject-inspired line motifs overlay the worn cloth and leather. Wooden planks and the blank checkout card are separate illustrated materials. There are occasional leaning volumes, ribbons, and paper tabs. These are decorative material treatments; they do not assert that a book has actual personal annotations. No personal notes, ratings, or reading dates are invented.
+Light comes from the upper left. Keep flower shadows, book shadows, shelf shadows and the curled leaf consistent with it. The postcard sits behind a stack; the mountain sketch sits on the wall. Separate shadow layers let books move without flattening their material surfaces. Preserve tight natural spacing and keep every object visibly supported.
 
-The detail card uses an illustrated blank cream-paper asset, a paperclip, and graph-paper backing, with live HTML text and reading records overlaid. Do not bake book titles, blurbs, or dates into images. Reading records come from the existing catalog. Explicit `(reread)` entries are grouped with the corresponding title and author surname; distinct volumes and differently titled editions remain separate. Missing dates are labeled as unrecorded.
+The paper detail card stays left of the shelves on desktop, with the compact index to the right. Its paperclip, graph backing and edges are illustrated; all details and reading history are live HTML. A thin curve connects the card to the active book. Connector dimensions are explicit for consistent SVG sizing across browser engines.
 
-## Motion, access, and maintenance
+## Connected interaction
 
-Keep motion modest and honor reduced motion. The typewriter runs once for 3.8 seconds when loaded and visible, with an explicit replay button. Do not loop it automatically. Reduced motion and no JavaScript show a finished still. Preserve visible focus, readable contrast, labeled zoom controls, native dialog behavior, and the no-JavaScript catalog. Test phone layouts at 320 and 390 pixels, tablet at 1024, and desktop at 1440. All social links, including X, live in `src/data/site.ts`.
+The library has one pinned book and one optional temporary preview. The effective active book drives the physical pose, index highlight, detail card and connector together.
 
-When changing this design, update README and CHANGELOG alongside the implementation and verify the live production page after deployment.
+- Hover or keyboard focus previews a book; moving toward its card retains the preview. Leaving the library or pressing Escape restores the pin.
+- Click/Enter pins it. Pointer actions do not move focus. Keyboard activation can focus the card heading. Closing details restores the originating control without reopening the card.
+- The index lists only books on the current display, in physical order, with approximately 48px rows, 18px titles and smaller authors. Full titles remain available in details and native title hints.
+- Clicking a title must not reset the index scroll position. Shelf hover can scroll within the index, never the whole page.
+- Search is global. Year and broad subject/detailed topic filters intersect it. Nonmatches stay in place and dim, but cannot be selected. Cases without matches are skipped; empty results offer reset.
+- Preserve a still-valid pin; otherwise use the first match on desktop. List view and the no-JavaScript full catalog remain available.
+- On phones/tablets, selecting opens the details sheet; the index uses a separate modal. Keep native Escape, focus containment, and focus restoration.
 
-## Sharing image
+Motion is finite and causal: roughly 200ms for preview and 340ms for selection. There are no ambient loops or automatic sound. Reduced motion applies coherent final states immediately.
 
-`node scripts/generate-social-image.mjs` regenerates `public/og-image.png` from the actual fonts, colors, and optimized city illustrations using headless Chromium.
+## Mechanically connected typewriter
 
-## Library loading
+`TypewriterDrawing.astro` contains independent paper, carriage, return lever, typebar, keycap and spacebar layers over the illustrated body. `typewriter-timeline.ts` is the single clock: 120ms per character, impact at 35ms, and a 420ms carriage return with paper feed. Glyphs appear at the matching key's impact; spaces depress the spacebar without an ink strike. The sequence lasts 5.8 seconds.
 
-Keep the initial display server-rendered, including the selected book text, index, and the geometry of the filters. Do not hide the shelves behind `.enhanced` or an entrance animation. That class enables behavior only. Buttons are disabled until their handlers are ready. Keep mobile dialogs hidden during initial rendering.
+Run once after the art is loaded and visible; replay is explicit. Pause offscreen, while the document is hidden, and while the enlarged drawing is open. Cancel frame work when finished/closed. Reduced motion and no JavaScript show the finished drawing. There is no editor caret or unrelated blinking overlay.
 
-The binding, wood, and card have small embedded previews and preloaded display images. Sharper SVG images start transparent and become opaque on their own successful load event, independent of the external interaction module; a failed download must never cover the preview with a broken-image placeholder. The original material files remain available for regeneration via `scripts/optimize-library-artwork.mjs`. The no-JavaScript full-list fallback remains required.
+After changing the SVG or its assets, build and run `node scripts/export-typewriter-drawing.mjs`. This exports the same finished scene as the self-contained `first-draft.svg` direct-link fallback, embedding each source image once.
+
+## Loading and quality gates
+
+Render the initial shelf, current-case index, control geometry and populated desktop card in HTML. Never hide them behind JavaScript or an entrance animation. Mobile details remain closed. Embedded binding/cover/wood/card previews provide real materials before downloads; high-resolution material failures leave them intact. Controls enable only after their handlers exist. Reuse image atlases and defer full-resolution drawings until opened.
+
+The current initial library artwork totals 848,944 bytes; keep this under 900KB. Keep library interaction JavaScript under 15KB gzip. `scripts/optimize-library-artwork.mjs` regenerates material display files and previews from the retained originals. `src/data/bindings.json` describes the spine atlas in source coordinates.
+
+Run unit tests, `build:strict`, and browser tests before shipping. `CROSS_BROWSER=1 npm run test:e2e` adds Firefox and WebKit; CI uses all three engines. The real touch-injection test uses Chromium CDP; all engines run mobile layout/dialog tests. Inspect reference comparisons at 1536×1024, plus 320/390px phones and tablet layouts. Test delayed scripts/images, failed textures, global search, rapid previews, selection restoration, keyboard/touch, reduced motion and exact key/ink coordination. Update README and CHANGELOG, then verify the production deployment.
+
+Implementation research: [transform-style and flattening](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/transform-style), [animation performance](https://web.dev/articles/animations-guide), and [reduced interaction motion](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).

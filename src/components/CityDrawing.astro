@@ -19,9 +19,9 @@ const drawing = artworks[artwork];
   aria-haspopup="dialog"
 >
   <img
-    src={`/artwork/${artwork}-small.webp`}
-    width={drawing.width}
-    height={drawing.height}
+    src={`/artwork/${artwork === 'vase' ? 'vase-scene' : artwork}-small.webp`}
+    width={artwork === 'vase' ? 372 : drawing.width}
+    height={artwork === 'vase' ? 692 : drawing.height}
     alt={drawing.description}
     loading={eager ? 'eager' : 'lazy'}
     decoding="async"

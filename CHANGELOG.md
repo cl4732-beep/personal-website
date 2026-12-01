@@ -1,5 +1,44 @@
 # Change log
 
+## December 1, 2026 — Connected Living Library and mechanical typewriter
+
+### Library composition and illustration
+
+- Replaced the equal-width shelf grid with deterministic, balanced scenes: up to 42 books on desktop, 18 on tablets, and 12 on phones. The 122-entry desktop collection now occupies three cases (41/41/40), with one DOM representation per entry.
+- Added independent spine, broad cover and page-edge surfaces; stronger cover-revealing selection, lighter temporary previews, and sliding horizontal stacks. Used projected transforms after visual testing exposed flattened CSS 3D painting in a software WebKit renderer.
+- Added a dedicated eight-material cover atlas, embedded cover previews, title/subject-specific ink motifs, varied widths/heights/lean, ribbons, and paper tabs. All lettering remains live text.
+- Added the illustrated sailboat postcard, curled autumn leaf and mountain sketch. Kept the branch and hillside village. Added consistent upper-left lighting, book/shelf contact shadows, and a distinct flower/vase cast shadow.
+- Trimmed the vase's display padding and anchored its visible base to the shelf. Kept the postcard behind the horizontal stack while preserving clickable exposed artwork.
+- Preserved the paperclip/graph-paper detail card and actual catalog reading records. Added a thin dynamic connector between the active book and card, including explicit SVG dimensions for WebKit.
+
+### Connected behavior and responsive access
+
+- Added separate pinned and temporary-preview state driving the book, card, index and connector together. Index hover/focus now pulls out the corresponding book; shelf hover highlights and reveals its index row.
+- Clicking or Enter pins a book; leaving the library or Escape restores the pin after previewing. Pointer selections retain focus, keyboard selections can focus the card heading, and closing restores the trigger without reopening details.
+- Made the index compact and limited to the current display, in physical order. Kept global title/author search, broad subjects, detailed topics, years, list view and the full no-JavaScript catalog.
+- Preserved positions while filtering, disabled dimmed nonmatches, skipped cases without matches, and retained valid selections where possible. Empty results provide reset.
+- Fixed index scroll resets that could trigger another preview under the pointer after a click. Kept index scrolling contained, added rapid-preview cancellation, and prevented projected artwork from intercepting filters or creating horizontal page scrolling.
+- Re-composed smaller shelves for phones/tablets; preserved native index dialogs, bottom detail sheets, focus restoration and reduced-motion behavior. No public family or publisher text was added.
+
+### Writing and drawing viewer
+
+- Replaced unrelated text reveals/blinking overlays with a character-driven mechanical timeline: matching key depression, typebar impact, glyph appearance, key release, carriage movement, spacebar and paper feed.
+- Created an illustrated body without baked-in keys, layered original textured keycaps and separate moving parts, and removed the editor caret.
+- Retained finite once-per-view playback and explicit replay; added replay to the expanded/zoomable illustration using the same SVG. Pause the underlying animation while its enlarged drawing is open; retain completed art for reduced motion/no JavaScript.
+- Added gradual full-resolution upgrades in the viewer, preserving display images when upgrades fail. Made viewer cleanup idempotent.
+- Added an exporter for the exact finished no-JavaScript SVG, with each source image embedded once.
+- Separated the blank paper crop from the roller hardware, kept every typed line visible, and normalized HTML data attributes to valid standalone SVG/XML. Added a browser decode check for the direct drawing link.
+
+### Loading, quality and maintenance
+
+- Preserved server-rendered books/card/index, disabled-until-ready controls, embedded material previews, failed-texture fallbacks, and stable first-paint geometry. No WebGL or new runtime framework was added.
+- Initial library display artwork totals 848,944 bytes, within the 900KB budget; full-resolution drawings remain on demand.
+- Removed the obsolete 23-book grid arrangement and its unused visual helper. Added balanced-layout and key/ink/return timing unit coverage, plus browser coverage for connected state, paging/search, touch/keyboard, delayed/failed assets, geometry, motion preferences, and enlarged typing.
+- Expanded CI to Chromium, Firefox and WebKit. Kept the CDP pinch test Chromium-specific while running mobile layout/dialog checks across engines.
+- Updated README, the canonical design system, illustration provenance, and this change log. Replaced the outdated root green design document with a link to the current specification.
+- No changes to the Notion schema, book metadata, approved homepage copy, essay content or public contact destinations.
+- Verification: strict production build and eight unit tests passed. Exercised the browser suite in Chromium, Firefox and WebKit, including responsive layouts, connected previews/selections, held or failed material downloads, and mechanical typing/replay. Reviewed desktop, tablet, phone and enlarged drawing renders.
+
 ## December 1, 2026 — Minimal personal site and physical bookshelf
 
 This release implements the agreed redesign and replaces the previous multi-section portfolio. The design references were Fazenda and Ish Singh; the final direction is centered EB Garamond, a single blue interface, concise resume-based copy, handwritten writing titles, and a physical bookshelf.

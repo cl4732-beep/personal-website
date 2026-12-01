@@ -3,6 +3,12 @@ import sharp from 'sharp';
 import { writeFileSync } from 'node:fs';
 const materials = [
   {
+    name: 'covers',
+    display: { width: 1600 },
+    quality: 77,
+    preview: { width: 400 },
+  },
+  {
     name: 'bindings',
     display: { height: 600 },
     quality: 78,

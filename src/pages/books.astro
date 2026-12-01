@@ -5,13 +5,8 @@ import BookMaterials from '../components/BookMaterials.astro';
 import previews from '../data/library-previews.json';
 import CityDrawing from '../components/CityDrawing.astro';
 import { getLibrary } from '../lib/books';
-import {
-  subjects,
-  arrangeShelf,
-  curateShelf,
-  SHELF_PAGE_SIZE,
-  bookDetails,
-} from '../lib/book-model';
+import { subjects, curateShelf, bookDetails } from '../lib/book-model';
+import { makeScene } from '../lib/library-scene';
 import '../styles/bookshelf.css';
 import '../styles/living-library.css';
 const catalog = await getLibrary();
@@ -19,10 +14,8 @@ const books = catalog.books;
 const shelfBooks = curateShelf(books);
 const featured = shelfBooks[0];
 const initialDetails = featured ? bookDetails(featured, books) : null;
-const pages = Array.from(
-  { length: Math.ceil(books.length / SHELF_PAGE_SIZE) },
-  (_, i) => shelfBooks.slice(i * SHELF_PAGE_SIZE, (i + 1) * SHELF_PAGE_SIZE),
-);
+const scene = makeScene(books);
+const pages = Math.ceil(books.length / 42);
 const years = [
   ...new Set(books.map((b) => b.year).filter((y): y is number => y !== null)),
 ].sort((a, b) => b - a);
@@ -51,6 +44,12 @@ const serialized = JSON.stringify(
       rel="preload"
       as="image"
       type="image/webp"
+      href="/artwork/covers-display.webp"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
       href="/artwork/shelf-display.webp"
     />
     <link
@@ -62,6 +61,7 @@ const serialized = JSON.stringify(
     />
     <noscript>
       <style is:inline>
+        #library .shelf-room,
         #library .shelves,
         #library .library-controls,
         #library .library-details,
@@ -83,7 +83,7 @@ const serialized = JSON.stringify(
     class="library"
     id="library"
     data-view="shelf"
-    style={`--card-preview:url("${previews['library-card']}")`}
+    style={`--card-preview:url("${previews['library-card']}");--cover-preview:url("${previews.covers}")`}
     data-featured-book={shelfBooks[0]?.id}
   >
     <BookMaterials />
@@ -160,6 +160,10 @@ const serialized = JSON.stringify(
       </p>
     </noscript>
     <div class="library-body">
+      <svg class="book-connection" aria-hidden="true">
+        <path />
+        <circle r="4" />
+      </svg>
       <div class="library-details">
         <dialog
           class="book-detail"
@@ -174,7 +178,9 @@ const serialized = JSON.stringify(
           <p class="detail-eyebrow" id="detail-year">
             {initialDetails?.eyebrow}
           </p>
-          <h2 id="detail-title">{featured?.name}</h2>
+          <h2 id="detail-title" tabindex="-1">
+            {featured?.name}
+          </h2>
           <p id="detail-author">{featured?.author}</p>
           <p id="detail-category">{initialDetails?.category}</p>
           <p id="detail-blurb">{featured?.blurb}</p>
@@ -207,58 +213,48 @@ const serialized = JSON.stringify(
           No books match these filters.{' '}
           <button id="empty-reset">Show all books</button>
         </p>
-        {pages.map((page, index) => (
-          <ul
-            class="shelves"
-            aria-label={`Bookshelf ${index + 1}`}
-            data-shelf-page={index}
-            hidden={index !== 0}
-          >
-            {arrangeShelf(page).map((group) =>
-              group.decoration ? (
-                <li class="shelf-decoration">
-                  <CityDrawing artwork="vase" eager={index === 0} />
-                </li>
-              ) : group.stacked ? (
-                <li class="book-stack">
-                  <ul aria-label="A stack of books">
-                    {group.books.map((book) => (
-                      <BookSpine
-                        book={book}
-                        horizontal
-                        selected={book.id === featured?.id}
-                      />
-                    ))}
-                  </ul>
-                </li>
-              ) : (
-                <BookSpine
-                  book={group.books[0]}
-                  selected={group.books[0].id === featured?.id}
-                />
-              ),
-            )}
-            <li class="shelf-planks" aria-hidden="true">
-              {Array.from({ length: 6 }, (_, i) => (
-                <svg
-                  class="illustrated-plank"
-                  style={`--row:${i}`}
-                  viewBox="12 310 2150 140"
-                  preserveAspectRatio="none"
-                >
-                  <use href="#shelf-preview" />
-                  <image
-                    opacity="0"
-                    onload="this.setAttribute('opacity', '1')"
-                    href="/artwork/shelf-display.webp"
-                    width="2172"
-                    height="724"
-                  />
-                </svg>
-              ))}
-            </li>
+        <div class="shelf-room">
+          <div class="window-light" aria-hidden="true"></div>
+          <ul class="shelves" aria-label="Books on the current shelves">
+            {scene.map((entry) => (
+              <BookSpine
+                entry={entry}
+                selected={entry.book.id === featured?.id}
+              />
+            ))}
           </ul>
-        ))}
+          <div class="shelf-planks" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <svg
+                class={`illustrated-plank plank-${i}`}
+                viewBox="12 310 2150 140"
+                preserveAspectRatio="none"
+              >
+                <use href="#shelf-preview" />
+                <image
+                  opacity="0"
+                  onload="this.setAttribute('opacity','1')"
+                  href="/artwork/shelf-display.webp"
+                  width="2172"
+                  height="724"
+                />
+              </svg>
+            ))}
+          </div>
+          <div class="shelf-prop prop-vase">
+            <span class="flower-shadow" aria-hidden="true"></span>
+            <CityDrawing artwork="vase" eager />
+          </div>
+          <div class="shelf-prop prop-postcard">
+            <CityDrawing artwork="postcard" eager />
+          </div>
+          <div class="shelf-prop prop-leaf">
+            <CityDrawing artwork="autumn-leaf" eager />
+          </div>
+          <div class="shelf-prop prop-mountains">
+            <CityDrawing artwork="mountains" eager />
+          </div>
+        </div>
         <nav
           class="shelf-navigation"
           id="shelf-navigation"
@@ -267,7 +263,7 @@ const serialized = JSON.stringify(
           <button id="shelf-prev" aria-label="Previous shelves" disabled>
             ← Previous
           </button>
-          <span id="shelf-position">1 / {pages.length}</span>
+          <span id="shelf-position">1 / {pages}</span>
           <button id="shelf-next" aria-label="Next shelves" disabled>
             More books →
           </button>
@@ -303,7 +299,7 @@ const serialized = JSON.stringify(
           open
         >
           <div class="panel-heading">
-            <h2 id="index-title">Index</h2>
+            <h2 id="index-title">On these shelves</h2>
             <button
               class="index-close"
               id="index-close"
@@ -324,14 +320,20 @@ const serialized = JSON.stringify(
             />
           </div>
           <ul id="book-index">
-            {books.map((book) => (
-              <li data-index-item={book.id}>
+            {scene.map(({ book, desktop, tablet, phone }) => (
+              <li
+                data-index-item={book.id}
+                data-desktop-case={desktop.page}
+                data-tablet-case={tablet.page}
+                data-phone-case={phone.page}
+              >
                 <button
                   data-book={book.id}
                   aria-pressed={String(book.id === featured?.id)}
+                  aria-controls="book-detail"
                   disabled
                 >
-                  <span>{book.name}</span>
+                  <span title={book.name}>{book.name}</span>
                   <em>{book.author}</em>
                 </button>
               </li>
@@ -399,6 +401,18 @@ const serialized = JSON.stringify(
         No subjects found.
       </p>
     </dialog>
+    <script
+      id="scene-data"
+      type="application/json"
+      set:html={JSON.stringify(
+        scene.map(({ book, desktop, tablet, phone }) => ({
+          id: book.id,
+          desktop,
+          tablet,
+          phone,
+        })),
+      )}
+    />
     <script id="library-data" type="application/json" set:html={serialized} />
   </section>
 </PageLayout>

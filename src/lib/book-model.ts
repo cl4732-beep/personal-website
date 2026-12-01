@@ -65,34 +65,6 @@ export function sortBooks(books: LibraryBook[]): LibraryBook[] {
       String(b.year).localeCompare(String(a.year)),
   );
 }
-export function spineDesign(id: string) {
-  const seed = Array.from(id).reduce(
-    (n, c) => (n * 31 + c.charCodeAt(0)) >>> 0,
-    0,
-  );
-  const palette = [
-    ['#253c52', '#e7c995'],
-    ['#985139', '#f5dfb6'],
-    ['#dec79e', '#423321'],
-    ['#62634b', '#f4dfb5'],
-    ['#b58242', '#2b231b'],
-    ['#62444b', '#f2d6a2'],
-    ['#c6b495', '#362f27'],
-    ['#334b69', '#e3c79a'],
-    ['#81523d', '#f5dca9'],
-  ];
-  const [color, ink] = palette[seed % palette.length];
-  return {
-    color,
-    ink,
-    height: 181 + (seed % 47),
-    width: 77 + (seed % 19),
-    variant: seed % 5,
-    motif: seed % 6,
-  };
-}
-
-export const SHELF_PAGE_SIZE = 23;
 export function curateShelf(books: LibraryBook[]) {
   const titles = [
     'The Creative Act',
@@ -122,38 +94,6 @@ export function curateShelf(books: LibraryBook[]) {
     .filter((book): book is LibraryBook => Boolean(book));
   const ids = new Set(featured.map((book) => book.id));
   return [...featured, ...books.filter((book) => !ids.has(book.id))];
-}
-/** A display case: seven upright books, a vase, then two mixed shelves. */
-export function arrangeShelf(books: LibraryBook[]) {
-  const groups: {
-    stacked: boolean;
-    books: LibraryBook[];
-    decoration?: boolean;
-  }[] = [];
-  books
-    .slice(0, 7)
-    .forEach((book) => groups.push({ stacked: false, books: [book] }));
-  groups.push({ stacked: false, books: [], decoration: true });
-  for (let i = 7; i < books.length; i += 8) {
-    const row = books.slice(i, i + 8);
-    const stackFirst = Math.floor((i - 7) / 8) % 2 === 1;
-    if (row.length < 3) {
-      row.forEach((book) => groups.push({ stacked: false, books: [book] }));
-      continue;
-    }
-    if (stackFirst) {
-      groups.push({ stacked: true, books: row.slice(0, 3) });
-      row
-        .slice(3)
-        .forEach((book) => groups.push({ stacked: false, books: [book] }));
-    } else {
-      row
-        .slice(0, -3)
-        .forEach((book) => groups.push({ stacked: false, books: [book] }));
-      groups.push({ stacked: true, books: row.slice(-3) });
-    }
-  }
-  return groups;
 }
 export function bindingVariant(book: LibraryBook) {
   const title = normalize(book.name);

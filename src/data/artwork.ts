@@ -1,4 +1,24 @@
 export const artworks = {
+  postcard: {
+    title: 'A boat between the pages',
+    description:
+      'An old cream postcard with a small cobalt drawing of a sailboat.',
+    width: 708,
+    height: 407,
+  },
+  'autumn-leaf': {
+    title: 'An autumn keepsake',
+    description:
+      'A curled ochre leaf, its delicate veins catching the afternoon light.',
+    width: 664,
+    height: 322,
+  },
+  mountains: {
+    title: 'A line of mountains',
+    description: 'A small mountain range drawn in cobalt ink.',
+    width: 680,
+    height: 240,
+  },
   'first-draft': {
     title: 'A first draft',
     description:
