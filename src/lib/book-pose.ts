@@ -46,11 +46,12 @@ export function bookPose(
     sin = Math.sin(yaw);
   // A slight backward tilt during the pull reveals the top page block.
   // Shelved books stay front-on, avoiding a row of artificial paper caps.
-  const elevation = p.horizontal ? 0 : (rest ? 0.025 : 0) + 0.055 * turn;
+  const elevation = p.horizontal ? 0 : (rest ? 0.025 : 0) + 0.09 * turn;
   const rise = elevation * sin,
     fall = -elevation * cos;
-  const roll = p.horizontal ? 0 : p.lean * (1 - turn) - 1.5 * turn;
-  const scale = 1 + (p.horizontal ? 0 : 0.035 * progress);
+  // Pulled out, the book tips toward its neighbour, as a hand leaves it.
+  const roll = p.horizontal ? 0 : p.lean * (1 - turn) + 3 * turn;
+  const scale = 1 + (p.horizontal ? 0 : 0.06 * progress);
   const r = (roll * Math.PI) / 180,
     cr = Math.cos(r),
     sr = Math.sin(r);

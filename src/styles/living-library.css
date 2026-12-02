@@ -352,19 +352,65 @@
 }
 .window-light {
   position: absolute;
-  inset: 0;
+  inset: -8% -4% -4%;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.55;
-  background: linear-gradient(
-    48deg,
-    transparent 0 23%,
-    #fff7df99 24% 38%,
-    transparent 39% 54%,
-    #fff7df77 55% 68%,
-    transparent 69%
-  );
-  filter: blur(6px);
+  /* Afternoon sun from a window to the upper left: a warm pool, two broad
+     beams and the faint shadows of the window bars, as in the reference. */
+  background:
+    linear-gradient(
+      128deg,
+      transparent 0 9%,
+      #5a3a1c2e 9% 11%,
+      transparent 11% 31%,
+      #5a3a1c24 31% 33%,
+      transparent 33%
+    ),
+    linear-gradient(
+      128deg,
+      transparent 0 6%,
+      #fff6dcf2 6% 24%,
+      transparent 24% 35%,
+      #fff6dccc 35% 52%,
+      transparent 52% 68%,
+      #fff6dc99 68% 80%,
+      transparent 80%
+    ),
+    radial-gradient(ellipse 75% 65% at 12% 8%, #ffe2a8b3, transparent 70%);
+  filter: blur(9px);
+  /* Feather every edge so the light has no visible boundary. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent);
+  mask-image: radial-gradient(closest-side, #000 62%, transparent);
+}
+/* The same light falls on the books: warmer at the top left, a little
+   dimmer toward the lower right. Static, so it costs no animation work. */
+.shelf-room::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent);
+  background:
+    linear-gradient(
+      128deg,
+      transparent 0 8%,
+      #fff2d066 12% 22%,
+      transparent 27% 36%,
+      #fff2d052 40% 50%,
+      transparent 55% 70%,
+      #fff2d03d 73% 80%,
+      transparent 84%
+    ),
+    linear-gradient(
+      128deg,
+      #fff4d6 0%,
+      #fff4d64d 38%,
+      transparent 55%,
+      #2a170940 100%
+    );
 }
 .shelf-prop {
   position: absolute;
