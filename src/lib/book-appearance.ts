@@ -135,8 +135,9 @@ export function bookAppearance(book: LibraryBook): BookAppearance {
     color,
     ink,
     // A real shelf mixes slim volumes, ordinary books and the odd thick one.
+    // Long titles get at least an ordinary spine so they stay legible.
     thickness:
-      seed % 10 < 4
+      seed % 10 < 4 && book.name.split(':')[0].length <= 24
         ? 0.1 + (seed % 4) * 0.008
         : seed % 10 < 8
           ? 0.15 + (seed % 5) * 0.012

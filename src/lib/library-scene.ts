@@ -136,7 +136,7 @@ export function makeScene(books: LibraryBook[]): SceneBook[] {
             size === 'phone'
               ? [216, 204, 182]
               : size === 'desktop'
-                ? [228, 190, 160]
+                ? [228, 183, 160]
                 : [238, 212, 174]
           )[row];
           const featured = entry.appearance.design !== 'botanical';

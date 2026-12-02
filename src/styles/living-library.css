@@ -329,7 +329,7 @@
   position: absolute;
   left: -1%;
   width: 102%;
-  height: calc(29 * var(--u));
+  height: calc(33 * var(--u));
   overflow: visible;
   filter: drop-shadow(6px 4px 3px #3c211b38);
 }
@@ -827,6 +827,31 @@
   --ts: var(--dts);
   --as: var(--das);
   --gilt: #e3c27e;
+  --zone: 0.7;
+  --er: 0;
+}
+.book-slot[data-emblem='true'] {
+  --er: calc(min(var(--w) * 0.5, 30) + 8);
+}
+/* Antique slim volumes: four raised bands with a fleuron panel at the head. */
+.book-slot[data-tooling='antique'] {
+  --zone: 0.53;
+}
+.book-slot[data-tooling='antique'][data-dl] .spine-lettering {
+  inset: calc(var(--h) * 0.25 * var(--u)) calc(3 * var(--u))
+    calc(var(--h) * 0.2 * var(--u));
+}
+.band-head-2 {
+  top: calc(var(--h) * 0.205 * var(--u));
+}
+.band-tail-2 {
+  bottom: calc(var(--h) * 0.175 * var(--u));
+}
+.gilt-panel {
+  top: calc(var(--h) * 0.118 * var(--u));
+  width: calc(min(var(--w) * 0.62, 22) * var(--u));
+  height: calc(min(var(--w) * 0.47, 16.5) * var(--u));
+  transform: translateX(-50%);
 }
 .book-slot .book-spine .binding-art {
   opacity: 1;
@@ -923,7 +948,10 @@
   .book-slot[data-dl='vertical'] .spine-title {
     writing-mode: vertical-rl;
     flex: none;
-    height: calc((var(--h) * 0.7 - 30) * var(--u));
+    height: calc(
+      (var(--h) * var(--zone) - 4 - 26 * min(1, var(--as)) - var(--er)) *
+        var(--u)
+    );
     line-height: 1.02;
     text-align: center;
   }
@@ -937,7 +965,8 @@
     display: block;
     white-space: nowrap;
   }
-  .book-slot[data-dl='stack'] .spine-tooling {
+  .book-slot[data-dl='stack'] .spine-tooling,
+  .book-slot[data-dl='vertical'][data-emblem='true'] .spine-tooling {
     display: block;
     position: static;
     flex: none;
@@ -981,7 +1010,10 @@
   .book-slot[data-tl='vertical'] .spine-title {
     writing-mode: vertical-rl;
     flex: none;
-    height: calc((var(--h) * 0.7 - 30) * var(--u));
+    height: calc(
+      (var(--h) * var(--zone) - 4 - 26 * min(1, var(--as)) - var(--er)) *
+        var(--u)
+    );
     line-height: 1.02;
     text-align: center;
   }
@@ -995,7 +1027,8 @@
     display: block;
     white-space: nowrap;
   }
-  .book-slot[data-tl='stack'] .spine-tooling {
+  .book-slot[data-tl='stack'] .spine-tooling,
+  .book-slot[data-tl='vertical'][data-emblem='true'] .spine-tooling {
     display: block;
     position: static;
     flex: none;
@@ -1039,7 +1072,10 @@
   .book-slot[data-pl='vertical'] .spine-title {
     writing-mode: vertical-rl;
     flex: none;
-    height: calc((var(--h) * 0.7 - 30) * var(--u));
+    height: calc(
+      (var(--h) * var(--zone) - 4 - 26 * min(1, var(--as)) - var(--er)) *
+        var(--u)
+    );
     line-height: 1.02;
     text-align: center;
   }
@@ -1053,7 +1089,8 @@
     display: block;
     white-space: nowrap;
   }
-  .book-slot[data-pl='stack'] .spine-tooling {
+  .book-slot[data-pl='stack'] .spine-tooling,
+  .book-slot[data-pl='vertical'][data-emblem='true'] .spine-tooling {
     display: block;
     position: static;
     flex: none;

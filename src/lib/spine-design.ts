@@ -7,7 +7,8 @@
  * type steps down until the whole title fits.
  */
 export type SpineMode = 'stack' | 'vertical';
-export type Tooling = 'none' | 'bands' | 'fleuron' | 'vine' | 'panel';
+export type Tooling =
+  'none' | 'bands' | 'fleuron' | 'vine' | 'panel' | 'antique';
 export interface SpineLettering {
   mode: SpineMode;
   /** Title size in scene units. */
@@ -17,6 +18,7 @@ export interface SpineLettering {
 }
 export interface SpineDesign {
   lines: string[];
+  mode: SpineMode;
   tooling: Tooling;
   ink: string;
   binding: string;
@@ -66,9 +68,14 @@ export function wrapWords(title: string, perLine: number) {
 }
 
 /** Choose horizontal lines for a desktop spine of the given size. */
-export function stackLines(title: string, width: number, height: number) {
+export function stackLines(
+  title: string,
+  width: number,
+  height: number,
+  min = 9.5,
+) {
   const inner = width - Math.max(8, width * 0.2);
-  for (let size = 20; size >= 9.5; size -= 0.5) {
+  for (let size = 20; size >= min; size -= 0.5) {
     const lines = wrapWords(title, Math.floor(inner / (size * ADVANCE)));
     if (
       lines &&
@@ -80,35 +87,47 @@ export function stackLines(title: string, width: number, height: number) {
   return null;
 }
 
-/** Fit existing lines on a spine of another size, or fall back to vertical. */
+/** Shared by the server sizes and the CSS title box. */
+export const titleZone = (tooling: Tooling) =>
+  tooling === 'antique' ? 0.53 : 0.7;
+export const emblemReserve = (width: number) => Math.min(width * 0.5, 30) + 8;
+
+/** Fit the chosen lettering on a spine of one layout. */
 export function letterSpine(
   title: string,
-  lines: string[] | null,
+  design: Pick<SpineDesign, 'lines' | 'mode' | 'emblem' | 'tooling'>,
   width: number,
   height: number,
 ): SpineLettering {
   const author = Math.max(6.5, Math.min(10, width * 0.2));
-  if (lines) {
-    const longest = Math.max(...lines.map((l) => l.length));
+  if (design.mode === 'stack') {
+    const longest = Math.max(...design.lines.map((l) => l.length));
     const inner = width - Math.max(8, width * 0.2);
     const size = Math.min(
       20,
       inner / (longest * ADVANCE),
-      (height * 0.5) / (lines.length * LEADING),
+      (height * 0.5) / (design.lines.length * LEADING),
     );
-    if (size >= 9) return { mode: 'stack', size: round(size), author };
+    if (size >= 8.5) return { mode: 'stack', size: round(size), author };
   }
-  // Up the spine: one column, or two when the spine is wide enough.
-  const length = height - 64;
+  // Up the spine: one column, or two when that allows larger type.
+  // Space below the title is kept for the author, when there is one.
+  const length =
+    height * titleZone(design.tooling) -
+    (width < 24 ? 4 : 30) -
+    (design.emblem ? emblemReserve(width) : 0);
   const run = title.length * ADVANCE * 1.15;
-  const one = Math.min(16, (width - 6) * 0.6, length / run);
-  // Two columns only on wider spines, and only when they allow larger type.
+  const one = Math.min(
+    design.emblem ? 32 : 16,
+    (width - 6) * 0.6,
+    length / run,
+  );
   const two = Math.min((width - 6) * 0.34, (2 * length) / run);
-  const size = width >= 30 && one < 10 ? Math.max(one, two) : one;
-  // Slim spines carry the title alone, as on the reference shelf.
+  const size = width >= 24 && one < 10 ? Math.max(one, two) : one;
   return {
     mode: 'vertical',
     size: round(Math.max(6, size)),
+    // Slim spines carry the title alone, as on the reference shelf.
     author: width < 24 ? 0 : author,
   };
 }
@@ -122,25 +141,29 @@ export function spineDesign(
   featured: boolean,
   desktop: { width: number; height: number },
 ): SpineDesign {
+  const oneWord = !title.includes(' ');
+  // A featured single word reads best large and upright, as Hyperion does.
   const stacked =
-    desktop.width >= 40
-      ? stackLines(title, desktop.width, desktop.height)
+    desktop.width >= 40 && !(featured && oneWord)
+      ? stackLines(title, desktop.width, desktop.height, featured ? 8.5 : 9.5)
       : null;
-  const choices: Tooling[] =
-    desktop.width < 30
-      ? ['vine', 'bands', 'fleuron', 'bands']
-      : ['bands', 'fleuron', 'panel', 'bands'];
+  const slim = desktop.width < 30;
   const tooling: Tooling = ornamented.has(frame)
     ? 'none'
     : featured
       ? 'bands'
-      : choices[seed % choices.length];
+      : slim && title.length <= 16 && seed % 3 !== 0
+        ? 'antique'
+        : (slim
+            ? ['vine', 'bands', 'fleuron']
+            : ['bands', 'fleuron', 'panel', 'bands'])[seed % (slim ? 3 : 4)];
   return {
     lines: stacked?.lines ?? [title],
+    mode: stacked ? 'stack' : 'vertical',
     tooling,
     ink: light.has(frame) ? DARK_INK : GILT,
     binding: frameColors[frame],
-    emblem: featured && !!stacked,
+    emblem: featured && (!!stacked || (oneWord && desktop.width >= 40)),
   };
 }
 

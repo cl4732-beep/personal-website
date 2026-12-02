@@ -46,16 +46,10 @@ const mark = short.startsWith('Ways of Seeing')
               : 'leaf';
 const featured = appearance.design !== 'botanical';
 const design = spineDesign(short, binding, seed, featured, entry.desktop);
-const stacked = design.lines.length > 1 || design.emblem;
 const letters = Object.fromEntries(
   (['desktop', 'tablet', 'phone'] as const).map((size) => {
     const p = entry[size];
-    const fit = letterSpine(
-      short,
-      stacked ? design.lines : null,
-      p.width,
-      p.height,
-    );
+    const fit = letterSpine(short, design, p.width, p.height);
     return [
       size,
       p.horizontal
@@ -96,6 +90,7 @@ const letterStyle = (['desktop', 'tablet', 'phone'] as const)
   data-tl={entry.tablet.horizontal ? 'flat' : letters.tablet.mode}
   data-pl={entry.phone.horizontal ? 'flat' : letters.phone.mode}
   data-tooling={design.tooling}
+  data-emblem={String(design.emblem)}
   data-desktop-horizontal={entry.desktop.horizontal}
   data-tablet-horizontal={entry.tablet.horizontal}
   data-phone-horizontal={entry.phone.horizontal}
@@ -125,10 +120,19 @@ const letterStyle = (['desktop', 'tablet', 'phone'] as const)
         )}
         {design.tooling !== 'none' && (
           <span class="spine-gilt" aria-hidden="true">
-            {design.tooling === 'bands' && (
+            {(design.tooling === 'bands' || design.tooling === 'antique') && (
               <>
                 <span class="raised-band band-head"></span>
                 <span class="raised-band band-tail"></span>
+              </>
+            )}
+            {design.tooling === 'antique' && (
+              <>
+                <span class="raised-band band-head-2"></span>
+                <span class="raised-band band-tail-2"></span>
+                <svg class="gilt-ornament gilt-panel" viewBox="0 0 40 30">
+                  <use href="#gilt-fleuron" />
+                </svg>
               </>
             )}
             {(design.tooling === 'fleuron' || design.tooling === 'vine') && (
@@ -174,7 +178,7 @@ const letterStyle = (['desktop', 'tablet', 'phone'] as const)
         <svg class="cover-mark" viewBox="0 0 140 110">
           <use href={`#cover-${appearance.design}`} />
         </svg>
-        <span class="cover-author">{book.author.split(',')[0]}</span>
+        <span class="cover-author">{author}</span>
       </span>
       <span class="book-top book-face">
         <span class="book-pages"></span>

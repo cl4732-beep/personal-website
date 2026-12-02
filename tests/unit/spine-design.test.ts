@@ -53,18 +53,25 @@ test('every catalogue title is lettered in full at a readable size in every layo
     const title = shortTitle(entry.book.name);
     assert.ok(!title.includes('…'));
     const design = spineDesign(title, entry.binding, 7, false, entry.desktop);
+    if (design.mode === 'stack') assert.ok(design.lines.length >= 1);
     assert.equal(design.lines.join(' '), title, 'lines keep every word');
     for (const size of ['desktop', 'tablet', 'phone'] as const) {
       const p = entry[size];
       const size_ = p.horizontal
         ? flatTitleSize(title, p.width, p.height)
-        : letterSpine(
-            title,
-            design.lines.length > 1 ? design.lines : null,
-            p.width,
-            p.height,
-          ).size;
+        : letterSpine(title, design, p.width, p.height).size;
       assert.ok(size_ >= 6, `${title} (${size}) at ${size_}`);
     }
   }
+});
+
+test('a featured single-word title stands upright with its emblem', () => {
+  const design = spineDesign('Hyperion', 3, 1, true, {
+    width: 62,
+    height: 213,
+  });
+  assert.equal(design.mode, 'vertical');
+  assert.ok(design.emblem);
+  const fit = letterSpine('Hyperion', design, 62, 213);
+  assert.ok(fit.size > 16, String(fit.size));
 });
