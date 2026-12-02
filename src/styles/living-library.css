@@ -329,7 +329,7 @@
   position: absolute;
   left: -1%;
   width: 102%;
-  height: calc(24 * var(--u));
+  height: calc(29 * var(--u));
   overflow: visible;
   filter: drop-shadow(6px 4px 3px #3c211b38);
 }
@@ -816,5 +816,268 @@
   }
   .spine-lettering {
     inset: calc(12 * var(--u)) calc(2 * var(--u));
+  }
+}
+
+/* Spine lettering and gilt tooling, matched to the reference shelf.
+   Wide spines are lettered across in short lines with an emblem; slim spines
+   run the title upward and wrap rather than truncate. Sizes come from
+   src/lib/spine-design.ts, per layout. */
+.book-slot {
+  --ts: var(--dts);
+  --as: var(--das);
+  --gilt: #e3c27e;
+}
+.book-slot .book-spine .binding-art {
+  opacity: 1;
+  mix-blend-mode: normal;
+  filter: var(--tint);
+}
+.book-slot[data-dl] .spine-lettering {
+  inset: calc(var(--h) * 0.16 * var(--u)) calc(3 * var(--u))
+    calc(var(--h) * 0.12 * var(--u));
+  justify-content: space-between;
+  overflow: visible;
+  z-index: 2;
+}
+.book-slot .spine-title {
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 1px 0 #0000006b,
+    0 -0.5px 0 #fff3d020;
+}
+.book-slot .spine-author {
+  font-size: calc(var(--as) * var(--u));
+  line-height: 1.08;
+  max-height: none;
+  margin-top: calc(4 * var(--u));
+  text-shadow: 0 1px 0 #0000005c;
+}
+.spine-gilt {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  color: var(--gilt);
+  pointer-events: none;
+}
+.spine-gilt::before,
+.spine-gilt::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: calc(3.5 * var(--u));
+  border-top: 1px solid;
+  border-bottom: 1px solid;
+  opacity: 0.8;
+}
+.spine-gilt::before {
+  top: calc(var(--h) * 0.035 * var(--u));
+}
+.spine-gilt::after {
+  bottom: calc(var(--h) * 0.035 * var(--u));
+}
+.raised-band {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: calc(7 * var(--u));
+  border-block: 1px solid currentColor;
+  background: linear-gradient(#00000059, #ffffff30 45%, #00000059);
+  opacity: 0.9;
+}
+.band-head {
+  top: calc(var(--h) * 0.085 * var(--u));
+}
+.band-tail {
+  bottom: calc(var(--h) * 0.075 * var(--u));
+}
+.gilt-ornament {
+  position: absolute;
+  left: 50%;
+  width: calc(min(var(--w) * 0.7, 28) * var(--u));
+  height: calc(min(var(--w) * 0.525, 21) * var(--u));
+  overflow: visible;
+  opacity: 0.88;
+}
+.gilt-head {
+  top: calc(var(--h) * 0.06 * var(--u));
+  transform: translateX(-50%);
+}
+.gilt-tail {
+  bottom: calc(var(--h) * 0.03 * var(--u));
+  transform: translateX(-50%) rotate(180deg);
+}
+.book-tab.tab-blue {
+  background: linear-gradient(90deg, #7f9fc8, #a9c1df);
+}
+@media (min-width: 1101px) {
+  .book-slot[data-dl='vertical'] .spine-title,
+  .book-slot[data-dl='stack'] .spine-title {
+    font-size: calc(var(--ts) * var(--u));
+    max-height: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .book-slot[data-dl='vertical'] .spine-title {
+    writing-mode: vertical-rl;
+    flex: none;
+    height: calc((var(--h) * 0.7 - 30) * var(--u));
+    line-height: 1.02;
+    text-align: center;
+  }
+  .book-slot[data-dl='stack'] .spine-title {
+    writing-mode: horizontal-tb;
+    flex: none;
+    line-height: 1.08;
+    text-align: center;
+  }
+  .book-slot[data-dl='stack'] .ln {
+    display: block;
+    white-space: nowrap;
+  }
+  .book-slot[data-dl='stack'] .spine-tooling {
+    display: block;
+    position: static;
+    flex: none;
+    margin: auto;
+    width: calc(min(var(--w) * 0.5, 30) * var(--u));
+    height: calc(min(var(--w) * 0.5, 30) * var(--u));
+    opacity: 0.85;
+    stroke-width: 1.4;
+  }
+  .book-slot[data-dl='stack'][data-tooling='panel'] .spine-title {
+    margin-inline: calc(-1 * var(--u));
+    padding: calc(5 * var(--u)) calc(2 * var(--u));
+    background: linear-gradient(#2b1b12ee, #1c110bee);
+    box-shadow:
+      inset 0 0 0 1px #0007,
+      inset 0 0 0 calc(2 * var(--u)) #2b1b12,
+      inset 0 0 0 calc(2.6 * var(--u)) var(--gilt);
+    color: var(--gilt);
+  }
+  .book-slot[data-dl='flat'] .spine-title {
+    font-size: calc(var(--ts) * var(--u));
+    text-overflow: clip;
+  }
+  .book-slot[data-dl='flat'] .spine-gilt {
+    display: none;
+  }
+}
+@media (min-width: 651px) and (max-width: 1100px) {
+  .book-slot {
+    --ts: var(--tts);
+    --as: var(--tas);
+  }
+  .book-slot[data-tl='vertical'] .spine-title,
+  .book-slot[data-tl='stack'] .spine-title {
+    font-size: calc(var(--ts) * var(--u));
+    max-height: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .book-slot[data-tl='vertical'] .spine-title {
+    writing-mode: vertical-rl;
+    flex: none;
+    height: calc((var(--h) * 0.7 - 30) * var(--u));
+    line-height: 1.02;
+    text-align: center;
+  }
+  .book-slot[data-tl='stack'] .spine-title {
+    writing-mode: horizontal-tb;
+    flex: none;
+    line-height: 1.08;
+    text-align: center;
+  }
+  .book-slot[data-tl='stack'] .ln {
+    display: block;
+    white-space: nowrap;
+  }
+  .book-slot[data-tl='stack'] .spine-tooling {
+    display: block;
+    position: static;
+    flex: none;
+    margin: auto;
+    width: calc(min(var(--w) * 0.5, 30) * var(--u));
+    height: calc(min(var(--w) * 0.5, 30) * var(--u));
+    opacity: 0.85;
+    stroke-width: 1.4;
+  }
+  .book-slot[data-tl='stack'][data-tooling='panel'] .spine-title {
+    margin-inline: calc(-1 * var(--u));
+    padding: calc(5 * var(--u)) calc(2 * var(--u));
+    background: linear-gradient(#2b1b12ee, #1c110bee);
+    box-shadow:
+      inset 0 0 0 1px #0007,
+      inset 0 0 0 calc(2 * var(--u)) #2b1b12,
+      inset 0 0 0 calc(2.6 * var(--u)) var(--gilt);
+    color: var(--gilt);
+  }
+  .book-slot[data-tl='flat'] .spine-title {
+    font-size: calc(var(--ts) * var(--u));
+    text-overflow: clip;
+  }
+  .book-slot[data-tl='flat'] .spine-gilt {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .book-slot {
+    --ts: var(--pts);
+    --as: var(--pas);
+  }
+  .book-slot[data-pl='vertical'] .spine-title,
+  .book-slot[data-pl='stack'] .spine-title {
+    font-size: calc(var(--ts) * var(--u));
+    max-height: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .book-slot[data-pl='vertical'] .spine-title {
+    writing-mode: vertical-rl;
+    flex: none;
+    height: calc((var(--h) * 0.7 - 30) * var(--u));
+    line-height: 1.02;
+    text-align: center;
+  }
+  .book-slot[data-pl='stack'] .spine-title {
+    writing-mode: horizontal-tb;
+    flex: none;
+    line-height: 1.08;
+    text-align: center;
+  }
+  .book-slot[data-pl='stack'] .ln {
+    display: block;
+    white-space: nowrap;
+  }
+  .book-slot[data-pl='stack'] .spine-tooling {
+    display: block;
+    position: static;
+    flex: none;
+    margin: auto;
+    width: calc(min(var(--w) * 0.5, 30) * var(--u));
+    height: calc(min(var(--w) * 0.5, 30) * var(--u));
+    opacity: 0.85;
+    stroke-width: 1.4;
+  }
+  .book-slot[data-pl='stack'][data-tooling='panel'] .spine-title {
+    margin-inline: calc(-1 * var(--u));
+    padding: calc(5 * var(--u)) calc(2 * var(--u));
+    background: linear-gradient(#2b1b12ee, #1c110bee);
+    box-shadow:
+      inset 0 0 0 1px #0007,
+      inset 0 0 0 calc(2 * var(--u)) #2b1b12,
+      inset 0 0 0 calc(2.6 * var(--u)) var(--gilt);
+    color: var(--gilt);
+  }
+  .book-slot[data-pl='flat'] .spine-title {
+    font-size: calc(var(--ts) * var(--u));
+    text-overflow: clip;
+  }
+  .book-slot[data-pl='flat'] .spine-gilt {
+    display: none;
   }
 }

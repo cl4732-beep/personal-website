@@ -34,7 +34,7 @@ const special: [string, Omit<BookAppearance, 'coverRatio'>][] = [
       kind: 'paperback',
       color: '#e8d8b9',
       ink: '#353b36',
-      thickness: 0.19,
+      thickness: 0.27,
       design: 'eye',
     },
   ],
@@ -44,7 +44,7 @@ const special: [string, Omit<BookAppearance, 'coverRatio'>][] = [
       kind: 'jacket',
       color: '#293f53',
       ink: '#eee0b9',
-      thickness: 0.225,
+      thickness: 0.29,
       design: 'cosmos',
     },
   ],
@@ -54,7 +54,7 @@ const special: [string, Omit<BookAppearance, 'coverRatio'>][] = [
       kind: 'jacket',
       color: '#d4c5aa',
       ink: '#2d444b',
-      thickness: 0.23,
+      thickness: 0.31,
       design: 'city',
     },
   ],
@@ -64,7 +64,7 @@ const special: [string, Omit<BookAppearance, 'coverRatio'>][] = [
       kind: 'cloth',
       color: '#864836',
       ink: '#f0d6ac',
-      thickness: 0.2,
+      thickness: 0.27,
       design: 'forest',
     },
   ],
@@ -74,7 +74,7 @@ const special: [string, Omit<BookAppearance, 'coverRatio'>][] = [
       kind: 'leather',
       color: '#2c4144',
       ink: '#e0c48c',
-      thickness: 0.22,
+      thickness: 0.29,
       design: 'history',
     },
   ],
@@ -94,7 +94,7 @@ const special: [string, Omit<BookAppearance, 'coverRatio'>][] = [
       kind: 'cloth',
       color: '#31526a',
       ink: '#f0dfbc',
-      thickness: 0.21,
+      thickness: 0.26,
       design: 'blocks',
     },
   ],
@@ -134,7 +134,13 @@ export function bookAppearance(book: LibraryBook): BookAppearance {
     kind,
     color,
     ink,
-    thickness: (kind === 'paperback' ? 0.12 : 0.17) + (seed % 6) * 0.015,
+    // A real shelf mixes slim volumes, ordinary books and the odd thick one.
+    thickness:
+      seed % 10 < 4
+        ? 0.1 + (seed % 4) * 0.008
+        : seed % 10 < 8
+          ? 0.15 + (seed % 5) * 0.012
+          : 0.23 + (seed % 4) * 0.01,
     coverRatio: 0.61 + (seed % 4) * 0.015,
     design: 'botanical',
   };
