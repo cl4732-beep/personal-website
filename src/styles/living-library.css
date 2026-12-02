@@ -361,9 +361,9 @@
     linear-gradient(
       128deg,
       transparent 0 9%,
-      #5a3a1c2e 9% 11%,
+      #5a3a1c3d 9% 11%,
       transparent 11% 31%,
-      #5a3a1c24 31% 33%,
+      #5a3a1c33 31% 33%,
       transparent 33%
     ),
     linear-gradient(
@@ -371,16 +371,16 @@
       transparent 0 6%,
       #fff6dcf2 6% 24%,
       transparent 24% 35%,
-      #fff6dccc 35% 52%,
+      #fff6dcf2 35% 52%,
       transparent 52% 68%,
-      #fff6dc99 68% 80%,
+      #fff6dcd9 68% 80%,
       transparent 80%
     ),
     radial-gradient(ellipse 75% 65% at 12% 8%, #ffe2a8b3, transparent 70%);
   filter: blur(9px);
   /* Feather every edge so the light has no visible boundary. */
-  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent);
-  mask-image: radial-gradient(closest-side, #000 62%, transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent);
 }
 /* The same light falls on the books: warmer at the top left, a little
    dimmer toward the lower right. Static, so it costs no animation work. */
@@ -397,11 +397,11 @@
     linear-gradient(
       128deg,
       transparent 0 8%,
-      #fff2d066 12% 22%,
+      #fff2d0b3 12% 22%,
       transparent 27% 36%,
-      #fff2d052 40% 50%,
+      #fff2d099 40% 50%,
       transparent 55% 70%,
-      #fff2d03d 73% 80%,
+      #fff2d080 73% 80%,
       transparent 84%
     ),
     linear-gradient(
@@ -409,7 +409,7 @@
       #fff4d6 0%,
       #fff4d64d 38%,
       transparent 55%,
-      #2a170940 100%
+      #2a17094d 100%
     );
 }
 .shelf-prop {
