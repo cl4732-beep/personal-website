@@ -1,7 +1,7 @@
 /**
- * Validate run locations data used by /across-the-world.
+ * Validate the retained run locations data (never served by the site).
  *
- * Checks that public/data/run-locations.json exists and has the expected shape.
+ * Checks that .cache/run-locations.json exists and has the expected shape.
  *
  * Usage: node scripts/validate-run-locations.mjs
  */
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const DATA_FILE = join(ROOT, 'public', 'data', 'run-locations.json');
+const DATA_FILE = join(ROOT, '.cache', 'run-locations.json');
 
 function fail(message) {
   console.error(`Validation failed: ${message}`);

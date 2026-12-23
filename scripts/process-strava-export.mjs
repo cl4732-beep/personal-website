@@ -21,8 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const CACHE_DIR = join(ROOT, '.cache');
 const CACHE_FILE = join(CACHE_DIR, 'run-locations.json');
-const PUBLIC_DATA_DIR = join(ROOT, 'public', 'data');
-const PUBLIC_DATA_FILE = join(PUBLIC_DATA_DIR, 'run-locations.json');
+// Precise start points are private: never write this data under public/.
 const MEDIA_OUT = join(ROOT, 'public', 'strava-media');
 
 const EXPORT_DIR_CANDIDATES = [
@@ -366,7 +365,6 @@ async function main() {
   // 7. Write cache
   console.log('6. Writing cache...');
   mkdirSync(CACHE_DIR, { recursive: true });
-  mkdirSync(PUBLIC_DATA_DIR, { recursive: true });
 
   const output = {
     runs: runLocations,
@@ -376,9 +374,8 @@ async function main() {
 
   const serialized = JSON.stringify(output);
   writeFileSync(CACHE_FILE, serialized);
-  writeFileSync(PUBLIC_DATA_FILE, serialized);
   const sizeKB = (Buffer.byteLength(JSON.stringify(output)) / 1024).toFixed(0);
-  console.log(`   Saved to ${CACHE_FILE} and ${PUBLIC_DATA_FILE} (${sizeKB} KB)\n`);
+  console.log(`   Saved to ${CACHE_FILE} (${sizeKB} KB)\n`);
 
   // Summary
   console.log('=== Summary ===');
