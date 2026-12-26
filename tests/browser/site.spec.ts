@@ -89,6 +89,16 @@ test('city drawings open at full size and return focus on close', async ({
   }
 });
 
+test('a drawing that cannot load says so', async ({ page }) => {
+  await page.route('**/artwork/paris.webp', (route) => route.abort());
+  await page.goto('/');
+  await page.locator('[data-artwork-title="Paris"]').click();
+  await expect(page.locator('#artwork-loading')).toContainText(
+    'could not load',
+  );
+  await expect(page.locator('#artwork-image')).toBeHidden();
+});
+
 test('drawing zoom works from the buttons and the keyboard', async ({
   page,
 }) => {

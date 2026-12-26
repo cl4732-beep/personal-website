@@ -488,8 +488,9 @@ void main(){ float a=.85*smoothstep(1.,.55,abs(q.y))*smoothstep(.4,1.2,dist)*tor
     g.f.forEach((v, i) => one('f', v, i));
     return e;
   }
+  let paused = false;
   const kick = () => {
-    if (!raf && !dead && L.length) {
+    if (!raf && !dead && !paused && L.length) {
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
@@ -503,7 +504,7 @@ void main(){ float a=.85*smoothstep(1.,.55,abs(q.y))*smoothstep(.4,1.2,dist)*tor
     const n = Math.max(1, Math.ceil(dt / 0.012));
     for (let i = 0; i < n; i++) e = step(dt / n);
     paint();
-    if (seen && !dead && (!still || e > 0.002))
+    if (seen && !dead && !paused && (!still || e > 0.002))
       raf = requestAnimationFrame(tick);
   }
   const io = new IntersectionObserver((x) => {
@@ -514,6 +515,10 @@ void main(){ float a=.85*smoothstep(1.,.55,abs(q.y))*smoothstep(.4,1.2,dist)*tor
   const ro = new ResizeObserver(kick);
   ro.observe(canvas);
   const api = {
+    pause(on) {
+      paused = on;
+      kick();
+    },
     ready: (async () => {
       const names = Object.keys(meta),
         T = Object.fromEntries(

@@ -100,6 +100,7 @@ if (dialog) {
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog!.showModal();
+    document.dispatchEvent(new Event('artwork-open'));
     el('artwork-close').focus();
     if (animated) {
       const source = link.querySelector<SVGSVGElement>('[data-typewriter]')!;
@@ -138,7 +139,14 @@ if (dialog) {
     }
     image.src = link.href;
     try {
-      await image.decode();
+      // Whichever comes first: a busy browser can hold back decode() long after the file is in.
+      await Promise.any([
+        image.decode(),
+        new Promise((loaded, failed) => {
+          image.addEventListener('load', loaded, { once: true });
+          image.addEventListener('error', failed, { once: true });
+        }),
+      ]);
       if (version !== loadVersion || !dialog!.open) return;
       loading.hidden = true;
       image.hidden = false;
@@ -166,6 +174,7 @@ if (dialog) {
   function restorePage() {
     if (restored) return;
     restored = true;
+    document.dispatchEvent(new Event('artwork-close'));
     player?.destroy();
     player = null;
     animation.replaceChildren();

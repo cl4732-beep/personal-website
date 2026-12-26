@@ -27,7 +27,7 @@ const line =
       Object.keys(layers).map((layer) => [layer, `${folder}/${layer}.webp`]),
     );
   const phone = matchMedia('(max-width: 759px)');
-  let rio: { destroy(): void } | undefined;
+  let rio: { destroy(): void; R?: { pause(on: boolean): void } } | undefined;
   // Phones get their own layout, so turning one on its side starts it again.
   const mount = () => {
     rio?.destroy();
@@ -40,6 +40,9 @@ const line =
     root.dataset.ready = '';
   };
   phone.addEventListener('change', mount);
+  // Hold still while a drawing is open in front of it.
+  document.addEventListener('artwork-open', () => rio?.R?.pause(true));
+  document.addEventListener('artwork-close', () => rio?.R?.pause(false));
   mount();
 </script>
 <style>
