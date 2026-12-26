@@ -1,0 +1,83 @@
+---
+const line =
+  'BA Economics, IBMEC. Drag to look around, or choose a place to go there.';
+---
+
+<section id="rio" aria-label="Rio de Janeiro" data-line={line}>
+  <div class="picture">
+    <img
+      src="/rio/still.webp"
+      alt="Ink drawing of Sugarloaf Mountain and sailing boats in Guanabara Bay, Rio de Janeiro"
+      width="1774"
+      height="887"
+      fetchpriority="high"
+    />
+  </div>
+  <p class="name">Rio de Janeiro</p>
+  <p class="line">BA Economics, IBMEC</p>
+</section>
+<script>
+  import { rioUI } from '../engines/rio-ui.js';
+  import layers from '../data/rio-layers.json';
+
+  const root = document.querySelector<HTMLElement>('#rio')!;
+  // Phones draw the same layers from smaller files.
+  const pictures = (folder: string) =>
+    Object.fromEntries(
+      Object.keys(layers).map((layer) => [layer, `${folder}/${layer}.webp`]),
+    );
+  const phone = matchMedia('(max-width: 759px)');
+  let rio: { destroy(): void } | undefined;
+  // Phones get their own layout, so turning one on its side starts it again.
+  const mount = () => {
+    rio?.destroy();
+    rio = rioUI(root, pictures(phone.matches ? '/rio/small' : '/rio'), layers, {
+      phone: phone.matches,
+      still: '/rio/still.webp',
+      line: root.dataset.line,
+      plain: 'BA Economics, IBMEC',
+    });
+    root.dataset.ready = '';
+  };
+  phone.addEventListener('change', mount);
+  mount();
+</script>
+<style>
+  /* Room for the picture, its caption and its buttons before they arrive. */
+  #rio {
+    width: 100%;
+    line-height: 1.55;
+  }
+  .picture {
+    aspect-ratio: 2 / 1;
+    display: flex;
+    align-items: center;
+  }
+  .picture img {
+    width: 100%;
+    height: auto;
+  }
+  .name {
+    margin: 12px 0 0;
+    font-size: 24px;
+    line-height: 1.25;
+  }
+  .line {
+    min-height: 32px;
+    margin: 2px 0 0;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  @media (max-width: 759px) {
+    .picture {
+      aspect-ratio: 5 / 4;
+    }
+    .name,
+    .line {
+      margin-inline: 24px;
+    }
+    #rio {
+      min-height: calc(80vw + 270px);
+    }
+  }
+</style>

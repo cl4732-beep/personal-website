@@ -1,0 +1,500 @@
+---
+import {
+  countBooks,
+  groupBooks,
+  searchText,
+  subjectNames,
+  type ListedBook,
+  type Stop,
+} from '../lib/book-display';
+interface Props {
+  books: ListedBook[];
+  stops: Stop[];
+}
+const { books, stops } = Astro.props;
+const groups = groupBooks(books);
+const filters = [
+  ['', 'All'],
+  ['place', 'With a place to visit'],
+  ...Object.entries(subjectNames),
+];
+const find = (book: ListedBook) => {
+  const stop = book.stop === null ? undefined : stops[book.stop];
+  return searchText(
+    [
+      book.title,
+      book.subtitle,
+      book.author,
+      book.subjectName,
+      book.year ?? '',
+      stop ? `${stop.go} ${stop.place}` : '',
+    ].join(' '),
+  );
+};
+const when = (book: ListedBook) =>
+  book.reading
+    ? 'reading now'
+    : book.year
+      ? `read in ${book.year}`
+      : 'year not noted';
+---
+
+<section class="books" id="all-books" aria-labelledby="all-books-title">
+  <div class="intro">
+    <h2 id="all-books-title" tabindex="-1">
+      All {books.length} books
+    </h2>
+    <p>
+      By the year they were read, newest first. Open a title to see what it is
+      about.
+    </p>
+  </div>
+  <div class="filters needs-js" role="group" aria-label="Show only">
+    {filters.map(([key, name]) => (
+      <button type="button" data-filter={key} aria-pressed={String(!key)}>
+        {name}
+      </button>
+    ))}
+  </div>
+  <div class="bar needs-js">
+    <label>
+      <span>Search</span>
+      <input
+        id="book-search"
+        type="search"
+        placeholder="Title, author or year"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+    <p id="book-count" role="status">
+      {countBooks(books.length)}
+    </p>
+    <nav aria-label="Jump to a year">
+      {groups
+        .filter((group) => group.year)
+        .map((group) => (
+          <a href={`#books-${group.id}`} data-jump={group.id}>
+            {group.name}
+          </a>
+        ))}
+    </nav>
+  </div>
+  <div class="groups">
+    {groups.map((group) => (
+      <section
+        class:list={['group', { dated: group.year }]}
+        id={`books-${group.id}`}
+        data-group={group.id}
+        aria-labelledby={`books-${group.id}-title`}
+      >
+        <div class="when">
+          <h3 id={`books-${group.id}-title`}>{group.name}</h3>
+          {group.id !== 'reading' && (
+            <p data-group-count>{countBooks(group.books.length)}</p>
+          )}
+        </div>
+        <ul>
+          {group.books.map((book) => {
+            const stop = book.stop === null ? undefined : stops[book.stop];
+            return (
+              <li
+                class:list={{ place: stop }}
+                data-book={book.id}
+                data-subject={book.subject}
+                data-find={find(book)}
+              >
+                <details>
+                  <summary>
+                    <span class="title">{book.title}</span>
+                    <span class="author">{book.author}</span>
+                  </summary>
+                  <div class="more">
+                    {book.subtitle && <p class="subtitle">{book.subtitle}</p>}
+                    <p class="blurb">{book.blurb}</p>
+                    <p class="facts">
+                      <span>
+                        {book.subjectName}, {when(book)}
+                      </span>
+                      <a
+                        href={book.url}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={`${book.urlLabel}: ${book.title}`}
+                      >
+                        {book.urlLabel}
+                      </a>
+                    </p>
+                  </div>
+                </details>
+                {stop && (
+                  <button
+                    class="go needs-js"
+                    type="button"
+                    data-visit={book.stop}
+                    aria-label={`Go to ${stop.go}, the place in ${book.title}`}
+                  >
+                    <img
+                      src={`/story/${stop.k}-still.webp`}
+                      alt=""
+                      width="1440"
+                      height="640"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span>Go to {stop.go}</span>
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+  </div>
+  <div class="none" id="no-books" hidden>
+    <p></p>
+    <button type="button" id="show-all-books">
+      Show all {books.length}
+    </button>
+  </div>
+  <div class="end needs-js">
+    <button type="button" data-visit="-1">
+      Back to the story
+    </button>
+  </div>
+</section>
+<script>
+  import '../scripts/book-list';
+</script>
+<style>
+  .books {
+    --side: max(48px, calc((100% - 1240px) / 2));
+    --bar: 65px;
+    interpolate-size: allow-keywords;
+    line-height: 1.4;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    padding: 72px var(--side) 0;
+  }
+  h2 {
+    margin: 0;
+    font-size: 56px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  h2:focus {
+    outline: none;
+  }
+  .intro p {
+    margin-top: 10px;
+    font-size: 21px;
+    max-width: 70ch;
+    text-wrap: balance;
+  }
+  button {
+    padding: 0;
+    min-height: 44px;
+    min-width: 24px;
+    text-align: left;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 30px;
+    padding: 22px var(--side) 10px;
+  }
+  .filters [aria-pressed='true'] {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+  .filters button:hover,
+  .books summary:hover .title {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0 28px;
+    padding: 10px var(--side);
+    background: var(--color-bg) var(--paper-texture);
+    border-bottom: 1px solid var(--color-text);
+  }
+  .bar label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1 1 260px;
+    max-width: 460px;
+    min-width: 0;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 10px;
+    font-size: 21px;
+    background: #fdf4e8;
+    border: 1px solid var(--color-text);
+    border-radius: 0;
+  }
+  input::placeholder {
+    color: var(--color-text);
+    opacity: 0.8;
+  }
+  #book-count {
+    margin-right: auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar nav {
+    display: flex;
+    gap: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .groups {
+    padding: 0 var(--side);
+  }
+  .group {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    padding-top: 40px;
+    scroll-margin-top: calc(var(--bar) - 14px);
+  }
+  .when {
+    position: sticky;
+    top: calc(var(--bar) + 22px);
+    padding-bottom: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  h3 {
+    margin: 0;
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .dated h3 {
+    font-size: 44px;
+  }
+  .when p {
+    margin-top: 4px;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  li {
+    border-bottom: 1px solid rgb(24 59 139 / 0.28);
+  }
+  .place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 276px;
+    gap: 0 28px;
+    align-items: start;
+  }
+  summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) 276px;
+    gap: 0 28px;
+    align-items: baseline;
+    min-height: 52px;
+    padding: 9px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .place summary {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .title {
+    font-size: 23px;
+    line-height: 1.28;
+    text-wrap: pretty;
+  }
+  [open] .title {
+    font-style: italic;
+  }
+  .author {
+    line-height: 1.35;
+  }
+  details::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      height 0.32s cubic-bezier(0.3, 0, 0.1, 1),
+      opacity 0.32s,
+      content-visibility 0.32s allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content {
+      transition: none;
+    }
+  }
+  .more {
+    padding-bottom: 20px;
+    font-size: 21px;
+  }
+  .subtitle {
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .blurb {
+    max-width: 54ch;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 24px;
+    margin-top: 8px;
+    font-size: 19px;
+  }
+  .facts a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .go {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    line-height: 1.25;
+  }
+  .go img {
+    flex: none;
+    width: 92px;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    transition: width 0.45s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  .go span,
+  .end button,
+  .none button {
+    white-space: nowrap;
+    text-decoration: underline 1px;
+    text-underline-offset: 4px;
+  }
+  .place:has([open]) .go {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin: 10px 0 14px;
+  }
+  .place:has([open]) .go img {
+    width: 236px;
+  }
+  .none {
+    padding: 36px var(--side) 60px;
+    font-size: 21px;
+  }
+  .end {
+    padding: 28px var(--side) 48px;
+  }
+  @media (max-width: 1099px) {
+    .group {
+      grid-template-columns: 150px minmax(0, 1fr);
+    }
+    h3 {
+      font-size: 25px;
+    }
+    summary,
+    .place summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 759px) {
+    .books {
+      --side: 24px;
+      --bar: 61px;
+    }
+    .intro {
+      padding-top: 44px;
+    }
+    h2 {
+      font-size: 40px;
+    }
+    .filters {
+      gap: 0 22px;
+      padding-block: 14px 6px;
+    }
+    .bar {
+      padding-block: 8px;
+    }
+    .bar label {
+      flex: 1 1 0;
+    }
+    .bar label span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    #book-count {
+      margin-right: 0;
+    }
+    .bar nav {
+      display: none;
+    }
+    .group {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 34px;
+    }
+    .when {
+      position: static;
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding-bottom: 8px;
+    }
+    h3 {
+      font-size: 28px;
+    }
+    .dated h3 {
+      font-size: 36px;
+    }
+    .place {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .go,
+    .place:has([open]) .go {
+      margin: 0 0 12px;
+    }
+  }
+</style>
+<noscript>
+  <style is:inline>
+    .needs-js {
+      display: none !important;
+    }
+  </style>
+</noscript>

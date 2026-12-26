@@ -19,6 +19,13 @@
   font-display: swap;
   src: url('/fonts/allura.woff2') format('woff2');
 }
+@font-face {
+  font-family: 'Special Elite';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/special-elite.woff2') format('woff2');
+}
 :root {
   --color-bg: #f8e6d3;
   --paper-texture: url('/textures/paper.svg');
@@ -136,8 +143,8 @@ button:disabled {
   display: none !important;
 }
 :focus-visible {
-  outline: 1px solid currentColor;
-  outline-offset: 5px;
+  outline: 2px solid #183b8b;
+  outline-offset: 3px;
 }
 .skip-link {
   position: fixed;

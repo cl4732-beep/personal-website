@@ -22,7 +22,9 @@
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  font-size: 17px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   margin: var(--space-xl) 0;
 }
 

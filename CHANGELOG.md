@@ -1,5 +1,15 @@
 # Change log
 
+## December 26, 2026: Rio, the paper and the time machine
+
+- Every page has a short menu: Writing, Books, Contact. The footer keeps the outside links and adds RSS.
+- Home opens on a Rio you can move through. Each city says what happened there, and the latest essays and current book are on the page.
+- Writing is a typewriter whose sheet becomes the essay. Essays now have one of three themes, with one colour each.
+- Essays have a 45 to 75 character line, 17 px tables, the description under the title, and a next essay on the same theme.
+- Books is seven painted stories to travel through, then all books by year with search. It replaces the shelf, whose code is kept but unused.
+- Added a 404 page, sitemap, robots.txt and a sharing card for each essay.
+- Browser tests were rewritten for the new pages; unit tests cover book titles, grouping and story files.
+
 ## December 1, 2026 — Living Library handling and approved reference composition
 
 - Added immediate pointer feedback and identity-based hover intent, without restarting the timer as the pointer moves within a title. Kept preview/pin/card/index state connected.

@@ -1,0 +1,184 @@
+[
+  {
+    "k": "circe",
+    "short": "Myth",
+    "year": "The age of myth",
+    "place": "An island in the Greek sea",
+    "go": "the age of myth",
+    "title": "Circe",
+    "author": "Madeline Miller",
+    "link": "https://www.goodreads.com/book/show/39800116",
+    "pics": ["k0p", "k1p", "k2p", "k3p", "k4p", "k5"],
+    "lines": [
+      "A ship has come in. The men are hungry, and there is one light on the island.",
+      "Wolves and lions come to look at them. None of them bites.",
+      "A woman lives here alone. The gods sent her, as a punishment. She gives the men food and wine.",
+      "They ask when her husband will be home. Look at the wall.",
+      "There was something in the wine. She said one word."
+    ],
+    "alts": [
+      "An island at nightfall, seen from the sea. A ship with a pale sail is drawn up on the beach and one house is lit among the trees.",
+      "Sailors climb a path toward the lit house. Wolves and a lion sit beside the path and watch them.",
+      "Inside, a woman stands by her loom at the end of a long table. The sailors sit and eat by the fire.",
+      "The men look up from the table. The shadows behind them on the wall have the heads of pigs.",
+      "The same table. The benches are empty, and there are pigs on the floor. The shadows are still on the wall.",
+      "The island from the air, with one lit house among the trees."
+    ]
+  },
+  {
+    "k": "hut",
+    "short": "1212",
+    "year": "1212",
+    "place": "A mountain in Japan, in the rain",
+    "go": "1212",
+    "title": "Hojoki",
+    "author": "Kamo no Chōmei",
+    "link": "https://www.goodreads.com/book/show/72085",
+    "pics": ["k0", "k1", "k2", "k3", "k4p", "k5"],
+    "lines": [
+      "Someone is still awake.",
+      "His book begins with this water. It never stops, and it is never the same water.",
+      "He used to live in the capital. Now he has one room, ten feet square.",
+      "Tonight he is writing about the year the capital burned.",
+      "The fire opened like a fan. About a third of the city was gone."
+    ],
+    "alts": [
+      "A small thatched hut on a mountain at night in the rain, with a lamp lit inside.",
+      "The stream beside the hut, seen from the water. Foam drifts past the stones.",
+      "Inside the hut, an old monk bends over a low desk and writes by lamplight.",
+      "His page from above. The older columns of writing have risen into streets of houses, and they are on fire.",
+      "A street in Kyoto. People run toward you with bundles, houses burn behind them, and the writer leans over the city like a mountain.",
+      "The hut again from further away, one small light on the dark mountain."
+    ]
+  },
+  {
+    "k": "prince",
+    "short": "1513",
+    "year": "1513",
+    "place": "A farm outside Florence",
+    "go": "1513",
+    "title": "The Prince",
+    "author": "Niccolò Machiavelli",
+    "link": "https://www.goodreads.com/search?q=The%20Prince%20Niccolo%20Machiavelli",
+    "pics": ["k0p", "k1p", "k2p", "k3p", "k4p", "k5"],
+    "lines": [
+      "He served Florence for fourteen years. Then he was thrown out, jailed and tortured.",
+      "Every evening, at the door of his study, he takes off his muddy clothes and dresses as if for a royal court.",
+      "He is alone, and he is expected.",
+      "These are the people in his books. He asks them why they did what they did.",
+      "They answer, and he writes it down. For four hours he is not afraid of being poor, or of dying."
+    ],
+    "alts": [
+      "Evening. A man walks home along a road between cypresses. Behind him, far away, are the dome and towers of Florence.",
+      "The man inside his door in a long red robe. His muddy coat hangs on a peg and his boots stand on the floor.",
+      "He sits writing by candlelight. Between two bookcases there is an opening, and beyond it sits a giant.",
+      "A great hall behind the bookcases. The man in red stands, very small, before seated figures of the ancient world.",
+      "One of the giants leans down to answer him, a hand raised.",
+      "The farmhouse at night, small under the hill, with its door and one window lit."
+    ]
+  },
+  {
+    "k": "moon",
+    "short": "1930s",
+    "year": "The 1930s",
+    "place": "A small station between Florence and Rome",
+    "go": "the 1930s",
+    "title": "Journey by Moonlight",
+    "author": "Antal Szerb",
+    "link": "https://www.goodreads.com/search?q=Journey%20By%20Moonlight%20Antal%20Szerb",
+    "pics": ["k0p", "k1p", "k2p", "k3p", "k4p", "k5p"],
+    "lines": [
+      "A honeymoon in Italy. The train stops for a few minutes.",
+      "He gets off for a coffee.",
+      "It starts to move. He runs, and jumps on.",
+      "It is the wrong train. His wife is on the other one.",
+      "He could go back to her. But here are the friends of his youth, who loved to act out their own deaths."
+    ],
+    "alts": [
+      "A small station in the hills by moonlight, with two lit trains. A town stands on a hill beyond.",
+      "A man in a hat drinks coffee at a stall on the platform. A train waits on each side.",
+      "The man reaches the door of a moving train at the end of the platform.",
+      "Two trains side by side. He leans out of one window and a woman in a red beret leans out of the other.",
+      "A red room lit by candles. A woman holds up a paper dagger, a young man lies on the carpet playing dead, and a third friend holds a candle.",
+      "One lit train crosses the moonlit valley below the hill town."
+    ]
+  },
+  {
+    "k": "malo",
+    "short": "1944",
+    "year": "August 1944",
+    "place": "A walled town on the coast of France",
+    "go": "August 1944",
+    "title": "All the Light We Cannot See",
+    "author": "Anthony Doerr",
+    "link": "https://www.goodreads.com/search?q=All%20The%20Light%20We%20Cannot%20See%20Anthony%20Doerr",
+    "pics": ["k0", "k2p", "k4", "k5", "k6", "k7"],
+    "lines": [
+      "Something is falling from the sky.",
+      "Leaflets. Everyone who can is leaving.",
+      "On the top floor of number 4, a girl of sixteen is alone. A leaflet has caught in her shutter. She cannot read it.",
+      "She is blind. Her father built her the whole town in wood, so that her fingers could learn the way.",
+      "This is the house she is in."
+    ],
+    "alts": [
+      "The walled town of Saint-Malo at dusk, seen from the sea, with paper falling from the sky.",
+      "A narrow street. Families walk toward you with suitcases and a handcart. A leaflet drifts close enough to read: Urgent. To the people of this town. Leave now. Go to open country.",
+      "A top-floor window. A leaflet is caught in the shutter. Inside, a girl kneels at a low table.",
+      "The girl leans over a wooden model of the whole town, touching it with both hands.",
+      "Her finger rests on the roof of one small wooden house.",
+      "The wooden town from the same side as the first view, with the girl above it."
+    ]
+  },
+  {
+    "k": "phm",
+    "short": "Near future",
+    "year": "Not long from now",
+    "place": "A star that is not the Sun",
+    "go": "the near future",
+    "title": "Project Hail Mary",
+    "author": "Andy Weir",
+    "link": "https://www.goodreads.com/search?q=Project%20Hail%20Mary%20Andy%20Weir",
+    "pics": ["k0", "k1p", "k2p", "k3p", "k4p", "k5p"],
+    "lines": [
+      "One small ship, twelve light years from home.",
+      "He wakes up. He does not know his own name. The other two will not wake.",
+      "He remembers. The Sun is going dark, and this star is not. He was sent to find out why.",
+      "He is not the only one who came to ask.",
+      "This one has no eyes and five legs. His star is dying too. They do not share a single word yet."
+    ],
+    "alts": [
+      "A small spaceship, alone, in front of a large star.",
+      "A round room with three beds. A man sits up in one. The other two are covered with sheets.",
+      "The man stands with his back to you at a great round window. The star fills it.",
+      "Two ships side by side, joined by a narrow tunnel. One is small and round. The other is huge, angular and strange.",
+      "In the tunnel the man holds his hand against a clear wall. On the other side a creature of stone, with five legs, holds its claw against the same place.",
+      "The two joined ships, tiny in front of the star."
+    ]
+  },
+  {
+    "k": "hyp",
+    "short": "Far future",
+    "year": "The far future",
+    "place": "A valley of tombs on another world",
+    "go": "the far future",
+    "title": "Hyperion",
+    "author": "Dan Simmons",
+    "link": "https://www.goodreads.com/book/show/241476",
+    "pics": ["k0p", "k1p", "k2", "k3", "k4p", "k5p"],
+    "lines": [
+      "Seven people are walking toward something that kills.",
+      "One of them carries his daughter. She was a grown woman. Every day she is a day younger.",
+      "These tombs travel backward in time. Look at the footprints. They only come out.",
+      "They say it will grant one wish. It is made of blades, and it is waiting.",
+      "They walk toward it anyway. They hold hands, and they sing."
+    ],
+    "alts": [
+      "Seven people in cloaks walk by night toward a tall lit stone between cliffs.",
+      "A bearded man carries a baby. The others walk behind him.",
+      "A lit stone gate. A line of footprints comes out of it across the sand.",
+      "A figure of steel blades with four arms stands in the lit gate.",
+      "From behind the figure, looking out: seven small people come toward it hand in hand.",
+      "The whole valley from above, with seven tiny figures in front of the lit gate."
+    ]
+  }
+]

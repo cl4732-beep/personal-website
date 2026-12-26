@@ -1,8 +1,8 @@
 # Clemente Lacerda
 
-A small personal website at **[lacerda.cl](https://lacerda.cl)**: a short introduction, writing, and an interactive bookshelf. Built with Astro 5 and deployed to Vercel from GitHub `main`.
+A small personal website at **[lacerda.cl](https://lacerda.cl)**: a drawing of Rio you can move through, essays that rise out of a typewriter, and a library of painted stories. Built with Astro 5 and deployed to Vercel from GitHub `main`.
 
-The visual system uses warm textured paper (`#f8e6d3`), cobalt blue (`#183b8b`), and self-hosted EB Garamond. Writing titles use Allura and individual ink colors. The bookshelf adds textured bindings and wooden shelves.
+The visual system uses warm textured paper (`#f8e6d3`), cobalt blue (`#183b8b`), and self-hosted EB Garamond. Essays have one of three themes, each with its own color. The typewriter types in Special Elite.
 
 See [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) for the shared visual rules, [CHANGELOG.md](CHANGELOG.md) for the complete redesign record and [book-catalog-research.json](docs/book-catalog-research.json) for bibliography research notes.
 
@@ -26,13 +26,13 @@ The CLI maintenance scripts read process environment variables; they do not auto
 
 ## Site structure
 
-| Path                | Content                                                        |
-| ------------------- | -------------------------------------------------------------- |
-| `/`                 | Introduction, current focus, previous companies and education  |
-| `/writings/`        | Published essays grouped by year                               |
-| `/writings/<slug>/` | Existing MDX articles and their original URLs                  |
-| `/books/`           | Physical bookshelf, searchable index, filters and book details |
-| `/rss.xml`          | Writing feed                                                   |
+| Path                | Content                                                       |
+| ------------------- | ------------------------------------------------------------- |
+| `/`                 | Introduction, current focus, previous companies and education |
+| `/writings/`        | The typewriter, then a list of every essay                    |
+| `/writings/<slug>/` | Existing MDX articles and their original URLs                 |
+| `/books/`           | Seven stories to travel through, then every book by year      |
+| `/rss.xml`          | Writing feed                                                  |
 
 Previous About, Strava dashboard, travel-map, and project URLs permanently redirect home. The footer links directly to the personal Strava profile. Existing serverless APIs and their source remain in the repository for compatibility; they are not part of the redesigned navigation.
 
@@ -42,13 +42,15 @@ Previous About, Strava dashboard, travel-map, and project URLs permanently redir
 - Companies, contact destinations, and writing ink colors: `src/data/site.ts`.
 - Essays: `src/data/writings/*.mdx`; drafts remain excluded.
 - Fonts and core styles: `public/fonts/`, `src/styles/global.css`, and `src/styles/typography.css`. Font licenses are included alongside the font files.
-- Bookshelf appearance: `src/components/BookSpine.astro`, `BookBinding.astro`, and `src/styles/living-library.css`; shared interaction styles remain in `bookshelf.css`.
-- Shelf placement and responsive visual metadata: `src/lib/library-scene.ts`.
-- Closed-book geometry and shadows: `src/lib/book-pose.ts`; coordinated movement: `src/scripts/book-motion.ts`.
-- Connected book/index/card interaction: `src/scripts/bookshelf.ts`; filtering and reading records: `src/lib/book-model.ts`.
-- Mechanical writing illustration: `TypewriterDrawing.astro`, `src/lib/typewriter-timeline.ts`, and `src/scripts/typewriter-player.ts`.
+- Rio: `src/components/Rio.astro`, `src/engines/rio.js` and `rio-ui.js`; layers in `public/rio`.
+- Writing page: `src/scripts/writing.ts`, `src/engines/paper.js` and `typewriter.js`.
+- Stories: words in `src/data/stories/stops.json`, `src/engines/story.js` and `story-ui.js`; pictures and geometry in `public/story`.
+- Book list: `src/components/BookList.astro`, `src/scripts/book-list.ts`; titles and grouping in `src/lib/book-display.ts`.
+- Sharing cards: `npm run images:essays` after adding or renaming an essay.
 
-## Maintain the bookshelf
+The earlier shelf library is no longer on the site. Its code (`BookSpine.astro`, `bookshelf.ts`, `library-scene.ts` and others) and artwork are still in the repository.
+
+## Maintain the reading list
 
 **Notion is the source of truth.** Builds read only books marked `Read` or `Reading`; queued and unpurchased titles are not published. A failed or unavailable Notion connection falls back to `src/data/books/snapshot.json` and displays the saved source date.
 
@@ -64,14 +66,6 @@ Four additive Notion fields drive the details and filters:
 | `Goodreads`       | URL          | Book page or a clearly labeled Goodreads search |
 
 The six subjects are Fiction, Business & investing, Science & technology, History & biography, Life & philosophy, and Creativity & craft. **All subjects** reveals searchable detailed topics. Year, subject/topic, and title/author search combine across the entire catalog.
-
-The library has three densely arranged shelves, with joined cover/spine/page surfaces, horizontal stacks, ribbons, a flower vase and cast shadow, a sailboat postcard, a curled leaf, and a mountain sketch. Desktop cases hold at most 42 books (currently 41/41/40); tablets hold at most 18 and phones at most 12. Shelf/List sits beneath the filters with clear active states and 44px targets. Reserved filter feedback keeps the shelves steady. The upright “On these shelves” heading introduces a compact index in physical order.
-
-Hover/focus coordinates the closed book's pose, index highlight and paper detail card. Click/Enter pins the selection; leaving the library or Escape restores that pin after previewing. A shared geometric model keeps surfaces joined and supported during movement, and derives the cast shadow from the same silhouette. There is no connector line. Filtering dims nonmatches in place, and global search moves to a matching case. At 1100px and below, the index uses a dialog and details use a bottom sheet. List view and the no-JavaScript catalog retain all entries. The sequential refinement and review record is in [docs/LIBRARY_REFINEMENT.md](docs/LIBRARY_REFINEMENT.md).
-
-The handling revision and measured limits are recorded in [docs/LIBRARY_HANDLING.md](docs/LIBRARY_HANDLING.md). Candidate feedback is immediate, with one 60ms hover-intent timer per title. A critically damped spring retains velocity when interrupted; a book travels before it turns. Only mounted, moving books receive animation writes, while other cases remain in inert templates and reuse their nodes when visited. Current-case surface layers remain ready between interactions to avoid rerasterization; resting shadows are simpler than moving shadows. The paper card keeps a fixed frame with full text in one scrollable region. The denser reference composition was restored and approved after reviewing a sparse 25-book prototype.
-
-For a repeatable performance workload, serve the production build locally and run `node scripts/measure-library-performance.mjs http://127.0.0.1:4325/books/`. This runs three warmed hover/selection checks at normal and 4× CPU rates. It is a lab measurement, not a substitute for checking an actual device; retained results include the remaining stressed-run outlier.
 
 `src/data/books/metadata.json` stores the initial descriptions, taxonomy, bibliography references, and Goodreads link types. Descriptions are original editorial summaries, not quotations or personal reviews. 120 identities were matched in Open Library; _Rebeldes Têm Asas_ and _The Compounders_ retain the identities from the reading library. Of the 122 links, 28 use book identifiers found in Open Library and 94 use **Find on Goodreads** searches. Direct Goodreads pages could not be independently inspected during implementation; a search URL is used instead of inventing a book ID.
 
@@ -93,7 +87,7 @@ The initial enrichment was applied to all 122 entries and a subsequent dry run r
 ## Check changes
 
 ```sh
-npm test                 # Catalog, layouts, closed-book geometry, and typing tests
+npm test                 # Catalog, book titles, story files, geometry and typing tests
 npm run build:strict     # Catalog validation, retained location validation, production build
 npx playwright install chromium  # Only if a usable system Chromium is unavailable
 npm run test:e2e          # Chromium, against the built Vercel static output
@@ -101,7 +95,7 @@ npx playwright install --with-deps firefox webkit  # Optional local cross-browse
 CROSS_BROWSER=1 npm run test:e2e   # Chromium + Firefox + WebKit
 ```
 
-Browser coverage includes the homepage links, all ten published article routes, combined filters, search/reset, topic selection, book details, mobile dialogs and focus restoration, list view, reduced motion, small-screen overflow, and the no-JavaScript catalog. It also measures actual book-surface joins and bounds during preview and selection, including reduced motion. CI runs these checks in Chromium, Firefox and WebKit on pushes and pull requests. The pinch-injection check uses Chromium CDP; all three engines test mobile layouts and dialogs. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
+Browser coverage includes the homepage links and drawings, every essay route, the typewriter and rising sheet, the stories, search and filters, reduced motion, narrow screens, target sizes, missing WebGL, and pages without JavaScript. CI runs these checks in Chromium, Firefox and WebKit on pushes and pull requests. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
 
 ## Deploy and refresh
 

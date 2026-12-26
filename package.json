@@ -14,6 +14,7 @@
     "validate:books": "node scripts/validate-books.mjs",
     "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
     "test:e2e": "playwright test",
+    "images:essays": "node scripts/generate-essay-images.mjs",
     "books:sync": "node scripts/sync-book-metadata.mjs",
     "books:refresh": "node scripts/refresh-book-snapshot.mjs"
   },

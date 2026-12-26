@@ -1,67 +1,92 @@
 ---
+import { render } from 'astro:content';
 import PageLayout from '../../layouts/PageLayout.astro';
-import { getCollection } from 'astro:content';
-import { writingInk } from '../../data/site';
-const posts = (await getCollection('writings'))
-  .filter((p) => !p.data.draft)
-  .sort(
-    (a, b) =>
-      b.data.date.valueOf() - a.data.date.valueOf() || a.id.localeCompare(b.id),
-  );
-const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
+import Table from '../../components/mdx/Table.astro';
+import Callout from '../../components/mdx/Callout.astro';
+import {
+  essayDate,
+  essayTheme,
+  listedEssays,
+  readingMinutes,
+} from '../../lib/essays';
+
+const essays = await Promise.all(
+  (await listedEssays()).map(async (essay) => ({
+    essay,
+    href: `/writings/${essay.id}/`,
+    theme: essayTheme(essay),
+    when: essayDate(essay.data.date),
+    minutes: readingMinutes(essay),
+    Content: (await render(essay)).Content,
+  })),
+);
+const words = 'zero one two three four five six seven eight nine ten'.split(
+  ' ',
+);
+const count = words[essays.length] ?? String(essays.length);
 ---
 
 <PageLayout
-  artwork="writing"
-  title="Writing — Clemente Lacerda"
+  title="Writing | Clemente Lacerda"
   description="Essays, notes, and ideas by Clemente Lacerda."
 >
-  <section class="writing-index">
-    <h1 class="page-title">Writing</h1>
-    {years.map((year) => (
-      <section class="year" aria-labelledby={`year-${year}`}>
-        <h2 id={`year-${year}`}>{year}</h2>
-        <ul>
-          {posts
-            .filter((p) => p.data.date.getUTCFullYear() === year)
-            .map((post) => (
-              <li>
-                <a
-                  href={`/writings/${post.id}/`}
-                  style={`--ink:${writingInk(post.id)}`}
-                >
-                  {post.data.title}
-                </a>
-                <time datetime={post.data.date.toISOString()}>
-                  {post.data.date.toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    timeZone: 'UTC',
-                  })}
-                </time>
-              </li>
-            ))}
-        </ul>
-      </section>
-    ))}
+  <h1 class="visually-hidden">Writing</h1>
+  <div id="paper" class="needs-js"></div>
+  {essays.map(({ essay, href, when, minutes, Content }) => (
+    <template
+      data-essay={essay.id}
+      data-title={essay.data.title}
+      data-theme={essay.data.theme}
+      data-typed={essay.data.opening ?? essay.data.description}
+      data-when={when}
+      data-minutes={minutes}
+      data-href={href}
+    >
+      <Content components={{ table: Table, Callout }} />
+    </template>
+  ))}
+  <section id="all-essays" aria-labelledby="all-essays-title">
+    <h2 id="all-essays-title">All {count} essays</h2>
+    <ul>
+      {essays.map(({ essay, href, theme, when, minutes }) => (
+        <li>
+          <a href={href}>{essay.data.title}</a>
+          <p>{essay.data.description}</p>
+          <p class="facts">
+            {theme && <span style={`color:${theme.ink}`}>{theme.name}</span>}
+            <time datetime={essay.data.date.toISOString()}>{when}</time>
+            <span>{minutes} min</span>
+          </p>
+        </li>
+      ))}
+    </ul>
   </section>
+  <noscript>
+    <style is:inline>
+      .needs-js {
+        display: none !important;
+      }
+    </style>
+  </noscript>
 </PageLayout>
+<script>
+  import '../../scripts/writing';
+</script>
 <style>
-  .writing-index {
-    max-width: 680px;
-    margin: auto;
+  #paper {
+    min-height: max(1100px, clamp(520px, 100svh, 940px) * 1.9);
+    line-height: 1.55;
   }
-  h1 {
-    text-align: center;
-    margin: 0 0 60px;
-  }
-  .year + .year {
-    margin-top: 42px;
+  #all-essays {
+    max-width: 956px;
+    margin: 0 auto;
+    padding: 64px 48px 72px;
+    scroll-margin-top: 12px;
   }
   h2 {
-    font-size: 20px;
-    font-style: italic;
-    margin-bottom: 12px;
+    margin: 0 0 10px;
+    font-size: 40px;
+    line-height: 1.1;
   }
   ul {
     list-style: none;
@@ -69,42 +94,40 @@ const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
     padding: 0;
   }
   li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 62px;
-    align-items: baseline;
-    gap: 22px;
-    padding: 8px 0;
+    padding: 18px 0;
+    border-bottom: 1px solid #183b8b40;
   }
   li a {
-    font-family: var(--font-handwriting);
-    font-size: 30px;
-    line-height: 1.25;
-    color: var(--ink);
+    display: inline-block;
+    font-size: 27px;
+    line-height: 1.22;
     text-decoration: none;
   }
-  li a:hover,
-  li a:focus-visible {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
+  li a:hover {
+    text-decoration: underline 1px;
+  }
+  p {
+    margin: 4px 0 2px;
+    max-width: 62ch;
+    line-height: 1.45;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin: 0;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+  .facts span:first-child {
+    font-style: italic;
   }
   time {
-    text-align: right;
-    font-size: 17px;
-    white-space: nowrap;
+    font-size: inherit;
   }
-  @media (max-width: 600px) {
-    h1 {
-      margin-bottom: 40px;
-    }
-    li {
-      gap: 14px;
-      grid-template-columns: minmax(0, 1fr) 48px;
-    }
-    li a {
-      font-size: 25px;
-    }
-    time {
-      font-size: 15px;
+  @media (max-width: 759px) {
+    #all-essays {
+      padding: 44px 24px 40px;
     }
   }
 </style>

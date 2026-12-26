@@ -1,37 +1,87 @@
-<header class="site-header container">
-  <a href="/">Clemente Lacerda</a>
+---
+import { navLinks } from '../data/site';
+interface Props {
+  /** The home page sets the name as its title, so the header leaves it out. */
+  home?: boolean;
+}
+const { home = false } = Astro.props;
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+---
+
+<header class:list={['site-header', { home }]}>
+  {!home && (
+    <a class="site-name" href="/" aria-label="Clemente Lacerda, home">
+      <span>Clemente</span>
+      <span class="surname">Lacerda</span>
+    </a>
+  )}
+  <nav aria-label="Main">
+    {navLinks.map((link) => (
+      <a
+        href={link.href}
+        aria-current={
+          here === link.href
+            ? 'page'
+            : link.href.startsWith('/') && here.startsWith(link.href)
+              ? 'true'
+              : undefined
+        }
+      >
+        {link.label}
+      </a>
+    ))}
+  </nav>
 </header>
 <style>
   .site-header {
-    text-align: center;
-    padding-top: 18px;
-    padding-bottom: 20px;
-    font-size: 1.0625rem;
-  }
-  .site-header {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    gap: 20px;
+    gap: 0 32px;
+    padding: 18px 48px;
+    border-bottom: 1px solid #183b8b40;
+    line-height: 1.55;
   }
-  .site-header::before,
-  .site-header::after {
-    content: '';
-    width: 34px;
-    height: 1px;
-    background: currentColor;
-    opacity: 0.6;
+  .home {
+    justify-content: flex-end;
   }
-  .site-header a {
+  nav {
+    display: flex;
+    gap: 32px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: none;
   }
-  .site-header a:hover {
-    text-decoration: underline;
+  .site-name {
+    font-size: 21px;
+    gap: 0.25em;
   }
-  @media (max-width: 600px) {
+  a:hover,
+  [aria-current] {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+  }
+  @media (max-width: 759px) {
     .site-header {
-      padding-top: 32px;
-      padding-bottom: 20px;
+      padding: 10px 24px;
+      gap: 0 22px;
+    }
+    nav {
+      gap: 22px;
+    }
+    .site-name {
+      font-size: 19px;
+    }
+    .surname {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 </style>

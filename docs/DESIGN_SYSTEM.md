@@ -1,17 +1,36 @@
-# The Living Library design system
+# The site's design system
 
-A personal website that feels like a well-loved book: warm paper, cobalt ink, generous serif headings, and small drawings worth examining. The library should evoke quiet discovery and a room cared for over time.
+A personal website that should feel like a well-loved book you can step into: warm paper, cobalt ink, generous serif type, and drawings worth examining. The test for every choice: does it help someone understand and enjoy the material?
 
-## Shared identity
+## Rules
 
-- Paper: `#f8e6d3`; raised paper: `#fbf0e2`; quiet tiled grain from `public/textures/paper.svg`.
-- Ink: `#183b8b`; darker active ink: `#102b6a`. Use translucent cobalt for hairlines.
-- Headings and prose: self-hosted EB Garamond, regular and italic. Centered page titles remain responsive, approximately 52–96px.
-- Essay titles: self-hosted Allura and the existing individual muted ink colors. Other interface text stays blue.
-- The homepage uses the name once. Inner pages have a small name masthead and large title.
-- Keep the approved concise homepage copy, company links, education, and Writing/Books/Email/LinkedIn/Strava/X footer.
+- Paper `#f8e6d3`, sheets `#fbf0dd`, ink `#183b8b`. Hairlines are translucent ink.
+- One meaning per colour. The only other text colours are the three essay themes in `src/data/site.ts`: Markets, Work and people, Making and places.
+- EB Garamond for everything; Special Elite only for what the typewriter types. Both are self-hosted.
+- Essay lines run 45 to 75 characters. Text contrast is at least 4.5:1, icons and focus at least 3:1. Targets are at least 24 px, and controls are normally 44 px.
+- Tabular figures in lists and tables. No em-dashes in interface text.
+- Reduced motion is honoured everywhere: stories cross-fade, Rio and the typewriter hold still.
+- Every page works without JavaScript. Without WebGL, Rio and the stories use still pictures.
 
-## Unique drawings and their viewer
+## Pages
+
+- **Home** (`src/pages/index.astro`): Rio is a drawing you can move through (`src/engines/rio.js`, layers in `public/rio`). The other cities say what happened there, and open in the drawing viewer.
+- **Writing** (`src/pages/writings/index.astro`): the typewriter types the opening of an essay; scrolling lifts the sheet until it is the essay (`src/engines/paper.js`, `typewriter.js`). Essay bodies come from the server in `<template>` elements. The list below links to each essay's own page.
+- **Books** (`src/pages/books.astro`): seven painted stories to travel through (`src/engines/story.js`, pictures and geometry in `public/story`, words in `src/data/stories/stops.json`), then every book by year (`src/components/BookList.astro`). The page opens in the book being read now when it has a story.
+
+## Adding an essay
+
+Set `theme` to `markets`, `people` or `making`. Set `opening` to the first sentence, copied exactly, when the typewriter should type that instead of the description. Then run `npm run images:essays` for its sharing card. `listed: false` keeps an essay's address but leaves it off the Writing page.
+
+## Books
+
+The list comes from Notion, or from the saved snapshot. Spelling corrections are for display only and live in `src/lib/book-display.ts`.
+
+## Earlier design: the shelf (no longer on the site)
+
+The notes below describe the shelf library that the stories replaced. Its code and artwork are still in the repository.
+
+### Unique drawings and their viewer
 
 Home owns Rio, São Paulo, Singapore, New York, and Paris. Writing owns the typewriter and notebook; articles use typography without repeated section ornaments. The library owns its branch, hillside village, porcelain vase with flowers, sailboat postcard, autumn leaf, and mountain sketch.
 
@@ -19,7 +38,7 @@ These are generated artistic studies, not photographs or claims about actual pos
 
 The native drawing dialog supports 1×–6× zoom, plus/minus, Fit, wheel, pinch and drag. Keyboard: `+`/`-`, arrows to pan, `0` to fit, Escape to close. Restore focus and the previous scroll lock. Full images load on demand; failures retain a recovery link. The enlarged typewriter reuses the layered SVG and has its own replay, with the underlying animation paused.
 
-## Physical shelf composition
+### Physical shelf composition
 
 `src/lib/library-scene.ts` generates deterministic visual placements independently of the catalog. Desktop displays hold at most 42 entries, balanced across cases (122 entries become 41/41/40). Each case has three shelves with varied heights, binding thicknesses and lean, plus horizontal stacks. The middle stack has standing volumes on both sides, and its postcard rests against the actual books. Two outward-facing covers provide focal points among denser clusters. Phones use at most 12 entries, tablets at most 18; one set of book elements has precomputed coordinates for all three sizes. Resizing preserves the active book's case. A sparse 25-book prototype was rejected in reference review: preserve the feeling of a collected, well-used library.
 
@@ -33,7 +52,7 @@ The paper detail card stays left of the shelves on desktop, with the compact ind
 
 Center Shelf/List below the filters with 18px Garamond labels, at least 44px targets, a bordered group, pale active fill and blue bottom rule. The mobile Index button has an equivalent target. Reserve a separate feedback row so filtering cannot move the shelves. Use an upright 24px “On these shelves” heading with a blue rule, fixed above the scrolling index.
 
-## Connected interaction
+### Connected interaction
 
 The library has one pinned book and one optional temporary preview. The effective active book drives the physical pose, index highlight and detail card together.
 
@@ -47,7 +66,7 @@ The library has one pinned book and one optional temporary preview. The effectiv
 
 Motion is finite and causal. One exact critically damped spring drives every face, position and shadow, preserving both position and velocity when retargeted. Returning books remain above their neighbors until movement finishes. Only mounted, moving books receive animation writes. Shadow outlines are cached per placement with fixed bounds; resting shadows avoid filtering, while moving/selected shadows keep a fixed soft blur. Keep surface layers ready for the mounted case: dynamically toggling their promotion caused measured rasterization stalls. Off-case volumes remain in inert templates and are mounted/reused on demand; the complete text catalog stays server-rendered. There are no ambient loops or automatic sound. Reduced motion and hidden documents settle immediately, with no CSS micro-transitions on book surfaces; reduced motion also removes the layer-promotion hint.
 
-## Mechanically connected typewriter
+### Mechanically connected typewriter
 
 `TypewriterDrawing.astro` contains independent paper, carriage, return lever, typebar, keycap and spacebar layers over the illustrated body. `typewriter-timeline.ts` is the single clock: 120ms per character, impact at 35ms, and a 420ms carriage return with paper feed. Glyphs appear at the matching key's impact; spaces depress the spacebar without an ink strike. The sequence lasts 5.8 seconds.
 
@@ -55,7 +74,7 @@ Run once after the art is loaded and visible; replay is explicit. Pause offscree
 
 After changing the SVG or its assets, build and run `node scripts/export-typewriter-drawing.mjs`. This exports the same finished scene as the self-contained `first-draft.svg` direct-link fallback, embedding each source image once.
 
-## Loading and quality gates
+### Loading and quality gates
 
 Render the initial shelf, current-case index, control geometry and populated desktop card in HTML. Never hide them behind JavaScript or an entrance animation. Mobile details remain closed. Embedded binding/cover/wood/card previews provide real materials before downloads; high-resolution material failures leave them intact. Controls enable only after their handlers exist. Reuse image atlases and defer full-resolution drawings until opened.
 

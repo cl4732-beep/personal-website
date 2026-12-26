@@ -10,6 +10,11 @@ const writings = defineCollection({
     updated: z.coerce.date().optional(),
     tags: z.array(z.string()).optional(),
     draft: z.boolean().default(false),
+    theme: z.enum(['markets', 'people', 'making']).optional(),
+    /** The first words of the essay, exactly as written, for the typewriter. */
+    opening: z.string().optional(),
+    /** An unlisted essay keeps its address but is left out of the Writing page. */
+    listed: z.boolean().default(true),
   }),
 });
 

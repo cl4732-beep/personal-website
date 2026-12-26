@@ -1,0 +1,63 @@
+---
+import CityDrawing from './CityDrawing.astro';
+import { artworks, type ArtworkKey } from '../data/artwork';
+interface Props {
+  artwork: ArtworkKey;
+}
+const { artwork } = Astro.props;
+const { title, width, height } = artworks[artwork];
+---
+
+<figure style={`--shape:${width / height}`}>
+  <div class="drawing">
+    <CityDrawing artwork={artwork} />
+  </div>
+  <figcaption>
+    <span>{title}</span>
+    <em>
+      <slot />
+    </em>
+  </figcaption>
+</figure>
+<style>
+  figure {
+    margin: 0;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .drawing {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 180px;
+    margin-bottom: 14px;
+  }
+  .drawing :global(.city-drawing) {
+    width: min(100%, 180px * var(--shape));
+  }
+  .drawing :global(img) {
+    opacity: 1;
+  }
+  .drawing :global(.drawing-caption) {
+    display: none;
+  }
+  figcaption span {
+    display: block;
+    font-size: 21px;
+  }
+  figcaption em {
+    font-size: 17px;
+  }
+  figcaption :global(a) {
+    display: inline-block;
+    padding: 3px 0;
+  }
+  @media (max-width: 759px) {
+    .drawing {
+      height: 120px;
+    }
+    .drawing :global(.city-drawing) {
+      width: min(100%, 120px * var(--shape));
+    }
+  }
+</style>

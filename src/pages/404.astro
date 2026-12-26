@@ -1,0 +1,76 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+---
+
+<PageLayout title="Page not found | Clemente Lacerda">
+  <meta slot="head" name="robots" content="noindex" />
+  <section>
+    <img
+      src="/artwork/notebook-small.webp"
+      alt="Ink drawing of a closed notebook and pen"
+      width="1536"
+      height="1024"
+    />
+    <div>
+      <h1>There is no page at this address</h1>
+      <p>It may have moved when the site was redesigned.</p>
+      <p class="links">
+        <a href="/writings/">Read the writing</a>
+        <a href="/books/">Browse the library</a>
+      </p>
+    </div>
+  </section>
+</PageLayout>
+<style>
+  section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 40px 72px;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 72px 48px;
+  }
+  img {
+    flex: 1 1 300px;
+    max-width: 400px;
+    min-width: 0;
+    height: auto;
+    mix-blend-mode: multiply;
+  }
+  div {
+    flex: 1 1 380px;
+    min-width: 0;
+  }
+  h1 {
+    margin: 0 0 18px;
+    font-size: 56px;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0 0 18px;
+    max-width: 46ch;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (max-width: 759px) {
+    section {
+      padding: 44px 24px;
+    }
+    div {
+      flex-basis: 100%;
+    }
+    h1 {
+      font-size: 40px;
+    }
+  }
+</style>

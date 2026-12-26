@@ -1,10 +1,14 @@
+export const navLinks = [
+  { label: 'Writing', href: '/writings/' },
+  { label: 'Books', href: '/books/' },
+  { label: 'Contact', href: '#contact' },
+];
 export const footerLinks = [
-  { label: 'Writing', href: '/writings' },
-  { label: 'Books', href: '/books' },
   { label: 'Email', href: 'mailto:clacerda27@gsb.columbia.edu' },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/clementelacerda' },
   { label: 'Strava', href: 'https://www.strava.com/athletes/7759885' },
   { label: 'X', href: 'https://x.com/cnmlml' },
+  { label: 'RSS', href: '/rss.xml' },
 ];
 export const companies = [
   {
@@ -32,6 +36,12 @@ export const companies = [
     linkName: 'Vectis',
   },
 ];
+export const themes = {
+  markets: { name: 'Markets', ink: '#8b3d4b' },
+  people: { name: 'Work and people', ink: '#286861' },
+  making: { name: 'Making and places', ink: '#76571c' },
+} as const;
+export type Theme = keyof typeof themes;
 export const writingInks = [
   '#8b3d4b',
   '#99552d',

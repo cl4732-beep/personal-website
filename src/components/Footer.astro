@@ -2,16 +2,11 @@
 import { footerLinks } from '../data/site';
 ---
 
-<footer class="site-footer container">
-  <nav aria-label="Footer">
+<footer class="site-footer" id="contact" tabindex="-1">
+  <nav aria-label="Contact and other sites">
     {footerLinks.map((link) => (
       <a
         href={link.href}
-        aria-current={
-          Astro.url.pathname.replace(/\/$/, '') === link.href
-            ? 'page'
-            : undefined
-        }
         target={link.href.startsWith('https:') ? '_blank' : undefined}
         rel={link.href.startsWith('https:') ? 'noopener noreferrer' : undefined}
       >
@@ -22,24 +17,27 @@ import { footerLinks } from '../data/site';
 </footer>
 <style>
   .site-footer {
-    padding-block: 60px 52px;
-    font-size: 1.0625rem;
+    padding: 24px 48px 32px;
+    border-top: 1px solid #183b8b40;
+    line-height: 1.55;
   }
-  .site-footer nav {
+  .site-footer:focus {
+    outline: none;
+  }
+  nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 27px;
-    justify-content: center;
+    gap: 0 28px;
   }
-  .site-footer a {
-    padding-block: 4px;
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 24px;
+    min-height: 44px;
   }
-  @media (max-width: 450px) {
-    .site-footer nav {
-      gap: 10px 19px;
-    }
+  @media (max-width: 759px) {
     .site-footer {
-      padding-block: 44px 36px;
+      padding: 20px 24px 28px;
     }
   }
 </style>

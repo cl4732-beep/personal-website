@@ -1,452 +1,103 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import BookSpine from '../components/BookSpine.astro';
-import BookMaterials from '../components/BookMaterials.astro';
-import previews from '../data/library-previews.json';
-import CityDrawing from '../components/CityDrawing.astro';
+import BookList from '../components/BookList.astro';
+import stops from '../data/stories/stops.json';
 import { getLibrary } from '../lib/books';
-import { subjects, curateShelf, bookDetails } from '../lib/book-model';
-import { makeScene, sceneSizes, postcardPlacement } from '../lib/library-scene';
-import '../styles/bookshelf.css';
-import '../styles/living-library.css';
-const catalog = await getLibrary();
-const books = catalog.books;
-const shelfBooks = curateShelf(books);
-const featured = shelfBooks[0];
-const initialDetails = featured ? bookDetails(featured, books) : null;
-const scene = makeScene(books);
-const postcardStyle = (['desktop', 'tablet', 'phone'] as const)
-  .flatMap((size) => {
-    const p = postcardPlacement(scene, size, 0);
-    return [`--${size[0]}postcard-x:${p.x}`, `--${size[0]}postcard-y:${p.y}`];
-  })
-  .join(';');
-const pages = Math.ceil(books.length / sceneSizes.desktop.capacity);
-const years = [
-  ...new Set(books.map((b) => b.year).filter((y): y is number => y !== null)),
-].sort((a, b) => b - a);
-const topics = [...new Set(books.flatMap((b) => b.topics))].sort();
-const sourceDate = catalog.syncedAt || catalog.sourceUpdatedAt;
-const serialized = JSON.stringify(
-  books.map(({ notionId, sources, ...book }) => book),
-).replace(/</g, '\\u003c');
+import { listBook } from '../lib/book-display';
+
+const { books } = await getLibrary();
+const listed = books.map((book) => listBook(book, stops));
+// The page opens in the book being read now, when that book has a place.
+const reading = listed.find((book) => book.reading && book.stop !== null);
+const first = reading?.stop ?? stops.length - 1;
+const stop = stops[first];
 ---
 
 <PageLayout
-  title="A living library — Clemente Lacerda"
-  description="A living library: books, ideas, and the traces they leave."
-  wide
-  artwork="library"
+  title="Books | Clemente Lacerda"
+  description={`Seven places to travel to inside books, and all ${listed.length} books Clemente Lacerda has read, by year.`}
 >
-  <Fragment slot="head">
-    <link
-      rel="preload"
-      as="image"
-      type="image/webp"
-      href="/artwork/bindings-display.webp"
-      fetchpriority="high"
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/webp"
+    href={`/story/${stop.k}-still.webp`}
+    fetchpriority="high"
+  />
+  <div class="story" id="story" data-first={first}>
+    <img
+      src={`/story/${stop.k}-still.webp`}
+      alt={stop.alts[0]}
+      width="1440"
+      height="640"
     />
-    <link
-      rel="preload"
-      as="image"
-      type="image/webp"
-      href="/artwork/covers-display.webp"
-    />
-    <link
-      rel="preload"
-      as="image"
-      type="image/webp"
-      href="/artwork/shelf-display.webp"
-    />
-    <link
-      rel="preload"
-      as="image"
-      type="image/webp"
-      href="/artwork/library-card-display.webp"
-      media="(min-width: 1101px)"
-    />
-    <noscript>
-      <style is:inline>
-        #library .shelf-room,
-        #library .shelves,
-        #library .library-controls,
-        #library .library-details,
-        #library .library-sidebar,
-        #library .shelf-navigation {
-          display: none !important;
-        }
-        #library .library-body,
-        #library .book-list {
-          display: block !important;
-        }
-        #library .book-list {
-          margin-inline: auto;
-        }
-      </style>
-    </noscript>
-  </Fragment>
-  <section
-    class="library"
-    id="library"
-    data-view="shelf"
-    style={`--card-preview:url("${previews['library-card']}");--cover-preview:url("${previews.covers}")`}
-    data-featured-book={shelfBooks[0]?.id}
-  >
-    <BookMaterials />
-    <h1 class="page-title">A living library</h1>
-    <p class="library-subtitle">{books.length} books, and counting</p>
-    <fieldset
-      class="library-controls"
-      id="library-controls"
-      disabled
-      aria-label="Library controls"
-    >
-      <div class="quiet-filters">
-        <label class="visually-hidden" for="year-filter">
-          Year read
-        </label>
-        <select id="year-filter" aria-label="Year read">
-          <option value="all">All years</option>
-          {years.map((y) => (
-            <option value={y}>{y}</option>
-          ))}
-          <option value="reading">Currently reading</option>
-          <option value="undated">Undated</option>
-        </select>
-        <button id="subjects-open" aria-haspopup="dialog">
-          <span id="subject-label">All subjects</span>
-          <span aria-hidden="true">⌄</span>
-        </button>
-        <div class="shelf-search">
-          <label class="visually-hidden" for="book-search">
-            Find a title or author
-          </label>
-          <input
-            id="book-search"
-            type="search"
-            placeholder="Find a book"
-            autocomplete="off"
-          />
-          <svg aria-hidden="true" viewBox="0 0 20 20">
-            <circle cx="8" cy="8" r="5.5" />
-            <path d="m12 12 5 5" />
-          </svg>
-        </div>
+    <div class="words">
+      <div>
+        <h1>{stop.year}</h1>
+        <p class="place">{stop.place}</p>
       </div>
-      <div class="library-tools">
-        <div class="view-controls" role="group" aria-label="Library view">
-          <button data-view="shelf" aria-pressed="true">
-            Shelf
-          </button>
-          <button data-view="list" aria-pressed="false">
-            List
-          </button>
-        </div>
-        <button id="index-open" aria-haspopup="dialog">
-          Index
-        </button>
-      </div>
-      <div class="library-filter-status">
-        <p
-          id="result-count"
-          role="status"
-          aria-live="polite"
-          class="visually-hidden"
-        >
-          {books.length} books
-        </p>
-        <button id="reset-filters" hidden>
-          Clear filters
-        </button>
-        <span id="active-subject" hidden></span>
-      </div>
-    </fieldset>
-    <noscript>
-      <p class="no-script">
-        Browse the complete library below. Enable JavaScript for the interactive
-        shelves and filters.
-      </p>
-    </noscript>
-    <div class="library-body">
-      <div class="library-details">
-        <dialog
-          class="book-detail"
-          id="book-detail"
-          aria-labelledby="detail-title"
-          open={Boolean(featured)}
-        >
-          <button id="detail-close" aria-label="Close book details" disabled>
-            ×
-          </button>
-          <p class="card-label">From the shelf</p>
-          <div
-            class="detail-scroll"
-            id="detail-scroll"
-            tabindex="0"
-            role="region"
-            aria-label="Book details and reading record"
-          >
-            <p class="detail-eyebrow" id="detail-year">
-              {initialDetails?.eyebrow}
-            </p>
-            <h2 id="detail-title" tabindex="-1">
-              {featured?.name}
-            </h2>
-            <p id="detail-author">{featured?.author}</p>
-            <p id="detail-category">{initialDetails?.category}</p>
-            <p id="detail-blurb">{featured?.blurb}</p>
-            <section
-              class="reading-record"
-              aria-labelledby="reading-record-title"
-            >
-              <h3 id="reading-record-title">Reading record</h3>
-              <ul id="detail-history">
-                {initialDetails?.history.map((entry) => (
-                  <li>
-                    <span>{entry.date}</span>
-                    <span>{entry.format}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-          <a
-            id="detail-goodreads"
-            href={featured?.goodreadsUrl || 'https://www.goodreads.com/'}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {initialDetails?.goodreadsLabel || 'Goodreads'}
-          </a>
-        </dialog>
-      </div>
-      <div class="library-main">
-        <p id="empty-results" hidden>
-          No books match these filters.{' '}
-          <button id="empty-reset">Show all books</button>
-        </p>
-        <div class="shelf-room" style={postcardStyle}>
-          <div class="window-light" aria-hidden="true"></div>
-          <ul class="shelves" aria-label="Books on the current shelves">
-            {scene
-              .filter(
-                (entry) =>
-                  entry.desktop.page === 0 ||
-                  entry.tablet.page === 0 ||
-                  entry.phone.page === 0,
-              )
-              .map((entry) => (
-                <BookSpine
-                  entry={entry}
-                  selected={entry.book.id === featured?.id}
-                />
-              ))}
-          </ul>
-          {scene
-            .filter(
-              (entry) =>
-                entry.desktop.page !== 0 &&
-                entry.tablet.page !== 0 &&
-                entry.phone.page !== 0,
-            )
-            .map((entry) => (
-              <template data-volume-template={entry.book.id}>
-                <BookSpine entry={entry} />
-              </template>
-            ))}
-          <div class="shelf-planks" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <svg
-                class={`illustrated-plank plank-${i}`}
-                viewBox="12 310 2150 140"
-                preserveAspectRatio="none"
-              >
-                <use href="#shelf-preview" />
-                <image
-                  opacity="0"
-                  onload="this.setAttribute('opacity','1')"
-                  href="/artwork/shelf-display.webp"
-                  width="2172"
-                  height="724"
-                />
-              </svg>
-            ))}
-          </div>
-          <div class="shelf-prop prop-vase">
-            <span class="flower-shadow" aria-hidden="true"></span>
-            <CityDrawing artwork="vase" eager />
-          </div>
-          <div class="shelf-prop prop-postcard">
-            <CityDrawing artwork="postcard" eager />
-          </div>
-          <div class="shelf-prop prop-leaf">
-            <CityDrawing artwork="autumn-leaf" eager />
-          </div>
-          <div class="shelf-prop prop-mountains">
-            <CityDrawing artwork="mountains" eager />
-          </div>
-        </div>
-        <nav
-          class="shelf-navigation"
-          id="shelf-navigation"
-          aria-label="Browse more books"
-        >
-          <button id="shelf-prev" aria-label="Previous shelves" disabled>
-            ← Previous
-          </button>
-          <span id="shelf-position">1 / {pages}</span>
-          <button id="shelf-next" aria-label="Next shelves" disabled>
-            More books →
-          </button>
-        </nav>
-        <ul class="book-list" id="book-list">
-          {books.map((book) => (
-            <li data-list-item={book.id}>
-              <button
-                data-book={book.id}
-                aria-pressed={String(book.id === featured?.id)}
-                disabled
-              >
-                <span>{book.name}</span>
-                <em>{book.author}</em>
-              </button>
-              <noscript>
-                <p>{book.blurb}</p>
-                <a href={book.goodreadsUrl} rel="noopener noreferrer">
-                  {book.goodreadsKind === 'book'
-                    ? 'Goodreads'
-                    : 'Find on Goodreads'}
-                </a>
-              </noscript>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div class="library-sidebar">
-        <dialog
-          class="index-panel"
-          id="index-panel"
-          aria-labelledby="index-title"
-          open
-        >
-          <div class="panel-heading">
-            <h2 id="index-title">On these shelves</h2>
-            <button
-              class="index-close"
-              id="index-close"
-              aria-label="Close index"
-            >
-              ×
-            </button>
-          </div>
-          <div class="mobile-index-search">
-            <label class="visually-hidden" for="mobile-book-search">
-              Find a title or author
-            </label>
-            <input
-              id="mobile-book-search"
-              type="search"
-              placeholder="Find a book"
-              autocomplete="off"
-            />
-          </div>
-          <ul id="book-index">
-            {scene.map(({ book, desktop, tablet, phone }) => (
-              <li
-                data-index-item={book.id}
-                data-desktop-case={desktop.page}
-                data-tablet-case={tablet.page}
-                data-phone-case={phone.page}
-              >
-                <button
-                  data-book={book.id}
-                  aria-pressed={String(book.id === featured?.id)}
-                  aria-controls="book-detail"
-                  disabled
-                >
-                  <span title={book.name}>{book.name}</span>
-                  <em>{book.author}</em>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p id="index-empty" hidden>
-            No matching titles.
-          </p>
-        </dialog>
-      </div>
+      <p class="line">{stop.lines[0]}</p>
     </div>
-    <p class="catalog-note">
-      {catalog.usingSnapshot
-        ? 'From the saved reading list'
-        : 'Last synced from Notion'}
-      {sourceDate && (
-        <>
-          {' '}
-          ·{' '}
-          <time datetime={new Date(sourceDate).toISOString()}>
-            {new Date(sourceDate).toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-              timeZone: 'America/New_York',
-            })}
-          </time>
-        </>
-      )}
-    </p>
-    <dialog id="subjects-dialog" aria-labelledby="subjects-title">
-      <div class="panel-heading">
-        <h2 id="subjects-title">All subjects</h2>
-        <button id="subjects-close" aria-label="Close subjects">
-          ×
-        </button>
-      </div>
-      <div class="broad-subjects" role="group" aria-label="Broad subjects">
-        <button data-subject="all" aria-pressed="true">
-          All subjects
-        </button>
-        {subjects.map((s) => (
-          <button data-subject={s.id} aria-pressed="false">
-            {s.name}
-          </button>
-        ))}
-      </div>
-      <label class="visually-hidden" for="subject-search">
-        Find a subject
-      </label>
-      <input
-        id="subject-search"
-        type="search"
-        placeholder="Find a subject"
-        autocomplete="off"
-      />
-      <ul>
-        {topics.map((topic) => (
-          <li data-topic-option={topic}>
-            <button data-topic={topic}>{topic}</button>
-          </li>
-        ))}
-      </ul>
-      <p id="no-subjects" hidden>
-        No subjects found.
-      </p>
-    </dialog>
-    <script
-      id="scene-data"
-      type="application/json"
-      set:html={JSON.stringify(
-        scene.map(({ book, desktop, tablet, phone }) => ({
-          id: book.id,
-          desktop,
-          tablet,
-          phone,
-        })),
-      )}
-    />
-    <script id="library-data" type="application/json" set:html={serialized} />
-  </section>
+  </div>
+  <BookList books={listed} stops={stops} />
 </PageLayout>
 <script>
-  import '../scripts/bookshelf';
+  import '../scripts/library';
 </script>
+<style>
+  /* The same sizes the story uses, so nothing moves when it takes over. */
+  .story {
+    min-height: calc(
+      min(720px, 50vw, max(290px, 35.2vw, 100svh - 284px)) + 230px
+    );
+    line-height: 1.55;
+  }
+  .story > img {
+    width: 100%;
+    height: min(720px, 50vw, max(290px, 35.2vw, 100svh - 284px));
+    object-fit: contain;
+  }
+  .words {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 8px 48px;
+    padding: 18px max(48px, calc((100% - 1240px) / 2)) 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 56px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+  }
+  .place {
+    margin-top: 6px;
+    font-size: 21px;
+    line-height: 1.35;
+  }
+  .line {
+    max-width: 46ch;
+    font-size: 25px;
+    line-height: 1.36;
+    text-wrap: pretty;
+  }
+  @media (max-width: 759px) {
+    .story {
+      min-height: calc(min(460px, 108vw) + 330px);
+    }
+    .story > img {
+      height: min(460px, 108vw);
+    }
+    .words {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 16px 24px 0;
+    }
+    h1 {
+      font-size: 40px;
+    }
+  }
+</style>
