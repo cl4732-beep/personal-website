@@ -167,7 +167,7 @@ function tick(n){const dt=Math.min(.05,(n-last)/1000),raw=n-last;last=n;const cm
  const deepOn=inBooks&&S.deep,wb=deepOn?.62:crateOn?.34:shelf?held*.4:0,wd=deepOn?.5:crateOn?.72:shelf?1-held*.34:1;blur+=(wb-blur)*k(5);dim+=(wd-dim)*k(5);if(blur<.003&&!wb)blur=0;blit.b.value=blur;blit.dim.value=dim;blit.px.value=rt.height;
  const f=candle.userData.b??0;candle.intensity=cm?f:f*(1+.16*Math.sin(n*.011)+.1*Math.sin(n*.027+2));flame.scale.y=2+(cm?0:.3*Math.sin(n*.017));
  if(!cm&&sun.intensity>.05){ghost.rotation.z=Math.sin(n*.0007)*.035;ghost.position.x=Math.sin(n*.00046)*.05}
- curtains.forEach((c,i)=>c.rotation.y=cm?0:Math.sin(n*.0006+i*2)*.05*(1+view.wind));
+ curtains.forEach((c,i)=>c.rotation.y=cm?0:Math.sin(n*.0006+i*2)*.05*(1+view.breeze));
  view.draw(n/1000,dt,cm?0:par.sx);if(view.dark!==light.d){light.d=view.dark;light()}
  if(n-shadowAt>(moving?30:sun.intensity>.05&&!cm?90:1e9)){R.shadowMap.needsUpdate=true;shadowAt=n}moving=false;
  cam.layers.set(0);R.setRenderTarget(rt);R.setClearColor('#120d0a',1);R.clear();R.render(scene,cam);R.setRenderTarget(null);R.clear();R.render(post,ocam);R.clearDepth();
