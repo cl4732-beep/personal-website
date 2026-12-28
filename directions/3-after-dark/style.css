@@ -28,4 +28,4 @@ main{position:relative;z-index:1}section{height:100vh;height:100svh;scroll-snap-
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-snap-type:none}}
 .reading main{visibility:hidden}.menu main{opacity:.0;visibility:hidden}
 .menu header{opacity:0;visibility:hidden}#menu{background:linear-gradient(90deg,#000 20%,#000b 60%,#0004)}
-@media(max-width:700px){header{background:linear-gradient(#000 60%,#0000)}nav{gap:4px}header .n{line-height:1.1}#contact{padding-top:110px;padding-right:44px}#menu li button{font-size:21px}}
+@media(max-width:700px){header{background:linear-gradient(#000 60%,#0000)}nav{gap:2px;flex:none}nav>*{flex:none}header a,header button{padding:0 6px}header .n{line-height:1.1;padding:0}#contact{padding-top:110px;padding-right:44px}#menu li button{font-size:21px}}
