@@ -37,5 +37,6 @@ export default defineConfig({
       'python3 -m http.server 4322 --bind 0.0.0.0 --directory .vercel/output/static',
     url: 'http://127.0.0.1:4322',
     reuseExistingServer: !process.env.CI,
+    stderr: 'ignore',
   },
 });

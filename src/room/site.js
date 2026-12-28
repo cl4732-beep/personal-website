@@ -1044,10 +1044,22 @@ function hang() {
   const hello = $('#hello'),
     [x, y] = room.spot(p ? -2.08 : 0.98, p ? 3.98 : 3.3, 0.01),
     [x2] = room.spot(p ? 2.02 : 2.4, 3.3, 0.01),
-    wide = Math.max(190, x2 - x);
-  if (Math.abs((hang.w ?? 0) - wide) > 2)
-    hello.style.width = (hang.w = wide) + 'px';
-  hello.style.transform = `translate(${x}px,${y - (p ? 0 : Math.max(0, hello.offsetHeight - 88 * Math.min(1, W / 1100)))}px)`;
+    // The lines are set once, for the camera at rest; until then they grow with the wall.
+    wide =
+      room.S.view != 'room' && hang.w
+        ? hang.w
+        : Math.round(
+            Math.max(
+              190,
+              room.rest(p ? 2.02 : 2.4, 3.3, 0.01) -
+                room.rest(p ? -2.08 : 0.98, 3.3, 0.01),
+            ),
+          ),
+    grow = p || x2 - x < 190 ? 1 : (x2 - x) / wide,
+    size = Math.abs(grow - 1) < 0.004 ? 1 : grow;
+  hang.w = wide;
+  if (hello.style.width != wide + 'px') hello.style.width = wide + 'px';
+  hello.style.transform = `translate(${x}px,${y - (p ? 0 : Math.max(0, hello.offsetHeight - 88 * Math.min(1, W / 1100)))}px) scale(${size})`;
   hello.style.visibility = !p && x2 - x < 200 ? 'hidden' : '';
 }
 
@@ -1067,11 +1079,17 @@ async function start() {
         '700 40px Figtree',
       ].map((f) => document.fonts.load(f).catch(() => {})),
     );
-    const [lib, deep, json] = await Promise.all([
-      import('./room.js'),
-      import('./deep.js'),
-      fetch('/room.json').then((r) => r.json()),
-      face,
+    // A stalled connection gets the plain page rather than an endless wait.
+    const [lib, deep, json] = await Promise.race([
+      Promise.all([
+        import('./room.js'),
+        import('./deep.js'),
+        fetch('/room.json').then((r) => r.json()),
+        face,
+      ]),
+      new Promise((_, no) =>
+        setTimeout(() => no(new Error('It took too long to load.')), 15000),
+      ),
     ]);
     data = json;
     data.books.forEach((b) => {

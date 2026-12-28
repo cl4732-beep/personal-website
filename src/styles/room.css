@@ -248,6 +248,18 @@ html:not(.three) #signs .pill {
   inset: 0;
   height: 100dvh;
   overflow: clip;
+  background: #1f5f5b;
+}
+.three.night body {
+  background: #0c2427;
+}
+/* A first visit starts on the painting that the camera then pulls back from. */
+.three:not(.seen) body[data-view='room'] {
+  background: #6f8f8a url('/room/rio-opening.webp') center / cover;
+}
+.three.night:not(.seen) body[data-view='room'] {
+  background-color: #39456b;
+  background-blend-mode: multiply;
 }
 #room {
   position: absolute;
@@ -256,12 +268,50 @@ html:not(.three) #signs .pill {
   height: 100%;
   display: block;
   touch-action: none;
+  opacity: 0;
+}
+.ready #room {
+  opacity: 1;
+  transition: opacity 0.35s;
 }
 #room.hit {
   cursor: pointer;
 }
 .three:not(.ready) body:is([data-view='room'], [data-view='books']) #main {
   visibility: hidden;
+}
+/* On a slow connection the words and links come first. */
+.three:not(.ready) body[data-view='room'] #main {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: min(420px, 100vw - 32px);
+  padding: 18px 20px 14px;
+  background: var(--paper);
+  border-radius: var(--r);
+  animation: late 0s 3s forwards;
+}
+.three:not(.ready) body[data-view='room'] #main :is(#hello, h1, #signs, a) {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  color: var(--ink);
+}
+.three:not(.ready) body[data-view='room'] #main h1 {
+  margin: 0 0 6px;
+  font-size: 30px;
+}
+.three:not(.ready) body[data-view='room'] #signs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+}
+@keyframes late {
+  to {
+    visibility: visible;
+  }
 }
 .three
   :is(
@@ -320,6 +370,7 @@ html:not(.three) #signs .pill {
   left: 0;
   top: 0;
   color: var(--wall);
+  transform-origin: 0 0;
   font-size: 16px;
   line-height: 1.4;
   font-weight: 500;
@@ -327,6 +378,7 @@ html:not(.three) #signs .pill {
 }
 .three #hello p {
   margin: 0;
+  text-wrap: pretty;
 }
 .three #hello h1 {
   position: absolute;

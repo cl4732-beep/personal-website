@@ -67,6 +67,8 @@ const back =
       try {
         if (document.createElement('canvas').getContext('webgl2'))
           document.documentElement.classList.add('three');
+        if (sessionStorage.getItem('seen'))
+          document.documentElement.classList.add('seen');
         if (+localStorage.getItem('room-light') > 0.5)
           document.documentElement.classList.add('night');
       } catch {}

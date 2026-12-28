@@ -1190,6 +1190,7 @@ void main(){
   );
 
   let closed = true,
+    cut = false,
     awake = 0,
     last = 0,
     busy = false,
@@ -1488,7 +1489,8 @@ void main(){
     blit.back.value.copy(isAt).invert().premultiply(wasAt);
     wasAt.copy(isAt);
     blit.shutter.value =
-      cm || raw > 200 ? 0 : clamp(0.021 / Math.max(dt, 0.004), 0, 1.5);
+      cm || cut || raw > 200 ? 0 : clamp(0.021 / Math.max(dt, 0.004), 0, 1.5);
+    cut = false;
     spin = lerp(spin, spinTo, k(2));
     platter.rotation.y -= cm ? 0 : spin * dt;
     arm.rotation.y += (armTo - arm.rotation.y) * k(2.2);
@@ -1678,6 +1680,16 @@ void main(){
     v.set(x, y, z).project(cam);
     return [(v.x * 0.5 + 0.5) * W, (0.5 - v.y * 0.5) * H];
   };
+  // the same, from where the camera will come to rest
+  const calmCam = cam.clone();
+  const rest = (x, y, z = 0) => {
+    calmCam.projectionMatrix.copy(cam.projectionMatrix);
+    calmCam.position.copy(goal.p);
+    calmCam.lookAt(goal.t);
+    calmCam.updateMatrixWorld();
+    v.set(x, y, z).project(calmCam);
+    return (v.x * 0.5 + 0.5) * W;
+  };
   const wide = [...books].sort((a, b) => a.userData.p.x - b.userData.p.x);
   // the shelf answers: books lean out in turn, away from the one that was chosen
   function ripple(i, delay = 0) {
@@ -1738,6 +1750,8 @@ void main(){
       aim();
       if (calm.matches) return api.snap();
       const d = ((WIN.h * 0.62) / 2 / tan) * Math.min(1, WIN.w / WIN.h / A);
+      cut = true;
+      if (view.ready()) view.show();
       pose.p.set(WIN.x, WIN.y + 0.02, d);
       pose.t.set(WIN.x, WIN.y + 0.02, 0);
       pose.vp.set(0, 0, 0);
@@ -1796,6 +1810,7 @@ void main(){
     wake,
     pick,
     spot,
+    rest,
     play,
     stop,
     arrange,
@@ -1824,6 +1839,7 @@ void main(){
     },
     snap() {
       flight = null;
+      cut = true;
       aim();
       pose.p.copy(goal.p);
       pose.t.copy(goal.t);
