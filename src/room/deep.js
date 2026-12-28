@@ -87,6 +87,7 @@ export function createDeep(room, D) {
     was = false,
     since = 0,
     warm = 0,
+    free = { x: 0, y: 0 },
     ready = null,
     jump = null;
   const swoop = (t) => 1 - Math.pow(1 - Math.pow(clamp(t), 1.6), 3.2);
@@ -192,17 +193,16 @@ export function createDeep(room, D) {
         sharpT = make(want, 640);
         sharp = want;
       }
+      // when the list opens, the books make room for it instead of jumping aside
+      const fx = (I.r - I.l) / 2,
+        fy = ((I.b - I.t) / 2) * 0.35,
+        fk = cm || vis < 0.1 ? 1 : 1 - Math.exp(-dt * 7);
+      free.x += (fx - free.x) * fk;
+      free.y += (fy - free.y) * fk;
       const pull = (1 - vis) * 4;
       cam.position.set(par.sx * 0.45, par.sy * 0.28, -foc * GAP + 4.6 + pull);
       cam.lookAt(par.sx * 0.1, par.sy * 0.05, -foc * GAP - 3);
-      cam.setViewOffset(
-        room.W,
-        room.H,
-        (I.r - I.l) / 2,
-        ((I.b - I.t) / 2) * 0.35,
-        room.W,
-        room.H,
-      );
+      cam.setViewOffset(room.W, room.H, free.x, free.y, room.W, room.H);
       cam.updateMatrixWorld();
       const lum = 1 - 0.16 * smooth(0.4, 0.9, hour);
       items.forEach((m, i) => {

@@ -386,6 +386,7 @@ function book(i, { quiet, first } = {}) {
       700,
       { delay: first ? 640 : 180 },
     );
+    if (!first) rows([$('#book .about'), a], 200, 70);
   }
   const t = tk();
   t.setAttribute('aria-valuenow', cur + 1);
@@ -512,7 +513,20 @@ function find(open, focus = true) {
   $('#find').setAttribute('aria-expanded', open);
   const p = root.classList.contains('tall'),
     away = { transform: p ? 'translateY(105%)' : 'translateX(105%)' };
+  const line = $('#line'),
+    was = getComputedStyle(line).right;
+  line.getAnimations().forEach((a) => a.cancel());
   root.classList.toggle('finding', open);
+  // the timeline gives way as the list comes in, and its marks close up with it
+  if (view() == 'books' && !p) {
+    move(line, [{ right: was }, { right: getComputedStyle(line).right }], 760);
+    const end = performance.now() + 800,
+      redraw = () => {
+        ticks();
+        if (performance.now() < end) requestAnimationFrame(redraw);
+      };
+    if (!calm.matches) requestAnimationFrame(redraw);
+  }
   if (open) {
     f.getAnimations().forEach((a) => a.cancel());
     move(f, [away, { transform: 'none' }], 760);
@@ -531,6 +545,15 @@ function find(open, focus = true) {
     if (focus && !p) $('#query').focus({ preventScroll: true });
     if (focus && p) $('#close-finder').focus({ preventScroll: true });
   } else {
+    move(
+      f,
+      [
+        { visibility: 'visible', transform: 'none' },
+        { visibility: 'visible', ...away },
+      ],
+      360,
+      { easing: GONE, fill: 'none' },
+    );
     $('#query').value = '';
     subject = '';
     $$('#subjects button').forEach((b) =>
