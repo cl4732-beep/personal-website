@@ -1,4 +1,4 @@
-# Five redesign directions
+# Redesign directions
 
 Working prototypes, all fed by the same `shared/content.js` (9 essays, 122 books, bio, places, links).
 
@@ -9,6 +9,7 @@ Working prototypes, all fed by the same `shared/content.js` (9 essays, 122 books
 | `3-after-dark` | Every essay is an object made of light |
 | `4-focus` | A photographic magazine where the lens does the navigating |
 | `5-cut-and-paste` | Essays are street posters, books are a sticker album |
+| `6-room-with-a-view` | Test page for the mixed direction: one room, seven tabs, two or three versions of each part |
 
 Serve this folder with any static server and open a direction, for example:
 

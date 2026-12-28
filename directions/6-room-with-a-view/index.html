@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Element tests</title>
+<meta name="claude:search" content="Test page for a personal website set in one 3D room with a window. Tabs try different designs for the look, navigation, essays as records, reading, books, the painted window and the light. Choose a version of each, add notes and copy the choices. Prototype, design options, vinyl room, reading list.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:ital,wght@0,400;0,500;0,800;1,400&family=Gloock&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Figtree:wght@400;500;700&family=Saira:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Oswald:wght@500&family=Libre+Caslon+Text:ital@0;1&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./shared/three.module.min.js"}}</script></head>
+<body>
+<div id="tabs" role="tablist" aria-label="Elements"></div>
+<div id="well"><div id="stage" data-look="teal">
+ <canvas id="room" aria-hidden="true"></canvas>
+ <h1 class="sr">Clemente Lacerda</h1>
+ <p id="hello"></p>
+ <div id="signs"></div>
+ <button id="back"></button>
+ <ol id="path" aria-label="Where you are"></ol>
+ <nav id="nav" aria-label="Site"></nav>
+ <div id="map"><div class="m" role="group" aria-label="Map of the room"></div></div>
+ <aside id="contents" aria-label="Contents"></aside><button id="copen" aria-expanded="false">Contents</button>
+ <p id="tip" role="status"></p>
+ <section id="rlist" aria-label="Essays"></section>
+ <div id="crate"><button data-c="-1">Previous</button><button class="go" id="cplay">Play this record</button><button data-c="1">Next</button></div>
+ <section id="bk" aria-live="polite"><h2></h2><p class="a"></p><p class="b"></p><a target="_blank" rel="noopener"></a></section>
+ <div id="line"><button id="near">Nearer</button><div id="ticks" role="slider" tabindex="0" aria-label="Books, from the most recent to the oldest" aria-valuemin="1"><canvas></canvas><span id="tt" hidden></span></div><button id="further">Further</button><button id="find" aria-expanded="false">Find a book</button></div>
+ <section id="finder" hidden aria-label="Find a book"><div class="fh"><h2></h2><button id="fx">Close</button><input id="fq" type="search" placeholder="Title, author or subject" aria-label="Search the books"><div id="fs" role="group" aria-label="Subject"></div></div><div id="fl"></div></section>
+ <section id="about"></section>
+ <div id="stops" role="group" aria-label="Places"></div>
+ <article id="sheet" hidden tabindex="-1"><div class="in"><h2></h2><p class="lead"></p><p class="meta"></p><div class="text"></div><button id="nextr"></button></div></article>
+ <div id="player" hidden><canvas width="240" height="240" aria-hidden="true"></canvas><div><b></b><span></span></div><div class="bar"><i></i></div></div>
+ <div id="light"></div>
+ <p id="load">Setting up the room</p>
+ <p id="nogl" hidden>These tests need 3D graphics (WebGL), which this browser has turned off.</p>
+</div></div>
+<div id="strip"><div id="vers" role="radiogroup" aria-label="Versions"></div><p id="say"></p><div id="opt"></div><div id="tools"><button id="phone" aria-pressed="false">Phone size</button><button id="picks" aria-expanded="false">My choices</button></div></div>
+<section id="panel" hidden aria-label="My choices"><div class="ph"><h2>My choices</h2><button id="px">Close</button></div><div id="pl"></div><div class="pf"><button id="copy">Copy my choices</button><span id="cp" role="status"></span></div><textarea id="out" readonly hidden aria-label="Your choices as text"></textarea></section>
+<script src="shared/content.js"></script><script type="module" src="app.js"></script>
+</body></html>
