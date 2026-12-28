@@ -60,11 +60,16 @@ test('without JavaScript the list and the essays can still be read', async ({
   await context.close();
 });
 
-for (const width of [1440, 390])
-  test(`essay lines stay within 75 characters at ${width}px`, async ({
+for (const [width, plain] of [
+  [1440, false],
+  [1440, true],
+  [390, false],
+] as const)
+  test(`essay lines stay within 75 characters at ${width}px${plain ? ', without 3D' : ''}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
+    if (plain) await withoutWebGL(page);
     await openRoom(page, '/writings/paris/');
     await page.evaluate(() => document.fonts.ready);
     const longest = await page.evaluate(() => {

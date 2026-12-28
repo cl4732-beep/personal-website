@@ -135,7 +135,13 @@ export function createRoom(canvas, D, calm) {
   }
 
   // ---- the window, with the painted view behind the glass
-  const view = createView(R, WIN.w / WIN.h, () => calm.matches);
+  const view = createView(
+    R,
+    WIN.w / WIN.h,
+    () => calm.matches,
+    // an idle room draws again when a painting arrives
+    () => wake(900),
+  );
   const rr = (w, h, r) => {
     const s = new THREE.Shape(),
       x = -w / 2,
@@ -1367,7 +1373,7 @@ void main(){
   let shadowAt = 0,
     moving = true,
     blur = 0,
-    dim = 0, // the first picture comes up out of the dark
+    dim = 1,
     held = 0;
   const damp = (o, vel, g, k, dt) => {
     for (const a of ['x', 'y', 'z']) {
@@ -1751,6 +1757,7 @@ void main(){
       if (calm.matches) return api.snap();
       const d = ((WIN.h * 0.62) / 2 / tan) * Math.min(1, WIN.w / WIN.h / A);
       cut = true;
+      dim = 1;
       if (view.ready()) view.show();
       pose.p.set(WIN.x, WIN.y + 0.02, d);
       pose.t.set(WIN.x, WIN.y + 0.02, 0);

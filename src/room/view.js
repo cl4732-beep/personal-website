@@ -48,7 +48,7 @@ void main(){vec2 p=u;float g=.5+.5*sin(t*.9)*sin(t*.37+1.);float am=.12+w*(.6+.3
  float x0=1.-tun*2.2,x1=2.2-tun*2.2;o=mix(o,tc,step(x0,p.x)*step(p.x,x1)*step(.001,tun)*step(tun,.999));
  float e=smoothstep(.0,.35,p.x+p.y*.6-.45)*smoothstep(.62,.36,p.x+p.y*.6-.45);o+=e*.03;
  gl_FragColor=vec4(clamp(o,0.,1.)*on+s1*.5*(1.-on),1.);}`;
-export function createView(R, asp, calm) {
+export function createView(R, asp, calm, loaded = () => {}) {
   const blank = new THREE.DataTexture(
     new Uint8Array([90, 110, 130, 255]),
     1,
@@ -114,6 +114,7 @@ export function createView(R, asp, calm) {
             R.initTexture(t);
             o.t[i] = t;
             o.n++;
+            loaded();
           },
           undefined,
           () => o.n++,

@@ -816,6 +816,9 @@ html:not(.three) #signs .pill {
   font: 18.5px/1.65 var(--read);
   max-width: 62ch;
 }
+html:not(.three) .prose {
+  max-width: 56ch;
+}
 .prose h2,
 .prose h3,
 .prose h4 {
@@ -1126,6 +1129,20 @@ html:not(.three) #signs .pill {
   }
 }
 
+/* a phone held sideways */
+@media (max-height: 480px) and (min-aspect-ratio: 95/100) {
+  .three #light {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  #light output {
+    min-width: 7.5em;
+    font-size: 14px;
+  }
+  #light input {
+    width: 130px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
