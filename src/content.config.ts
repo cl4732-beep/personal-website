@@ -13,6 +13,10 @@ const writings = defineCollection({
     theme: z.enum(['markets', 'people', 'making']).optional(),
     /** The first words of the essay, exactly as written, for the typewriter. */
     opening: z.string().optional(),
+    /** Where the train outside the window goes when this essay is played. */
+    place: z
+      .enum(['rio', 'saopaulo', 'singapore', 'newyork', 'paris'])
+      .optional(),
     /** An unlisted essay keeps its address but is left out of the Writing page. */
     listed: z.boolean().default(true),
   }),

@@ -1,103 +1,100 @@
 ---
-import PageLayout from '../layouts/PageLayout.astro';
-import BookList from '../components/BookList.astro';
-import stops from '../data/stories/stops.json';
-import { getLibrary } from '../lib/books';
-import { listBook } from '../lib/book-display';
+import RoomLayout from '../layouts/RoomLayout.astro';
+import { subjectNames } from '../lib/book-display';
+import { roomBooks } from '../lib/room';
 
-const { books } = await getLibrary();
-const listed = books.map((book) => listBook(book, stops));
-// The page opens in the book being read now, when that book has a place.
-const reading = listed.find((book) => book.reading && book.stop !== null);
-const first = reading?.stop ?? stops.length - 1;
-const stop = stops[first];
+const { books, groups } = await roomBooks();
 ---
 
-<PageLayout
+<RoomLayout
   title="Books | Clemente Lacerda"
-  description={`Seven places to travel to inside books, and all ${listed.length} books Clemente Lacerda has read, by year.`}
+  description={`All ${books.length} books Clemente Lacerda has read, from the most recent to the oldest.`}
+  view="books"
 >
-  <link
-    slot="head"
-    rel="preload"
-    as="image"
-    type="image/webp"
-    href={`/story/${stop.k}-still.webp`}
-    fetchpriority="high"
-  />
-  <div class="story" id="story" data-first={first}>
-    <img
-      src={`/story/${stop.k}-still.webp`}
-      alt={stop.alts[0]}
-      width="1440"
-      height="640"
-    />
-    <div class="words">
-      <div>
-        <h1>{stop.year}</h1>
-        <p class="place">{stop.place}</p>
-      </div>
-      <p class="line">{stop.lines[0]}</p>
+  <h1 class="only-3d quiet">Books</h1>
+  <section id="book" class="only-3d" aria-live="polite">
+    <h2></h2>
+    <p class="who"></p>
+    <p class="about"></p>
+    <a target="_blank" rel="noopener"></a>
+  </section>
+  <div id="line" class="only-3d">
+    <button id="nearer" type="button">
+      Nearer
+    </button>
+    <div
+      id="ticks"
+      role="slider"
+      tabindex="0"
+      aria-label="Books, from the most recent to the oldest"
+      aria-valuemin="1"
+      aria-valuemax={books.length}
+      aria-valuenow="1"
+    >
+      <canvas></canvas>
+      <span id="tick-tip" hidden></span>
     </div>
+    <button id="further" type="button">
+      Further
+    </button>
+    <button
+      id="find"
+      type="button"
+      aria-expanded="false"
+      aria-controls="finder"
+    >
+      Find a book
+    </button>
   </div>
-  <BookList books={listed} stops={stops} />
-</PageLayout>
-<script>
-  import '../scripts/library';
-</script>
-<style>
-  /* The same sizes the story uses, so nothing moves when it takes over. */
-  .story {
-    min-height: calc(
-      min(720px, 50vw, max(290px, 35.2vw, 100svh - 284px)) + 230px
-    );
-    line-height: 1.55;
-  }
-  .story > img {
-    width: 100%;
-    height: min(720px, 50vw, max(290px, 35.2vw, 100svh - 284px));
-    object-fit: contain;
-  }
-  .words {
-    display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 8px 48px;
-    padding: 18px max(48px, calc((100% - 1240px) / 2)) 0;
-  }
-  h1 {
-    margin: 0;
-    font-size: 56px;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
-  }
-  p {
-    margin: 0;
-  }
-  .place {
-    margin-top: 6px;
-    font-size: 21px;
-    line-height: 1.35;
-  }
-  .line {
-    max-width: 46ch;
-    font-size: 25px;
-    line-height: 1.36;
-    text-wrap: pretty;
-  }
-  @media (max-width: 759px) {
-    .story {
-      min-height: calc(min(460px, 108vw) + 330px);
-    }
-    .story > img {
-      height: min(460px, 108vw);
-    }
-    .words {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 16px 24px 0;
-    }
-    h1 {
-      font-size: 40px;
-    }
-  }
-</style>
+  <section id="finder" aria-labelledby="finder-title">
+    <div class="tools">
+      <h2 id="finder-title" aria-live="polite">
+        {books.length} books
+      </h2>
+      <button id="close-finder" class="only-3d" type="button">
+        Close
+      </button>
+      <input
+        id="query"
+        class="only-3d"
+        type="search"
+        placeholder="Title, author or subject"
+        aria-label="Search the books"
+      />
+      <div id="subjects" class="only-3d" role="group" aria-label="Subject">
+        <button type="button" data-subject="" aria-pressed="true">
+          All
+        </button>
+        {Object.entries(subjectNames).map(([id, name]) => (
+          <button type="button" data-subject={id} aria-pressed="false">
+            {name.split(' and ')[0]}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div id="shelf">
+      {groups.map((group) => (
+        <section id={`books-${group.id}`} data-first={group.first}>
+          <h3>{group.name}</h3>
+          <ul>
+            {group.books.map((book, i) => (
+              <li>
+                <a
+                  href={book.url}
+                  data-book={group.first + i}
+                  data-subject={book.subject}
+                >
+                  {book.title}
+                  <span>{book.author}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p id="none" hidden>
+        No book matches. Try an author or a subject.
+      </p>
+    </div>
+  </section>
+</RoomLayout>

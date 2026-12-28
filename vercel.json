@@ -35,7 +35,7 @@
       ]
     },
     {
-      "source": "/(story|rio|typewriter|artwork)/(.*)",
+      "source": "/(room|story|rio|typewriter|artwork)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -64,11 +64,6 @@
   ],
   "redirects": [
     {
-      "source": "/about",
-      "destination": "/",
-      "permanent": true
-    },
-    {
       "source": "/strava",
       "destination": "/",
       "permanent": true
@@ -80,11 +75,6 @@
     },
     {
       "source": "/projects/:path*",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/about/",
       "destination": "/",
       "permanent": true
     },
