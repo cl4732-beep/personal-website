@@ -90,7 +90,7 @@ test('one slider takes the room into the evening and is remembered', async ({
   await expect(page.locator('html')).toHaveClass(/night/);
 });
 
-test('the opening never blocks a visitor who already clicked', async ({
+test('the opening never blocks a visitor who moves on at once', async ({
   page,
 }) => {
   await page.goto('/?scale=0.2');
@@ -101,7 +101,9 @@ test('the opening never blocks a visitor who already clicked', async ({
     undefined,
     { timeout: 45_000 },
   );
-  await link.click({ force: true });
+  // The labels have not opened yet, but the keyboard can already use them.
+  await link.focus();
+  await page.keyboard.press('Enter');
   await expect(page.locator('main h1')).toHaveText(/essays/);
 });
 
