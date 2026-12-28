@@ -1,171 +1,262 @@
 import { test, expect } from '@playwright/test';
+import { openRoom, withoutWebGL } from './helpers';
 
+test.setTimeout(90_000);
 const pages = [
   '/',
   '/writings/',
+  '/writings/paris/',
   '/books/',
-  '/writings/ramp-developing-the-ess-business-model/',
+  '/about/',
   '/404.html',
 ];
 
-test('home keeps the approved copy, company destinations and contact links', async ({
+test('the labels in the room lead in, and one button leads back out', async ({
   page,
 }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Clemente Lacerda',
-  );
-  await expect(page.getByText('Building AI projects')).toBeVisible();
-  await expect(page.getByText('Riza, Vectis and Stark Infra')).toBeVisible();
-  const footer = page.locator('#contact');
-  await expect(
-    footer.getByRole('link', { name: 'Email', exact: true }),
-  ).toHaveAttribute('href', 'mailto:clacerda27@gsb.columbia.edu');
-  await expect(
-    footer.getByRole('link', { name: 'X', exact: true }),
-  ).toHaveAttribute('href', 'https://x.com/cnmlml');
-  await expect(
-    page.getByRole('link', { name: /DJ FleetworX/ }),
-  ).toHaveAttribute('href', 'https://djfleetworx.com/');
-  const name = page.locator('#name-study');
-  await name.focus();
-  await page.keyboard.press('Enter');
-  await expect(name).toHaveAttribute('aria-expanded', 'true');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 960, height: 600 });
+  test.skip(!(await openRoom(page, '/', true)), 'No 3D in this browser');
+  const back = page.locator('#back');
+  await expect(back).toBeHidden();
+  for (const [label, path, heading] of [
+    ['Writing', '/writings/', /essays/],
+    ['Books', '/books/', /.+/],
+    ['About me', '/about/', /About me/],
+  ] as const) {
+    // The labels drift gently with the room, so they are never perfectly still.
+    await page.locator('#signs a', { hasText: label }).click({ force: true });
+    await expect(page).toHaveURL(new RegExp(`${path}(#.*)?$`));
+    await expect(page.locator('main h1')).toHaveText(heading);
+    await expect(back).toHaveText('Whole room');
+    await back.click();
+    await expect(page.locator('#signs a').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveTitle('Clemente Lacerda');
+  }
+});
+
+test('browser back and forward, and Escape, move one step', async ({
+  page,
+}) => {
+  test.skip(!(await openRoom(page, '/')), 'No 3D in this browser');
+  await page.locator('#signs a', { hasText: 'Writing' }).click();
+  await page.locator('#records a', { hasText: 'Paris' }).click();
+  await expect(page.locator('#sheet h1')).toHaveText('Paris');
+  await page.goBack();
+  await expect(page.locator('#records')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#sheet h1')).toHaveText('Paris');
+  await expect(page).toHaveTitle('Paris');
   await page.keyboard.press('Escape');
-  await expect(name).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#records')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#signs a').first()).toBeVisible();
 });
 
-test('the Rio drawing goes to a place and back, or stays a picture', async ({
+test('the train stops at five places and Paris leads to its essay', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
-  await page.goto('/');
-  const rio = page.locator('#rio');
-  await expect(rio).toHaveAttribute('data-mode', /moving|still/, {
-    timeout: 30_000,
-  });
-  if ((await rio.getAttribute('data-mode')) === 'still') {
-    await expect(rio.getByRole('button')).toHaveCount(0);
-    await expect(rio.getByRole('img')).toBeVisible();
-    return;
-  }
-  await rio.getByRole('button', { name: 'Take me somewhere' }).click();
-  await expect(rio.getByRole('status')).toContainText('Guanabara Bay');
-  await rio.getByRole('button', { name: 'Back to the whole bay' }).click();
-  await expect(rio.getByRole('status')).toContainText('Rio de Janeiro');
-});
-
-test('without WebGL, Rio stays a picture and offers no dead controls', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
-  await page.goto('/');
-  const rio = page.locator('#rio');
-  await expect(rio).toHaveAttribute('data-mode', 'still');
-  await expect(rio.getByRole('button')).toHaveCount(0);
-  await expect(rio.getByRole('status')).not.toContainText('Drag');
-  await expect(rio.getByRole('img')).toBeVisible();
-});
-
-test('city drawings open at full size and return focus on close', async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await page.goto('/');
-  const drawings = page.locator('.places [data-artwork]');
-  await expect(drawings).toHaveCount(4);
-  for (const drawing of await drawings.all()) {
-    await drawing.click();
-    await expect(page.locator('#artwork-image')).toBeVisible();
-    expect(
-      await page
-        .locator('#artwork-image')
-        .evaluate((img: HTMLImageElement) => img.naturalWidth),
-    ).toBeGreaterThanOrEqual(1000);
-    await page.keyboard.press('Escape');
-    await expect(drawing).toBeFocused();
-  }
-});
-
-test('a drawing that cannot load says so', async ({ page }) => {
-  await page.route('**/artwork/paris.webp', (route) => route.abort());
-  await page.goto('/');
-  await page.locator('[data-artwork-title="Paris"]').click();
-  await expect(page.locator('#artwork-loading')).toContainText(
-    'could not load',
+  test.skip(!(await openRoom(page, '/about/')), 'No 3D in this browser');
+  await expect(page.locator('[data-stop]')).toHaveCount(5);
+  const singapore = page.getByRole('button', { name: 'Singapore' });
+  await singapore.click();
+  await expect(singapore).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-row][data-on] b')).toHaveText('Singapore');
+  await expect(page.getByRole('link', { name: /Email/ })).toHaveAttribute(
+    'href',
+    'mailto:clacerda27@gsb.columbia.edu',
   );
-  await expect(page.locator('#artwork-image')).toBeHidden();
+  await expect(page.getByRole('link', { name: /FleetworX/ })).toHaveAttribute(
+    'href',
+    'https://djfleetworx.com/',
+  );
+  await page.getByRole('link', { name: 'A week that became an essay' }).click();
+  await expect(page.locator('#sheet h1')).toHaveText('Paris');
 });
 
-test('drawing zoom works from the buttons and the keyboard', async ({
+test('one slider takes the room into the evening and is remembered', async ({
   page,
 }) => {
+  test.skip(!(await openRoom(page, '/')), 'No 3D in this browser');
+  const light = page.getByRole('slider', { name: /Light/ });
+  await expect(light).toHaveAttribute('aria-valuetext', 'Golden hour');
+  await light.fill('700');
+  await expect(light).toHaveAttribute('aria-valuetext', 'Lamplight');
+  await expect(page.locator('html')).toHaveClass(/night/);
+  await light.fill('1000');
+  await expect(light).toHaveAttribute('aria-valuetext', 'Lamplight, crackle');
+  await page.goto('/about/?scale=0.2');
+  await expect(page.locator('html')).toHaveClass(/night/);
+});
+
+test('the opening never blocks a visitor who already clicked', async ({
+  page,
+}) => {
+  await page.goto('/?scale=0.2');
+  const link = page.locator('#signs a').first();
+  await link.waitFor({ state: 'attached' });
+  await page.waitForFunction(
+    () => !document.documentElement.matches('.three:not(.ready)'),
+    undefined,
+    { timeout: 45_000 },
+  );
+  await link.click({ force: true });
+  await expect(page.locator('main h1')).toHaveText(/essays/);
+});
+
+test('with reduced motion nothing slides, pages just change', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  test.skip(!(await openRoom(page, '/')), 'No 3D in this browser');
+  await page.locator('#signs a', { hasText: 'Writing' }).click();
+  await expect(page.locator('#records')).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.locator('#records a').first().click();
+  await expect(page.locator('#sheet h1')).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('without 3D every page is a plain, linked document', async ({ page }) => {
+  await withoutWebGL(page);
   await page.goto('/');
-  await page.locator('[data-artwork-title="New York"]').click();
-  await expect(page.locator('#artwork-image')).toBeVisible();
-  await page.locator('#artwork-plus').click();
-  await expect(page.locator('#artwork-zoom')).toHaveText('1.4×');
-  await page.keyboard.press('+');
-  await expect(page.locator('#artwork-zoom')).toHaveText('2×');
-  await page.locator('#artwork-reset').click();
-  await expect(page.locator('#artwork-zoom')).toHaveText('1×');
-  await page.locator('#artwork-close').click();
-  await expect(page.locator('#artwork-viewer')).not.toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: /Writing/ }).click();
+  await expect(page.locator('#records li')).toHaveCount(9);
+  await page.getByRole('link', { name: /Paris/ }).click();
+  await expect(page.locator('.prose')).toContainText('week in Paris');
+  await page.goto('/books/');
+  await expect(page.locator('#shelf li')).toHaveCount(122);
+  await expect(page.locator('#shelf')).toBeVisible();
+  await page.goto('/about/');
+  await expect(page.locator('#about')).toContainText('Riza, Vectis and Stark');
 });
 
-test('every page has the menu, one main heading and a working Contact link', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
-  for (const path of pages.filter((path) => path !== '/writings/')) {
+test('every page has one main heading', async ({ page }) => {
+  await withoutWebGL(page);
+  for (const path of pages) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    const menu = page.getByRole('navigation', { name: 'Main' });
-    await expect(menu.getByRole('link')).toHaveText([
-      'Writing',
-      'Books',
-      'Contact',
-    ]);
-    await menu.getByRole('link', { name: 'Contact' }).click();
-    await expect(page.locator('#contact')).toBeInViewport();
+    await expect(page.locator('h1'), path).toHaveCount(1);
   }
 });
 
-for (const width of [1440, 820, 390, 320])
-  test(`no page scrolls sideways or has a tiny target at ${width}px`, async ({
+for (const [width, height] of [
+  [1440, 900],
+  [820, 1180],
+  [390, 844],
+  [320, 640],
+])
+  test(`nothing spills over or is too small to press at ${width}px`, async ({
     page,
   }) => {
-    test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width, height: 800 });
+    await page.setViewportSize({ width, height });
     for (const path of pages) {
-      await page.goto(path);
-      const app = { '/books/': '#story', '/writings/': '#paper' }[path];
-      if (app)
-        await expect(page.locator(app)).toHaveAttribute('data-ready', '');
-      const found = await page.evaluate(() => ({
-        sideways:
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-        // Links inside a sentence are exempt, as in WCAG 2.5.8.
-        tiny: [
-          ...document.querySelectorAll<HTMLElement>(
-            'button,input,summary,nav a',
-          ),
-        ]
-          .map((el) => ({ el, box: el.getBoundingClientRect() }))
-          .filter(({ box }) => box.width && (box.width < 24 || box.height < 24))
-          .map(({ el }) => el.textContent!.trim()),
-      }));
-      expect(found, path).toEqual({ sideways: false, tiny: [] });
+      await openRoom(page, path);
+      const found = await page.evaluate(() => {
+        const seen = (el: Element) =>
+          el.checkVisibility({ visibilityProperty: true });
+        return {
+          sideways:
+            document.documentElement.scrollWidth > innerWidth ||
+            document.body.scrollWidth > innerWidth,
+          // Links inside a sentence are exempt, as in WCAG 2.5.8.
+          small: [...document.querySelectorAll('button,input,a')]
+            .filter((el) => seen(el) && !el.closest('.prose,.skip'))
+            .map((el) => ({ el, box: el.getBoundingClientRect() }))
+            .filter(({ box }) => box.width < 24 || box.height < 24)
+            .map(({ el }) => el.textContent!.trim()),
+          // Controls that float over the room must stay on the screen.
+          lost: [
+            ...document.querySelectorAll('#back,#light,#line,#stops,#signs a'),
+          ]
+            .filter((el) => seen(el))
+            .map((el) => ({ el, box: el.getBoundingClientRect() }))
+            .filter(
+              ({ box }) =>
+                box.left < 0 ||
+                box.right > innerWidth + 1 ||
+                box.top < 0 ||
+                box.bottom > innerHeight + 1,
+            )
+            .map(({ el }) => el.id || el.textContent!.trim()),
+        };
+      });
+      const plain = await page.evaluate(
+        () => !document.documentElement.classList.contains('three'),
+      );
+      expect({ ...found, lost: plain ? [] : found.lost }, path).toEqual({
+        sideways: false,
+        small: [],
+        lost: [],
+      });
     }
   });
 
-test('sitemap, robots, feed and share images are all reachable', async ({
+for (const light of ['0.2', '1'])
+  test(`words on every panel have enough contrast, light ${light}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem('room-light', value),
+      light,
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const path of [
+      '/writings/',
+      '/writings/paris/',
+      '/books/',
+      '/about/',
+    ]) {
+      const room = await openRoom(page, path);
+      if (room && path === '/books/') await page.locator('#find').click();
+      const weak = await page.evaluate(() => {
+        const context = document.createElement('canvas').getContext('2d', {
+          willReadFrequently: true,
+        })!;
+        const rgb = (color: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data];
+        };
+        const light = (c: number[]) => {
+          const [r, g, b] = c.slice(0, 3).map((v) => {
+            v /= 255;
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const out: string[] = [];
+        for (const el of document.querySelectorAll('body *')) {
+          const own = [...el.childNodes].some(
+            (n) => n.nodeType === 3 && n.textContent!.trim(),
+          );
+          if (!own || !el.checkVisibility({ visibilityProperty: true }))
+            continue;
+          let box: Element | null = el;
+          while (box && rgb(getComputedStyle(box).backgroundColor)[3] < 255)
+            box = box.parentElement;
+          // Words over the moving room itself are checked by eye.
+          if (!box || (box === document.body && !el.closest('.prose')))
+            continue;
+          if (box === document.documentElement) continue;
+          const a = light(rgb(getComputedStyle(el).color)),
+            b = light(rgb(getComputedStyle(box).backgroundColor)),
+            ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          if (ratio < 4.5)
+            out.push(
+              `${el.textContent!.trim().slice(0, 30)}: ${ratio.toFixed(2)}`,
+            );
+        }
+        return out;
+      });
+      expect(weak, path).toEqual([]);
+    }
+  });
+
+test('sitemap, robots, feed, fonts and share images are all reachable', async ({
   page,
   request,
 }) => {
@@ -173,13 +264,20 @@ test('sitemap, robots, feed and share images are all reachable', async ({
   const paths = [
     ...sitemap.matchAll(/<loc>https:\/\/lacerda\.cl(.*?)<\/loc>/g),
   ];
-  expect(paths.length).toBeGreaterThanOrEqual(12);
+  expect(paths.length).toBeGreaterThanOrEqual(13);
   for (const [, path] of paths)
     expect((await request.get(path)).status(), path).toBe(200);
   expect(await (await request.get('/robots.txt')).text()).toContain(
     'sitemap.xml',
   );
   expect((await request.get('/rss.xml')).status()).toBe(200);
+  const room = await (await request.get('/room.json')).json();
+  expect(room.essays.length).toBe(9);
+  expect(room.books.length).toBe(122);
+  expect(new Set(room.books.map((book: { id: string }) => book.id)).size).toBe(
+    122,
+  );
+  await withoutWebGL(page);
   await page.goto('/writings/paris/');
   const image = await page
     .locator('meta[property="og:image"]')

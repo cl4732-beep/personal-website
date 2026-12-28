@@ -121,6 +121,7 @@ button {
   cursor: pointer;
   min-height: 44px;
   padding: 0 12px;
+  border-radius: 10px;
 }
 a {
   color: inherit;

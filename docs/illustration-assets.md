@@ -27,3 +27,7 @@ The original binding atlas, wooden plank, paper card, branch, village and city d
 - After building the Writing page, `node scripts/export-typewriter-drawing.mjs` regenerates the finished standalone typewriter and updates the local build copy.
 - Update dimensions in `src/data/artwork.ts` and the vase thumbnail override in `CityDrawing.astro` if a drawing's crop changes. Preserve transparent silhouettes and the visible shelf-contact anchor.
 - Exported full drawings load only after expansion; thumbnails and shared material atlases belong to the initial page budget. Do not inline full-size raster drawings into the page HTML.
+
+## December 28, 2026: the room's window
+
+The five places in the window (`public/room/<place>-{sky,far,mid,near}.webp`) are generated paintings, cut into four layers so they can move at different depths. They are artistic views, not photographs. Everything else in the room (furniture, record sleeves, book spines and covers) is drawn in code in `src/room/`; covers are typographic interpretations, not reproductions of published editions.

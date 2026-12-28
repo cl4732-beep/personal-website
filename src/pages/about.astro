@@ -5,7 +5,7 @@ import { companies, footerLinks, intro, places } from '../data/site';
 const short = (href: string) =>
   href
     .replace(/^(mailto:|https:\/\/(www\.)?)/, '')
-    .replace(/^(linkedin\.com\/in|strava\.com\/athletes|x\.com)\//, '');
+    .replace(/^(linkedin\.com\/in|x\.com)\//, '');
 ---
 
 <RoomLayout
@@ -52,9 +52,9 @@ const short = (href: string) =>
           >
             <b>{link.label}</b>
             <span>
-              {link.label === 'RSS'
-                ? 'New essays in a reader'
-                : short(link.href)}
+              {{ RSS: 'New essays in a reader', Strava: 'Runs and rides' }[
+                link.label
+              ] ?? short(link.href)}
             </span>
           </a>
         </li>

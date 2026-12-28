@@ -31,7 +31,7 @@ const day = (d: Date) =>
 const facts = [
   theme?.name,
   day(date),
-  `${readingMinutes(essay)} min`,
+  `${readingMinutes(essay)}&nbsp;min`,
   updated && `updated ${day(updated)}`,
 ]
   .filter(Boolean)

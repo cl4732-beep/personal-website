@@ -87,6 +87,7 @@ export function createDeep(room, D) {
     was = false,
     since = 0,
     warm = 0,
+    ready = null,
     jump = null;
   const swoop = (t) => 1 - Math.pow(1 - Math.pow(clamp(t), 1.6), 3.2);
   const at = new T.Vector3();
@@ -134,7 +135,10 @@ export function createDeep(room, D) {
         if (n - warm > 90 && !room.flying && !on) {
           warm = n;
           for (let i = S.cur; i < Math.min(B.length, S.cur + 17); i++)
-            if (ensure(i)) break;
+            if (ensure(i)) {
+              if (!ready) ready = R.compileAsync(sc, cam).catch(() => {});
+              break;
+            }
         }
         return;
       }

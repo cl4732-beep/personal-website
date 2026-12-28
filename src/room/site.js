@@ -1032,7 +1032,7 @@ function hang() {
     { W, H } = room;
   $$('#signs a').forEach((a, i) => {
     const [x, y, z] = [
-        [1.02, p ? 2.62 : 2.6, 0.08],
+        [1.02, p ? 2.7 : 2.6, 0.08],
         [0, 0.62, 0.38],
         [W0.x, W0.y - 0.5, 0.08],
       ][i],
@@ -1042,8 +1042,8 @@ function hang() {
     a.style.transform = `translate(${clamp(px - w / 2, 12, W - w - 8)}px,${clamp(py - h / 2, 60, H - h - 66)}px)`;
   });
   const hello = $('#hello'),
-    [x, y] = room.spot(p ? -2.08 : 0.98, p ? 3.6 : 3.3, 0.01),
-    [x2] = room.spot(p ? 1.95 : 2.4, 3.3, 0.01),
+    [x, y] = room.spot(p ? -2.08 : 0.98, p ? 3.98 : 3.3, 0.01),
+    [x2] = room.spot(p ? 2.02 : 2.4, 3.3, 0.01),
     wide = Math.max(190, x2 - x);
   if (Math.abs((hang.w ?? 0) - wide) > 2)
     hello.style.width = (hang.w = wide) + 'px';
@@ -1100,6 +1100,7 @@ async function start() {
   fit();
   new ResizeObserver(fit).observe(root);
   addEventListener('resize', fit);
+  await room.prepare();
   room.onframe = hang;
   const opening =
     v == 'room' && !calm.matches && !sessionStorage.getItem('seen');

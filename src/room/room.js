@@ -961,7 +961,7 @@ export function createRoom(canvas, D, calm) {
         two ? ['Clemente', 'Lacerda'] : ['Clemente Lacerda'],
         L.letter,
       );
-    const w = two ? 3.7 : 3.05,
+    const w = two ? 6.3 : 3.05,
       asp = h / 2048;
     nameM.map?.dispose();
     const t = tex(c);
@@ -973,7 +973,7 @@ export function createRoom(canvas, D, calm) {
     nameP.scale.set(w, w * asp, 1);
     nameP.position.set(
       (two ? -2.1 : -2.24) + w / 2,
-      (two ? 3.72 : 2.98) + (w * asp) / 2 - 0.02,
+      (two ? 4.02 : 2.98) + (w * asp) / 2 - 0.02,
       0.005,
     );
   }
@@ -1114,7 +1114,7 @@ export function createRoom(canvas, D, calm) {
         );
     } else if (s == 'window')
       frame(WIN.x, WIN.y + 0.02, WIN.w + 0.5, WIN.h + 0.36);
-    else p ? frame(-0.07, 2.42, 4.5, 5.5) : frame(0.06, 1.67, 5.1, 3.62);
+    else p ? frame(-0.07, 2.95, 4.5, 5.5) : frame(0.06, 1.67, 5.1, 3.62);
   }
   const CR = V3(0.9, 1.72, 1.5); // where the crate stands, in front of the ledges
   function size(w, h) {
@@ -1189,13 +1189,14 @@ void main(){
     ),
   );
 
-  let awake = 0,
+  let closed = true,
+    awake = 0,
     last = 0,
     busy = false,
     slow = 0;
   const wake = (ms = 1200) => {
     awake = Math.max(awake, performance.now() + ms);
-    if (!busy && !document.hidden) {
+    if (!closed && !busy && !document.hidden) {
       busy = true;
       last = performance.now();
       requestAnimationFrame(tick);
@@ -1711,6 +1712,26 @@ void main(){
         wide.filter((m) => set.has(m.userData.i)),
         Math.min(40, 500 / set.size),
       ),
+    /** Build every shader in the background, so nothing freezes, then start drawing. */
+    async prepare() {
+      const build = async (target, what, from) => {
+        R.setRenderTarget(target);
+        const done = R.compileAsync(what, from);
+        R.setRenderTarget(null);
+        await Promise.race([
+          done,
+          new Promise((r) => setTimeout(r, 6000)),
+        ]).catch(() => {});
+      };
+      R.debug.checkShaderErrors = false;
+      cam.layers.enable(1);
+      await Promise.all([build(rt, scene, cam), build(null, post, ocam)]);
+      cam.layers.set(0);
+      closed = false;
+      wake(900);
+      // records and books in the hand are drawn straight to the screen: ready those too
+      setTimeout(() => build(null, scene, cam), calm.matches ? 0 : 3200);
+    },
     // The opening: we are looking at the view, pull back, and it was a window all along.
     open() {
       S.view = 'room';

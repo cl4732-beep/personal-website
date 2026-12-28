@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
+const local = ['/usr/bin/chromium', '/opt/pw-browsers/chromium'].find((path) =>
+  existsSync(path),
+);
 export default defineConfig({
   testDir: './tests/browser',
   fullyParallel: true,
@@ -15,9 +18,11 @@ export default defineConfig({
       name: 'chromium',
       use: {
         browserName: 'chromium',
-        launchOptions: existsSync('/usr/bin/chromium')
-          ? { executablePath: '/usr/bin/chromium' }
-          : {},
+        launchOptions: {
+          // Software 3D, so the room can be tested on machines without a GPU.
+          args: ['--enable-unsafe-swiftshader'],
+          ...(local ? { executablePath: local } : {}),
+        },
       },
     },
     ...(process.env.CROSS_BROWSER === '1'
