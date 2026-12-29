@@ -18,10 +18,10 @@ const CAST = [
 ];
 // what holds each one's attention, and from when. `you`, `cub`, `far`, `down`, another wolf's name, or `sleep`
 const TABLE = {
-  father: [[-99, 'you'], [6.7, 'cub'], [9.4, 'you'], [12.3, 'cub'], [13.9, 'you'], [15.1, 'cub'], [24.6, 'you'], [32.4, 'black']],
-  mother: [[-99, 'cub'], [3.9, 'black'], [6.3, 'grey'], [8.1, 'cub'], [16.2, 'black'], [17.6, 'cub'], [26.2, 'grey'], [29.0, 'you']],
-  black: [[-99, 'mother'], [1.4, 'you'], [3.0, 'tail'], [15.05, 'cub'], [19.0, 'mother'], [21.3, 'cub'], [27.4, 'you'], [30, 'tail']],
-  grey: [[-99, 'sleep'], [15.0, 'cub'], [17.4, 'sleep'], [21.2, 'cub'], [28.2, 'you'], [31.5, 'mother']],
+  father: [[-99, 'you'], [6.7, 'cub'], [9.4, 'you'], [12.3, 'cub'], [13.9, 'you'], [15.1, 'cub'], [24.6, 'you'], [32.4, 'black'], [38, 'you'], [44, 'cub'], [57.6, 'bird'], [67.2, 'you'], [70, 'far']],
+  mother: [[-99, 'cub'], [3.9, 'black'], [6.3, 'grey'], [8.1, 'cub'], [16.2, 'black'], [17.6, 'cub'], [26.2, 'grey'], [29.0, 'you'], [34, 'black'], [40, 'cub'], [46, 'grey'], [58.0, 'bird'], [61.8, 'cub'], [65.4, 'bird'], [69, 'grey']],
+  black: [[-99, 'mother'], [1.4, 'you'], [3.0, 'tail'], [15.05, 'cub'], [19.0, 'mother'], [21.3, 'cub'], [27.4, 'you'], [30, 'tail'], [36, 'cub'], [41, 'tail'], [47, 'mother'], [52, 'bird'], [67.6, 'tail']],
+  grey: [[-99, 'sleep'], [15.0, 'cub'], [17.4, 'sleep'], [21.2, 'cub'], [28.2, 'you'], [31.5, 'mother'], [36, 'sleep'], [58.4, 'bird'], [62, 'sleep'], [68, 'you']],
 };
 const LATER = { father: ['you', 'cub', 'far', 'you', 'mother', 'cub'], mother: ['cub', 'grey', 'you', 'black', 'cub', 'sleep'], black: ['tail', 'you', 'cub', 'tail', 'grey', 'mother'], grey: ['sleep', 'cub', 'you', 'sleep', 'mother', 'black'] }, LONG = { father: 6.5, mother: 5, black: 4, grey: 6 };
 for (const k in TABLE) { let t = TABLE[k].at(-1)[0] + 4, was = TABLE[k].at(-1)[1]; const s = k.length * 13; for (let i = 0; i < 260; i++) { const L = LATER[k]; let n = L[Math.floor(h(s + i) * L.length)]; if (n == was) n = L[(L.indexOf(n) + 1 + Math.floor(h(s + i + 500) * 3)) % L.length]; TABLE[k].push([t, n]); was = n; t += LONG[k] * (0.6 + 0.9 * h(s + i + 900)); } }
@@ -33,6 +33,7 @@ export function createPack({ cub, wolf }) {
   /** the thing itself, in the room */
   const place = (name, m, t) => {
     if (name == 'cub') { const s = star(t); return [X0 + s.x, s.y + (s.z > -0.1 ? 0.42 : 0.52), s.z]; }
+    if (name == 'bird') { const b = api.bird?.() || [0.5, 2.9, -0.3]; return [X0 + b[0], b[1], b[2]]; }
     if (name == 'you') return [X0 - 0.5 + you[0] * 2.2, 1.25 + you[1] * 1.2, 4.6];
     if (name == 'far') return [X0 - 6, 1.5, -3]; if (name == 'tail') return [X0 + 0.80, 1.06, -3.3]; if (name == 'sleep') return null;
     const o = by[name]; return [X0 + o.at[0], o.g + (o.id == 'father' ? 1.12 : o.id == 'mother' ? 0.68 : 0.35), o.at[1]];
@@ -75,8 +76,8 @@ export function createPack({ cub, wolf }) {
   };
   /** his tail is the toy, and he lets it happen */
   const TAIL = (t) => { const K = TABLE.black; let i = K.length - 1; while (i > 0 && K[i][0] > t) i--; const u = t - K[i][0], on = K[i][1] == 'tail' ? 1 : 0; return 5 * sin(t * 0.8) + 3 * sin(t * 0.37) + on * (22 * track([[0.6, 0], [0.9, 1, 'snap'], [1.95, 1], [2.05, -0.5, 'snap'], [2.7, 0, 'soft']], u)); };
-  return {
-    all, by,
+  const api = {
+    all, by, bird: null,
     set(t, x0, cubAt, pointer) {
       X0 = x0; star = cubAt; you = pointer; for (const m of all) {
         const P = ACT[m.id](m, Math.max(t, 0)); if (t < 0) { P.open = m.id == 'grey' ? 0 : 1; }
@@ -88,4 +89,5 @@ export function createPack({ cub, wolf }) {
     /** where a wolf's nose is, for its breath */
     nose(id, v) { const m = by[id]; return v.set(m.adult ? 0.53 : 0.32, m.adult ? 0.70 : 0.38, 0).applyMatrix4(m.A.bones[m.A.ix.head].m).applyMatrix4(m.A.group.matrixWorld); },
   };
+  return api;
 }

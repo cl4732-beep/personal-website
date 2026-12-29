@@ -1,6 +1,6 @@
 // use.cjs w h [reduce] : the page as a person uses it
 const {chromium}=require('playwright');(async()=>{const[w,h,rm]=process.argv.slice(2);const tag=w+(rm||'');const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:+w,height:+h},reducedMotion:rm?'reduce':'no-preference'});const out=[];p.on('pageerror',e=>out.push('ERR '+e.message));p.on('console',m=>/error|warn/i.test(m.type())&&!/Canvas2D|GPU stall|KHR_par|program not valid|swiftshader|404/i.test(m.text())&&out.push(m.text().slice(0,200)));p.on('response',r=>r.status()>=400&&out.push(r.status()+' '+r.url()));
-await p.goto('http://localhost:4501/page/out/?scale=.5');await p.waitForSelector('body.ready',{timeout:50000});
+await p.goto('http://localhost:4501/page/out/?scale='+(process.env.SC||.5)+'');await p.waitForSelector('body.ready',{timeout:50000});
 out.push('scroll x '+await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
 out.push('small '+await p.evaluate(()=>[...document.querySelectorAll('button,input,a')].filter(e=>{const r=(e.closest('label')||e).getBoundingClientRect();return r.width&&(r.height<24||r.width<24)}).map(e=>e.textContent||e.id).join('|')));
 const n0=await p.evaluate(()=>__lab.now);await p.waitForTimeout(3500);const n1=await p.evaluate(()=>__lab.now);out.push('plays '+(n1-n0).toFixed(2));
