@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { openRoom } from './helpers';
 
 /* The painted wall. Drawing it without a graphics card is slow, so these tests look at
-   its clock and its controls, and give it time. */
-test.describe.configure({ timeout: 90_000 });
+   its clock and its controls, and give it time: loading alone takes 40 seconds here, and
+   twice that on the machines that check a pull request. */
+test.describe.configure({ timeout: 180_000 });
 
 async function openWall(page: Page, path = '/', motion = true, told = true) {
   if (told)
@@ -13,7 +14,7 @@ async function openWall(page: Page, path = '/', motion = true, told = true) {
 }
 const wallReady = (page: Page) =>
   page.waitForFunction(() => (window as any).__room?.wall?.ready, undefined, {
-    timeout: 60_000,
+    timeout: 120_000,
   });
 const wall = (page: Page) =>
   page.evaluate(() => {
