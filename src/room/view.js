@@ -31,7 +31,9 @@ const frag = `varying vec2 u;uniform sampler2D a,b,c,d;uniform float t,gust,w,k,
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float X(float W,float x){float vw=asp*900./W;return k*(1.-vw)+x*vw;}
-vec4 L(sampler2D s,float W,vec2 p,float bl){float x=X(W,p.x);vec4 q=vec4(0.);for(int i=0;i<5;i++){vec4 e=texture2D(s,vec2(x+(float(i)-2.)*bl,p.y));e.rgb*=e.a;q+=e;}q/=5.;return vec4(q.rgb/max(q.a,.001),q.a);}
+vec4 L(sampler2D s,float W,vec2 p,float bl){float x=X(W,p.x);
+ // only the way from one city to another is blurred; standing still, one look is the same as five
+ if(bl<=0.)return texture2D(s,vec2(x,p.y));vec4 q=vec4(0.);for(int i=0;i<5;i++){vec4 e=texture2D(s,vec2(x+(float(i)-2.)*bl,p.y));e.rgb*=e.a;q+=e;}q/=5.;return vec4(q.rgb/max(q.a,.001),q.a);}
 vec3 relight(vec3 c,float lamps){vec3 up=il1/il0,r=c*up;float far=smoothstep(1.25,2.2,max(up.r,max(up.g,up.b))),m=max(r.r,max(r.g,r.b)),over=max(0.,m-.58);r=mix(r,mix(r*(.58+.34*(1.-exp(-over/.34)))/max(m,.58),vec3(dot(r,vec3(.35,.5,.15)))*(.58+.34*(1.-exp(-over/.34)))/max(m,.58),min(.55,.18+over*.35)),far*step(.58,m));r=mix(r,mix(vec3(dot(r,vec3(.3,.55,.15))),r,.86),far);float g=lit*lamps*smoothstep(.86,.96,c.r)*smoothstep(.58,.72,c.g)*smoothstep(.16,.32,c.r-c.b);return mix(r,mix(vec3(.62,.68,.74)*il1,c*1.05,night),g);}
 vec3 city(vec3 c,vec2 p,float W){if(lit>.5)return c;vec2 q=vec2(X(W,p.x)*W/15.,p.y*900./19.),i=floor(q),f=fract(q)-.5;float m=step(.74,h(i))*smoothstep(.34,.16,max(abs(f.x)*1.2,abs(f.y)))*smoothstep(band.x,band.x+.03,p.y)*smoothstep(band.y,band.y-.08,p.y);return mix(c,mix(vec3(1.,.72,.38),vec3(1.,.9,.62),h(i+7.)),m*night*.92);}
 void main(){vec2 p=u;float g=.5+.5*sin(t*.9)*sin(t*.37+1.);float am=.12+w*(.6+.3*g);
@@ -170,8 +172,8 @@ export function createView(R, asp, calm, loaded = () => {}) {
     ready: () => get(PLACES[next ?? at]).n >= 4,
     /** Show the painting at once, without its fade-in. */
     show: () => (U.on.value = 1),
-    // look: pointer parallax from -1 to 1
-    draw(n, dt, look = 0) {
+    // look: pointer parallax from -1 to 1. `paint`: false lets the time pass without painting
+    draw(n, dt, look = 0, paint = true) {
       const ss = (a, b, v) => {
         v = Math.min(1, Math.max(0, (v - a) / (b - a)));
         return v * v * (3 - 2 * v);
@@ -224,6 +226,7 @@ export function createView(R, asp, calm, loaded = () => {}) {
       U.v.value = calm()
         ? 0
         : Math.min(1, Math.max(0, Math.abs(spd) * 1.5 - 0.03));
+      if (!paint) return;
       R.setRenderTarget(rt);
       R.render(sc, cam);
       R.setRenderTarget(null);

@@ -1350,18 +1350,6 @@ function speed() {
 }
 
 // ---------------- start ----------------
-/** The painting on the page is already drawing back: how large it is, and how fast it shrinks. */
-function posterNow() {
-  const a = $('#poster')?.getAnimations?.()[0],
-    { duration } = a?.effect.getTiming() ?? {},
-    [from, to] = a?.effect.getKeyframes().map((f) => +f.scale) ?? [];
-  if (!a || !(from > to)) return {};
-  const u = clamp(a.currentTime / duration);
-  return {
-    zoom: from + (to - from) * u,
-    rate: u < 1 ? ((from - to) / duration) * 1000 : 0,
-  };
-}
 async function start() {
   if (!root.classList.contains('three')) return;
   // Reading comes first: an essay opened directly shows its words before the room exists.
@@ -1420,6 +1408,9 @@ async function start() {
   fit();
   new ResizeObserver(fit).observe(root);
   addEventListener('resize', fit);
+  const opening =
+    v == 'room' && !calm.matches && !sessionStorage.getItem('seen');
+  if (opening) room.learn();
   await room.prepare();
   room.onframe = () => {
     wallFrame();
@@ -1427,8 +1418,6 @@ async function start() {
     if (meter) meter();
     if (room.keep.held && room.keep.out > 0.9) root.classList.add('landed');
   };
-  const opening =
-    v == 'room' && !calm.matches && !sessionStorage.getItem('seen');
   try {
     sessionStorage.setItem('seen', '1');
   } catch {}
@@ -1441,14 +1430,14 @@ async function start() {
   $('#light').hidden = false;
   if (opening) {
     if (visit.n == 0) {
-      room.open(posterNow());
-      signs(2050);
-      rise($('#hello p'), 1800, 36);
+      room.open();
+      signs(3700);
+      rise($('#hello p'), 3500, 36);
       move(
         $('#light'),
         [{ transform: 'translateY(200%)' }, { transform: 'none' }],
         900,
-        { delay: 2300 },
+        { delay: 4000 },
       );
     }
   }

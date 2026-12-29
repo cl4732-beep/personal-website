@@ -256,30 +256,60 @@ html:not(.three) #signs .pill {
 .three.night body {
   background: #2a2c40;
 }
-/* A first visit starts on the painting, already drawing back. The camera takes over from
-   it at the same size and speed, so there is one movement from the first moment. */
+/* A first visit starts on bare tiles, drawn here so that they are there at once. The room
+   takes over from the same place (CLOSE in room.js), and then the name is written on them. */
 #poster {
   display: none;
+  --tile: 27.44vh; /* 0.15 m of the 0.5466 m that fill the height */
+  --joint: #cfc9c0;
+}
+/* the shape at which the name takes two lines */
+@media (max-aspect-ratio: 95/100) {
+  #poster {
+    --tile: 6.25vw; /* 0.15 m of the 2.4 m that fill the width */
+  }
 }
 .three:not(.seen) #poster {
   display: block;
   position: absolute;
   inset: 0;
-  background: #6f8f8a url('/room/rio-opening.webp') center / cover;
-  will-change: scale;
-  animation: draw-back 8s linear both;
+  overflow: hidden;
+  /* on a phone a joint is thinner than a dot, so it is given at least part of one */
+  --a: max(0.7%, 0.35px);
+  --b: max(1.9%, 1px);
+  --lines:
+    var(--joint) var(--a), #0000 var(--b) calc(100% - var(--b)),
+    var(--joint) calc(100% - var(--a));
+  background:
+    linear-gradient(90deg, var(--lines)) 50% 50% / var(--tile) var(--tile),
+    linear-gradient(var(--lines)) 50% 50% / var(--tile) var(--tile),
+    #dcd9d5;
+}
+/* the sun finds the wall while the room is on its way */
+.three:not(.seen) #poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    197deg,
+    #fff3df00 22%,
+    #fff3df8c 34% 58%,
+    #fff3df00 74%
+  );
+  animation: sunrise 2.4s ease-out both;
+}
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    transform: translateX(-6%);
+  }
 }
 .three.night:not(.seen) #poster {
-  background-color: #39456b;
-  background-blend-mode: multiply;
+  background-color: #7a7a87;
+  --joint: #636169;
 }
-@keyframes draw-back {
-  from {
-    scale: 1.24;
-  }
-  to {
-    scale: 1;
-  }
+.three.night:not(.seen) #poster::after {
+  display: none;
 }
 #room {
   position: absolute;
@@ -293,6 +323,9 @@ html:not(.three) #signs .pill {
 .ready #room {
   opacity: 1;
   transition: opacity 0.2s;
+}
+.ready:not(.seen) #room {
+  transition-duration: 0.45s;
 }
 #room.hit {
   cursor: pointer;
@@ -327,6 +360,10 @@ html:not(.three) #signs .pill {
   flex-wrap: wrap;
   gap: 4px 18px;
   margin-top: 8px;
+}
+/* nothing can be picked up before there is a room */
+.three:not(.ready) body[data-view='room'] #keeps {
+  display: none;
 }
 @keyframes late {
   to {

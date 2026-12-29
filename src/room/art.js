@@ -796,5 +796,18 @@ export function lettering(lines, color) {
     if (Math.max(...lines.map((l) => g.measureText(l).width)) < 2020) break;
   }
   lines.forEach((l, i) => g.fillText(l, 8, z * 0.86 + i * z * 0.98));
-  return { c, h: Math.min(c.height, z * (1.12 + (lines.length - 1) * 0.98)) };
+  return {
+    c,
+    h: Math.min(c.height, z * (1.12 + (lines.length - 1) * 0.98)),
+    // how the letters stand, for whoever writes them by hand
+    set: {
+      g,
+      z,
+      lines: lines.map((text, i) => ({
+        text,
+        x: 8,
+        y: z * 0.86 + i * z * 0.98,
+      })),
+    },
+  };
 }
