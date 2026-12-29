@@ -544,31 +544,31 @@ export function rioRibbon() {
 
 // ---- Strava, 2023 to 2026
 export const YEARS = {
-  // hours a month. 2024 and 2026 are printed on Strava's Year in Sport; 2025 is measured from
+  // hours and active days, month by month. 2024 and 2026 are printed on Strava's Year in Sport; 2025 is measured from
   // its line (only May is labelled, the twelve add up to its 672); 2023 is added up from the
   // activities themselves, because there was no Year in Sport to copy.
   2023: {
     hours: 561,
     days: 332,
-    top: 'Top 1%',
+    active: [27, 22, 28, 26, 28, 29, 31, 28, 28, 30, 29, 26],
     months: [44, 33, 53, 52, 49, 55, 58, 46, 48, 44, 46, 33],
   },
   2024: {
     hours: 507,
     days: 337,
-    top: 'Top 1%',
+    active: [29, 28, 30, 30, 30, 28, 29, 30, 28, 29, 29, 17],
     months: [43, 41, 42, 41, 40, 35, 41, 44, 42, 51, 55, 32],
   },
   2025: {
     hours: 672,
     days: 347,
-    top: 'Top 0.4%',
+    active: [30, 28, 28, 30, 30, 30, 30, 30, 29, 28, 28, 26],
     months: [58, 53, 56, 62, 66, 46, 62, 60, 58, 49, 51, 51],
   },
   2026: {
     hours: 684,
     days: 333,
-    top: 'Top 1%',
+    active: [30, 26, 28, 28, 30, 29, 28, 28, 29, 27, 26, 24],
     months: [62, 53, 52, 51, 57, 59, 69, 57, 59, 54, 55, 50],
   },
 };
@@ -577,12 +577,12 @@ export function goldDisc(year) {
   const S = 768,
     o = S / 2,
     [h, g] = ctx(S),
-    { hours, top, months: m } = YEARS[year],
+    { hours, days, active, months: m } = YEARS[year],
     // every record has the same scale, so a bigger year fills more of its disc
     all = Math.max(
       ...Object.values(YEARS).map((y) => y.months.reduce((a, b) => a + b, 0)),
     ),
-    R0 = 372,
+    R0 = 350,
     R1 = 176;
   g.fillStyle = '#909090';
   g.fillRect(0, 0, S, S);
@@ -603,13 +603,34 @@ export function goldDisc(year) {
     g.stroke();
     r -= w;
   }
+  // the rim is the year itself: a mark for every active day, a gap for every day off
+  const len = active.map((_, i) => new Date(year, i + 1, 0).getDate()),
+    whole = len.reduce((a, b) => a + b, 0);
+  g.fillStyle = '#4a4a4a';
+  g.beginPath();
+  g.arc(o, o, 384, 0, TAU);
+  g.arc(o, o, 355, 0, TAU, true);
+  g.fill();
+  g.strokeStyle = '#fff';
+  g.lineWidth = 4;
+  let day = 0;
+  active.forEach((n, i) => {
+    for (let d = 0; d < n; d++) {
+      const a = ((day + d + 0.5) / whole) * TAU - TAU / 4;
+      g.beginPath();
+      g.moveTo(o + Math.cos(a) * 360, o + Math.sin(a) * 360);
+      g.lineTo(o + Math.cos(a) * 378, o + Math.sin(a) * 378);
+      g.stroke();
+    }
+    day += len[i];
+  });
   const [c, p] = ctx(S),
     f = p.createConicGradient(0.6, o, o);
   for (let i = 0; i <= 8; i++)
     f.addColorStop(i / 8, i % 2 ? '#fff0b4' : '#c98f2c');
   p.fillStyle = f;
   p.fillRect(0, 0, S, S);
-  p.globalAlpha = 0.35;
+  p.globalAlpha = 0.5;
   p.globalCompositeOperation = 'multiply';
   p.drawImage(h, 0, 0);
   p.globalAlpha = 1;
@@ -622,10 +643,9 @@ export function goldDisc(year) {
   p.textAlign = 'center';
   p.font = '84px Gloock';
   p.fillText(String(year), o, o - 36);
-  p.font = '700 43px Figtree';
+  p.font = '700 44px Figtree';
   p.fillText(`${hours} hours`, o, o + 60);
-  p.font = '600 36px Figtree';
-  p.fillText(top, o, o + 106);
+  p.fillText(`${days} days`, o, o + 112);
   p.fillStyle = '#0d2b2d';
   p.beginPath();
   p.arc(o, o + 4, 11, 0, TAU);
@@ -633,15 +653,24 @@ export function goldDisc(year) {
   return [c, h];
 }
 export function goldPlate() {
-  const [c, g] = ctx(1024, 150);
+  const [c, g] = ctx(1280, 230);
   g.fillStyle = '#d9b266';
-  g.fillRect(0, 0, 1024, 150);
+  g.fillRect(0, 0, 1280, 230);
   g.fillStyle = '#2a1c08';
   g.textAlign = 'center';
-  g.font = '56px Gloock';
-  g.fillText('Top 1% for hours and days active', 512, 66);
-  g.font = '600 36px Figtree';
-  g.fillText('Strava, four years running', 512, 118);
+  [
+    ['Top 1% in hours logged', 'Intensity'],
+    ['Top 1% in days active', 'Consistency'],
+  ].forEach(([claim, word], i) => {
+    const x = 325 + i * 630;
+    g.font = '66px Gloock';
+    g.fillText(word, x, 88);
+    g.font = '600 44px Figtree';
+    g.fillText(claim, x, 146);
+  });
+  g.fillRect(639, 40, 2, 112);
+  g.font = '500 32px Figtree';
+  g.fillText('Strava, 2023 to 2026', 640, 202);
   return c;
 }
 /** The poster: twelve ridges, one a month, each as high as its hours. */
@@ -660,7 +689,7 @@ export function hoursPoster() {
   g.fillStyle = '#f2a65a';
   [2023, 2024, 2025].forEach((y, i) => {
     g.beginPath();
-    g.arc(118 + i * 92, 330, 40 * Math.sqrt(YEARS[y].hours / 684), 0, TAU);
+    g.arc(118 + i * 92, 346, 40 * Math.sqrt(YEARS[y].hours / 684), 0, TAU);
     g.fill();
   });
   const inks = [
@@ -699,12 +728,16 @@ export function hoursPoster() {
   g.fillStyle = '#1b2b2d';
   g.textAlign = 'left';
   g.font = '150px Gloock';
-  g.fillText('684 hours', 72, 208);
+  g.fillText('684 hours', 72, 196);
+  g.font = '600 42px Figtree';
+  g.fillText('Intensity: top 1% in hours logged', 76, 262);
   g.fillStyle = '#f9dccb';
-  g.font = '64px Gloock';
-  g.fillText('333 days of 2026', 72, 1268);
-  g.font = '600 34px Figtree';
-  g.fillText('Top 1% on Strava in 2023, 2024, 2025 and 2026', 72, 1326);
+  g.font = '110px Gloock';
+  g.fillText('333 days', 72, 1240);
+  g.font = '600 42px Figtree';
+  g.fillText('Consistency: top 1% in days active', 76, 1300);
+  g.font = '500 30px Figtree';
+  g.fillText('Strava 2026, and the three years before it', 76, 1350);
   // screen-print grain
   for (let i = 0; i < 16000; i++) {
     g.fillStyle = `rgba(255,240,220,${r() * 0.09})`;

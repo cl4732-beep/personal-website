@@ -17,7 +17,7 @@ const TABS = [
     ['shelf', 'A shelf of their own', 'A small walnut shelf on the right wall, with the medals hanging under it. The camera steps back a little to fit it in. Phones crop it.'],
     ['', 'Without them', 'The room as it is today.'] ] },
   { id: 'strava', name: 'Strava', show: 'Pick it up', v: [
-    ['gold', 'Gold records', 'Musicians get a gold record; you get one for each year in the top 1%. Each disc has twelve tracks, one a month, as wide as that month\'s hours. A bigger year fills more of its disc.'],
+    ['gold', 'Gold records', 'Musicians get a gold record; you get one for each year in the top 1%. Intensity: twelve tracks, one a month, as wide as that month\'s hours. Consistency: a mark on the rim for every active day, a gap for every day off.'],
     ['pegs', 'One in a hundred', 'Four walnut blocks, one a year. Each has a hundred pegs, and one is brass: that is the top 1%. (For 2025 it would be one in 250.) It stands on the cabinet under the window.'],
     ['poster', 'The poster', 'A screen print with twelve ridges, one for each month of 2026. July, your biggest month, is the tallest. It is the easiest to read and the least unusual.'],
     ['', 'Without it', 'The room as it is today.'] ] },
@@ -31,14 +31,28 @@ const FACTS = {
   trophy: ['El Cruce, first place', 'Men 30 to 34. Three days of trail running around Bariloche, Argentina, from 9 to 11 December 2026.', '88 km and 3,900 m of climbing, by my watch.'],
   cruce: ['El Cruce, finisher', 'The 24th edition, December 2026. The sky in the medal is cut away, so the room shows through.', ''],
   rio: ['Maratona do Rio, 42K', 'Rio de Janeiro, 22 June 2025.', '3:05, by my watch.'],
-  gold: ['Four gold records', 'Top 1% on Strava four years running, and top 0.4% in 2025. Every track is a month, as wide as its hours.', '2,424 hours over 1,349 days, from 2023 to 2026.'],
-  pegs: ['One in a hundred', 'Top 1% on Strava four years running, and top 0.4% in 2025.', '2,424 hours over 1,349 days, from 2023 to 2026.'],
-  poster: ['684 hours', 'Every ridge is a month of 2026. July is the tallest, at 69 hours.', 'Top 1% on Strava, four years running.'],
+  gold: ['Four gold records', 'Top 1% on Strava in hours logged and in days active, four years running. In 2025 it was the top 0.4% in both.', 'Each track is a month, as wide as its hours. Each mark on the rim is an active day.'],
+  pegs: ['One in a hundred', 'Top 1% on Strava in hours logged and in days active, four years running.', '2,424 hours over 1,349 days, from 2023 to 2026.'],
+  poster: ['684 hours', 'Every ridge is a month of 2026. July is the tallest, at 69 hours.', 'Top 1% on Strava in hours logged and in days active, four years running.'],
 };
 const start = { shirt: 'drape', prizes: 'ledge', strava: 'gold', air: 1, pick: 1, dust: 1, ball: 1, notes: {}, hour: 24 };
 let st = { ...start }, tab = 'shirt', last = 'air', room, W = 1, H = 1;
 try { st = { ...start, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} send(); };
+// The choices are also kept with the page, so they can be read without copying them.
+let box = null, wait = 0, busy = false, again = false;
+const me = (() => { try { return localStorage.getItem(KEY + '-id') || (localStorage.setItem(KEY + '-id', 'v' + Math.random().toString(36).slice(2, 10)), localStorage.getItem(KEY + '-id')); } catch { return 'v0'; } })();
+const told = (t) => { const s = $('#kept'); if (s) s.textContent = t; };
+function send() { clearTimeout(wait); wait = setTimeout(put, 700); }
+async function put() {
+  if (!box) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  try { const { hour, ...rest } = st; await box.doc('choices/' + me).set({ ...rest, at: new Date().toISOString() }); told('Saved with the page. Claude can read these.'); }
+  catch { told('Not saved with the page. Please copy your choices instead.'); }
+  busy = false;
+  if (again) { again = false; put(); }
+}
 const T = () => TABS.find((t) => t.id == tab);
 
 $('#tabs').innerHTML = TABS.map((t) => `<button role="tab" id="t-${t.id}" data-t="${t.id}">${t.name}</button>`).join('');
@@ -110,6 +124,7 @@ function panel(on) {
   if (!on) return;
   $('#list').innerHTML = TABS.map((t) => `<label for="n-${t.id}">${t.name}<span>${line(t)}</span></label><textarea id="n-${t.id}" data-n="${t.id}" placeholder="Anything to change?"></textarea>`).join('');
   $$('[data-n]').forEach((x) => { x.value = st.notes[x.dataset.n] || ''; x.oninput = () => { st.notes[x.dataset.n] = x.value; save(); }; });
+  told(box ? 'Changes are saved with the page. Claude can read these.' : 'Copy these and paste them in our chat.');
   $('#done').textContent = ''; $('#out').hidden = true; $('#n-shirt').focus();
 }
 async function copy() {
@@ -176,6 +191,8 @@ $('#light output').textContent = names(st.hour);
 
 (async () => {
   strip();
+  let had = false; try { had = !!localStorage.getItem(KEY); } catch {}
+  window.claude?.use?.('db').then((d) => { box = d; if (d && had) put(); }).catch(() => {});
   try {
     await Promise.all(['60px Gloock', '500 40px Oswald', '40px "Libre Caslon Text"', 'italic 40px "Libre Caslon Text"', '600 40px "Archivo Narrow"', '500 40px Figtree', '700 40px Figtree', '800 40px Figtree'].map((f) => document.fonts.load(f).catch(() => {})));
     const data = await fetch('room.json').then((r) => r.json());

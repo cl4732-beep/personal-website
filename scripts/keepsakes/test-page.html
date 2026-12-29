@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #tools [aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #panel{position:fixed;right:0;top:0;bottom:0;width:min(440px,100%);background:var(--paper);padding:18px 20px;overflow:auto;box-shadow:-10px 0 40px #0004;z-index:5}
 #panel[hidden]{display:none}
-#panel h2{font:400 30px/1.1 Gloock,serif;margin:6px 0 14px}
+#panel h2{font:400 30px/1.1 Gloock,serif;margin:6px 0 10px}#kept{margin:0}
 #panel label{display:block;font-weight:600;margin:16px 0 4px}#panel label span{font-weight:400;display:block;color:var(--soft)}
 textarea{width:100%;min-height:62px;border:1.5px solid var(--soft);border-radius:8px;background:#fffaf6;padding:8px 10px;resize:vertical;font-size:16px}
 .row{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
@@ -75,6 +75,6 @@ textarea{width:100%;min-height:62px;border:1.5px solid var(--soft);border-radius
 <p id="load" role="status">Setting up the room</p>
 </div></div>
 <div id="strip"><div id="vers"></div><p id="say"></p><div id="tools"><button id="show" class="main"></button><button id="phone" aria-pressed="false">Phone size</button><button id="mine">My choices</button></div></div>
-<section id="panel" hidden aria-label="My choices"><h2>My choices</h2><div id="list"></div><div class="row"><button class="main" id="copy">Copy my choices</button><button class="off" id="shut">Close</button><span id="done" role="status"></span></div><textarea id="out" hidden readonly aria-label="Your choices as text"></textarea></section>
+<section id="panel" hidden aria-label="My choices"><h2>My choices</h2><p id="kept" role="status"></p><div id="list"></div><div class="row"><button class="main" id="copy">Copy my choices</button><button class="off" id="shut">Close</button><span id="done" role="status"></span></div><textarea id="out" hidden readonly aria-label="Your choices as text"></textarea></section>
 <script type="module" src="app.js"></script>
 </body></html>

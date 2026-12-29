@@ -264,10 +264,10 @@ export function createKeepsakes(k) {
       );
     });
     add(
-      plane(0.36, 0.0527),
+      plane(0.49, 0.088),
       std({ map: tex(art.goldPlate()), metalness: 0.4, roughness: 0.4 }),
       0,
-      -0.273,
+      -0.268,
       0.009,
       g,
       2,
