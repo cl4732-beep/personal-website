@@ -1,0 +1,53 @@
+// The small things around the cub: its shadow on the snow, a butterfly, and what flies off when it shakes.
+import * as T from 'three';
+import { PAINT } from '../actor.js';
+import { CUES as C } from '../acts.js';
+import { track } from '../rig.js';
+const h = (n) => { const q = Math.sin(n * 91.7 + 1.3) * 43758.5453; return q - Math.floor(q); }, sin = Math.sin, cos = Math.cos, ss = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** paint in the wall, a body in the room: `f` is GLSL that leaves pigment in `c` and coverage in `a` */
+function pair(geo, v, f, uni, opt = {}) {
+  const wall = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: { ...uni, side0: { value: -1 } }, side: 2, transparent: !!opt.wash, depthTest: !opt.wash, depthWrite: !opt.wash, blending: opt.wash ? T.CustomBlending : T.NormalBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, alphaToCoverage: !opt.wash, vertexShader: `varying vec2 u;varying vec3 W;varying float K;uniform float t;${v}void main(){u=uv;K=0.;vec3 p=place(position);vec4 w=vec4(p,1.);W=p;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `varying vec2 u;varying vec3 W;varying float K;uniform float t,side0;void main(){vec3 c=vec3(0.);float a=0.;${f}if(W.z*side0<0.||a<.05&&${opt.wash ? 'false' : 'true'})discard;gl_FragColor=vec4(c*.5,${opt.wash ? '0.' : 'a'});}` }));
+  const m = new T.MeshStandardMaterial({ side: 2, roughness: 0.7, alphaToCoverage: true });
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec2 u;varying vec3 W;varying float K;uniform float t;${v}`).replace('#include <begin_vertex>', 'u=uv;K=0.;vec3 transformed=position;').replace('#include <project_vertex>', 'vec3 qW=place(position);W=qW;vec4 mvPosition=viewMatrix*vec4(qW,1.);gl_Position=projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(qW,1.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 u;varying vec3 W;varying float K;uniform float t;${PAINT}`).replace('#include <map_fragment>', `vec3 c=vec3(0.);float a=0.;${f}if(W.z<0.||a<.05)discard;diffuseColor=vec4(vec3(1.04,1.08,1.14)*paintOf(c),a);`).replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize((viewMatrix*vec4(.1,.35,1.,0.)).xyz);vec3 nonPerturbedNormal=normal;'); };
+  const room = new T.Mesh(geo, m); room.receiveShadow = true; m.customProgramCacheKey = () => f.length + '-' + v.length; wall.frustumCulled = room.frustumCulled = false; return { wall, room };
+}
+const NOISE = 'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}';
+
+export function createShade() { // a few wet strokes of blue under the cub: the only thing that says "ground"
+  const uni = { t: { value: 0 }, at: { value: new T.Vector4() }, k: { value: 1 } }, g = new T.PlaneGeometry(2, 2), m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'uniform vec4 at;varying vec2 u;void main(){u=position.xy;vec3 p=vec3(at.x+position.x*.44+.10-position.y*.03,at.y,at.z+position.y*.46-.05);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 u;uniform float k;${NOISE}void main(){float r=length(u*vec2(1.,1.05)-vec2(.12*u.y,0.)),n=vn(vec2(u.x*3.+7.,u.y*17.)),m=smoothstep(1.,.30,r+(n-.5)*.75);gl_FragColor=vec4(vec3(.62,.0,.10)*.5*m*(.7+.5*n)*k,0.);}` })); m.frustumCulled = false; return { m, uni };
+}
+
+/** A blue morpho: blue above, brown beneath, so that in flight it flashes and vanishes. */
+export function createFly() {
+  const uni = { t: { value: 0 }, p: { value: new T.Vector3() }, flap: { value: 0 }, turn: { value: 0 }, big: { value: 1 }, show: { value: 1 } }, g = new T.PlaneGeometry(2, 1, 8, 1);
+  const two = pair(g, `uniform vec3 p;uniform float flap,turn,big;vec3 place(vec3 q){float s=sign(q.x),a=abs(q.x);vec3 w=vec3(q.x*cos(flap),q.y+.05*a,a*sin(flap));K=s;float c=cos(turn),d=sin(turn);w.yz=mat2(.62,-.78,.78,.62)*w.yz;w.xz=mat2(c,-d,d,c)*w.xz;return p+w*.075*big;}`,
+    `vec2 q=vec2(abs(u.x*2.-1.),u.y*2.-1.);float an=atan(q.y,q.x),r=length(q*vec2(1.,1.));float w=an>-.12?.98*(.62+.38*cos((an-.42)*1.9)):.80*(.60+.40*cos((an+.80)*2.4));w=max(w,.10);float d=r/w;a=smoothstep(1.02,.94,d);if(q.x<.055&&abs(q.y)<.42)a=1.;float vein=.12*sin(an*22.);bool top=gl_FrontFacing;
+     c=top?mix(vec3(.62,.0,.04),vec3(1.25,.05,.7),smoothstep(.66,.88,d))+vein*vec3(1.,0.,.3):mix(vec3(.10,.55,.42),vec3(.35,.5,.8),smoothstep(.6,.95,d))+vein*.7;if(top&&d>.84&&d<.94&&sin(an*14.)>.6)c=vec3(.05,0.,0.);if(q.x<.055&&abs(q.y)<.42)c=vec3(1.1,.1,.9);`, uni);
+  // where it goes: x, y, z from the cub's own mark
+  const X = [[8.3, 1.0], [8.95, -.42, 'out'], [9.4, -.24], [9.9, -.36], [10.6, -.16], [11.2, -.30], [11.9, .34], [12.7, 1.02], [13.4, .92], [14.2, .22], [14.78, -.06], [15.5, .10], [16.3, -.05], [17.4, -.45], [18.2, -.47]],
+    Y = [[8.3, 1.55], [8.95, .66, 'out'], [9.4, .40], [9.9, .52], [10.6, .30], [11.2, .44], [11.9, .62], [12.7, .52], [13.4, .60], [14.2, .52], [14.78, .56], [15.5, .82], [16.3, .98], [17.4, 1.0], [18.2, .925]],
+    Z = [[8.3, -.7], [8.95, -.42], [10.6, -.24], [11.2, -.6], [12.7, -3.0], [13.4, -2.7], [14.2, -.9], [14.78, .02, 'line'], [15.5, .34, 'out'], [16.3, .42], [17.4, .36], [18.2, .33]];
+  return { ...two, uni, set(t, X0) {
+    const on = t > 8.3; two.wall.visible = on && t < 14.95; two.room.visible = on && t > 14.6; if (!on) return; const still = ss(18, 18.3, t), beat = still < .5 ? sin(t * 2 * Math.PI * 5.1) * .95 + .35 : .55 + .75 * Math.max(0, sin(t * 1.3)) ** 3, wob = (1 - still);
+    uni.p.value.set(X0 + track(X, t) + wob * .018 * sin(t * 13), track(Y, t) + wob * (.022 * sin(t * 2 * Math.PI * 5.1 + 1.2) + .012 * sin(t * 7)), track(Z, t)); uni.flap.value = beat; uni.turn.value = still > .5 ? .5 : .7 * sin(t * 2.1) - .3;
+  }, at: (t) => [track(X, t), track(Y, t), track(Z, t)] };
+}
+
+/** Snow kicked up in the wall; paint shaken off in the room. Each fleck knows its own whole flight. */
+export function createFlecks() {
+  const N = 260, A = new Float32Array(N * 4), g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.setAttribute('normal', q.attributes.normal); g.instanceCount = N;
+  const at = new T.InstancedBufferAttribute(A, 4); at.setUsage(T.DynamicDrawUsage); g.setAttribute('f', at);
+  const uni = { t: { value: 0 } }, two = pair(g, 'attribute vec4 f;vec3 place(vec3 q){float s=abs(f.w);K=f.w;bool flat_=f.z>0.&&f.y<.012;return f.xyz+(flat_?vec3(q.x*1.5,.002,q.y*1.2)*s:vec3(q.x,q.y*1.4,0.)*s);}', 'float r=length((u-.5)*2.);a=smoothstep(1.,.75,r);c=W.z<0.?vec3(.26,.0,.03):vec3(.95,.0,.18);if(abs(K)<1e-5)a=0.;', uni);
+  const S = []; for (let i = 0; i < N; i++) {
+    const r = (k) => h(i * 7 + k); if (i < 60) S.push({ k: 'shake', t: C.shake + .15 + 1.0 * r(1), d: .55, i }); else if (i < 170) S.push({ k: 'run', t: C.go + .1 + (C.bonk - C.go - .15) * r(1), d: .42, i }); else S.push({ k: 'dry', t: C.dry + .05 + 1.0 * r(1), d: 3.4, i });
+  }
+  return { ...two, uni, set(t, X0, actor) {
+    two.wall.visible = t > C.shake && t < C.up; two.room.visible = t > C.dry && t < C.dry + 5; if (!two.wall.visible && !two.room.visible) return;
+    S.forEach((s, j) => {
+      const k = t - s.t, r = (n) => h(s.i * 7 + n), o = j * 4; if (k < 0 || k > s.d) { A[o + 3] = 0; return; } s.p ??= actor(s.t); const [x, y, z] = s.p, an = r(2) * 2 * Math.PI;
+      if (s.k == 'run') { A[o] = X0 + x + (r(3) - .5) * .22 + (r(4) - .5) * .5 * k; A[o + 1] = Math.max(y + .01, y + .02 + (.5 + .7 * r(5)) * k - 3.4 * k * k); A[o + 2] = z - .06 + (r(6) - .5) * .25; A[o + 3] = -(.010 + .018 * r(7)) * (1 - k / s.d * .6); }
+      else { const v = s.k == 'dry' ? .75 : .8, px = x + cos(an) * .10, py = y + .30 + .22 * r(3), pz = z + sin(an) * .08, X = px + cos(an) * v * (.4 + r(4)) * k, Z = pz + sin(an) * v * .7 * (.4 + r(5)) * k, vy = .5 + .9 * r(6), Y = py + vy * k - 4.9 * k * k; const land = (vy + Math.sqrt(vy * vy + 19.6 * (py - .004))) / 9.8, dn = k > land && s.k == 'dry', kk = Math.min(k, land);
+        A[o] = X0 + (dn ? px + cos(an) * v * (.4 + r(4)) * kk : X); A[o + 1] = dn ? .004 : Math.max(Y, .004); A[o + 2] = s.k == 'dry' ? Math.max(.03, dn ? pz + sin(an) * v * .7 * (.4 + r(5)) * kk : Z) : Math.min(Z, -.05); A[o + 3] = (.006 + .011 * r(7) ** 2) * (dn ? 1 - ss(land + .9, s.d, k) : 1) * (s.k == 'shake' && Y < y ? 0 : 1); }
+    }); at.needsUpdate = true;
+  } };
+}

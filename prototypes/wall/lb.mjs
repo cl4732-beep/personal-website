@@ -1,0 +1,1 @@
+import {build} from '/home/user/personal-website/node_modules/esbuild/lib/main.js';await build({entryPoints:['look.js'],bundle:true,outfile:'look.out.js',alias:{three:'/home/user/personal-website/node_modules/three/build/three.module.js'}});

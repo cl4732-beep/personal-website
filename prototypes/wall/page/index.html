@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The wolf cub, first proof</title>
+<meta name="claude:search" content="Test page: a painted wolf cub on the tile wall of a personal website's 3D room. It is painted stroke by stroke, wakes when its eyes are painted, looks at you, shakes, chases a butterfly, bumps into the glaze and climbs out on to the floor. Compared with a reference animation of a blue jay.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Gloock;src:url(fonts/gloock.woff2)}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2);font-weight:300 900}
+@font-face{font-family:Oswald;src:url(fonts/oswald.woff2);font-weight:200 700}
+@font-face{font-family:"Archivo Narrow";src:url(fonts/archivo-narrow.woff2);font-weight:400 700}
+@font-face{font-family:"Libre Caslon Text";src:url(fonts/libre-caslon-text.woff2)}
+@font-face{font-family:"Libre Caslon Text";font-style:italic;src:url(fonts/libre-caslon-text-italic.woff2)}
+:root{color-scheme:light;--ink:#14316b;--soft:#4a5d86;--paper:#fff;--tint:#e4ebf7;--och:#8a5a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600}
+:focus-visible{outline:3px solid var(--och);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stage{position:relative;height:calc(100dvh - 148px);min-height:340px;overflow:hidden;background:#efece6;user-select:none;-webkit-user-select:none}
+#room{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hello{position:absolute;left:0;top:0;margin:0;font-weight:500;line-height:1.45;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .3s}
+#stage.room #hello{opacity:1}#stage.night #hello{color:#fff;text-shadow:0 1px 6px #1a1420aa}
+#load{position:absolute;inset:0;margin:0;display:grid;place-items:center;background:#f4f1ea;transition:opacity .4s;pointer-events:none;padding:24px;text-align:center;z-index:3}
+.ready #load{opacity:0}
+#bar{padding:8px 16px 12px;display:grid;gap:4px}
+.row{display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap}
+#parts{display:flex;gap:2px;overflow-x:auto}#parts button{flex:none;font-weight:500}#parts [aria-current=true]{background:var(--tint);font-weight:600}
+#again{background:var(--ink);color:#fff}#go{box-shadow:inset 0 0 0 1.5px var(--ink);min-width:80px}
+#time{flex:1 1 180px;height:44px;accent-color:var(--ink);margin:0}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:0 16px}legend{float:left;font-weight:600;padding:0;margin-right:16px}
+fieldset label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}fieldset input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+#light{display:flex;align-items:center;gap:12px}#light input{width:120px;height:44px;accent-color:var(--ink)}#light output{min-width:92px;font-weight:600}
+main{max-width:760px;margin:0 auto;padding:40px 20px 72px}main p{max-width:66ch;margin:0 0 16px}h2{font:400 30px/1.2 Gloock,serif;margin:0 0 14px;text-wrap:balance}h2:not(:first-child){margin-top:40px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid #cfd9ec}thead th{font-weight:600}tbody th{font-weight:500}
+.wide{overflow-x:auto}a{color:inherit;text-underline-offset:3px;display:inline-block;padding:3px 0}
+@media(max-aspect-ratio:9/10){#views{display:none}}
+@media(max-width:700px){#stage{height:calc(100dvh - 252px)}#bar{padding:8px 12px 12px}th,td{padding-right:10px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<h1 class="sr">The wolf cub, first proof</h1>
+<div id="stage">
+<canvas id="room" role="img" aria-label="A wolf cub painted in blue on a white tile wall, in a snowy clearing. It wakes, looks about, chases a butterfly and climbs out of the wall."></canvas>
+<p id="hello">Brazilian. Based in New York. Finishing my second year at Columbia Business School. Building AI projects on the side.</p>
+<p id="load" role="status">Setting the tiles</p>
+</div>
+<div id="bar">
+<div class="row"><button id="again">From the first stroke</button><button id="go">Pause</button><input id="time" type="range" min="-9.2" max="40" step="0.0833" value="-9.2" aria-label="Moment"><nav id="parts" aria-label="Moments"></nav></div>
+<div class="row">
+<fieldset id="views"><legend>See it</legend><label><input type="radio" name="v" value="near" checked>Up close</label><label><input type="radio" name="v" value="room">In the room</label></fieldset>
+<fieldset id="rate"><legend>Drawings a second on the floor</legend><label><input type="radio" name="r" value="12" checked>12</label><label><input type="radio" name="r" value="24">24</label></fieldset>
+<div id="light"><output for="hour">Afternoon</output><input id="hour" type="range" min="0" max="100" value="14" aria-label="Time of day"></div>
+</div>
+</div>
+<main>
+<h2>What to judge</h2>
+<p>One question: is this cub as alive as the jay in your video? If it is, the father, the mother, the macaw and the dragon get made the same way. If it is not, I change the method before making anything else.</p>
+<p>Move your cursor while it sits: it turns its head to you. Drag the slider to stop on any single drawing. Once it is out on the floor, compare 12 and 24 drawings a second.</p>
+<h2>Measured against the jay</h2>
+<div class="wide"><table>
+<thead><tr><th scope="col">While sitting</th><th scope="col">Your jay</th><th scope="col">The cub</th></tr></thead>
+<tbody>
+<tr><th scope="row">New drawings a second</th><td>about 12</td><td>12</td></tr>
+<tr><th scope="row">Drawings where the head is almost still</th><td>21%</td><td>31%</td></tr>
+<tr><th scope="row">Drawings where the body is almost still</th><td>44%</td><td>46%</td></tr>
+<tr><th scope="row">Share of a head turn done in one drawing</th><td>39 to 61%</td><td>52 to 78%</td></tr>
+<tr><th scope="row">Body follows the head</th><td>about 0.2 s later</td><td>about 0.15 s later</td></tr>
+<tr><th scope="row">A blink</th><td>1 to 3 drawings</td><td>1 to 2 drawings</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px">Almost still means moving less than 0.15% of the animal's height. The jay is measured from your screen recording, the cub from its own joints, so treat small differences as noise.</p>
+<h2>Not known yet</h2>
+<p>How smoothly it runs on real machines. I can only test without a graphics card. On this device it is running at <strong id="fps">... frames a second</strong>. Around 60 is what we want.</p>
+<p>Still missing on purpose: paw prints, the football, the howl and the rest of the pack. The snow scene is a first version of the clearing.</p>
+<h2>Looked at while modelling</h2>
+<p><a href="https://tile.loc.gov/storage-services/service/pnp/cai/2a11000/2a11800/2a11898r.jpg">Two wolf pups and bird</a>, Library of Congress. Two wolf photographs from iNaturalist, <a href="https://www.inaturalist.org/observations/168328453">168328453</a> and <a href="https://www.inaturalist.org/observations/329315621">329315621</a>, CC BY. No photograph is used in the picture itself.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
