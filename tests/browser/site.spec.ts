@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openRoom, withoutWebGL } from './helpers';
+import { openRoom, settled, withoutWebGL } from './helpers';
 
 test.setTimeout(90_000);
 const pages = [
@@ -58,11 +58,15 @@ test('the train stops at five places and Paris leads to its essay', async ({
   page,
 }) => {
   test.skip(!(await openRoom(page, '/about/')), 'No 3D in this browser');
-  await expect(page.locator('[data-stop]')).toHaveCount(5);
-  const singapore = page.getByRole('button', { name: 'Singapore' });
+  await expect(page.locator('#stops [data-stop]')).toHaveCount(5);
+  const singapore = page
+    .locator('#stops')
+    .getByRole('button', { name: 'Singapore' });
   await singapore.click();
   await expect(singapore).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-row][data-on] b')).toHaveText('Singapore');
+  await expect(page.locator('[data-row][data-on] button')).toHaveText(
+    'Singapore',
+  );
   await expect(page.getByRole('link', { name: /Email/ })).toHaveAttribute(
     'href',
     'mailto:clacerda27@gsb.columbia.edu',
@@ -73,6 +77,48 @@ test('the train stops at five places and Paris leads to its essay', async ({
   );
   await page.getByRole('link', { name: 'A week that became an essay' }).click();
   await expect(page.locator('#sheet h1')).toHaveText('Paris');
+});
+
+test('a city in the list changes the view, wherever its row is clicked', async ({
+  page,
+}) => {
+  test.skip(!(await openRoom(page, '/about/')), 'No 3D in this browser');
+  const on = page.locator('[data-row][data-on] button');
+  await expect(on).toHaveText('Rio de Janeiro');
+  await page.locator('[data-row="3"] button').click();
+  await expect(on).toHaveText('New York');
+  await expect(page.locator('#stops [aria-pressed="true"]')).toHaveText(
+    'New York',
+  );
+  await page.locator('[data-row="1"] span').click();
+  await expect(on).toHaveText('São Paulo');
+  await page.locator('[data-row="4"] button').press('Enter');
+  await expect(on).toHaveText('Paris');
+  expect(new URL(page.url()).pathname).toBe('/about/');
+});
+
+test('the opening builds nothing once it is moving', async ({ page }) => {
+  await page.addInitScript(() => {
+    const gl = window.WebGL2RenderingContext?.prototype;
+    if (!gl) return;
+    const link = gl.linkProgram;
+    gl.linkProgram = function (program) {
+      // @ts-expect-error the page's own handle on the room
+      if (window.__room?.room.flying)
+        document.documentElement.dataset.late = 'yes';
+      return link.call(this, program);
+    };
+  });
+  await page.goto('/?scale=0.12');
+  test.skip(!(await settled(page)), 'No 3D in this browser');
+  await expect(page.locator('#signs a').first()).toBeVisible();
+  await page.waitForFunction(
+    // @ts-expect-error the page's own handle on the room
+    () => window.__room && !window.__room.room.flying,
+    undefined,
+    { timeout: 30_000 },
+  );
+  await expect(page.locator('html')).not.toHaveAttribute('data-late', 'yes');
 });
 
 test('one slider takes the room into the evening and is remembered', async ({

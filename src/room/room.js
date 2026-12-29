@@ -229,7 +229,11 @@ export function createRoom(canvas, D, calm) {
     );
 
   // ---- name, painted on the wall
+  // This plane wipes the name on. It is always there, so the shader never has to be rebuilt.
+  const paint = new THREE.Plane(V3(-1, -0.22, 0).normalize(), 99);
+  R.localClippingEnabled = true;
   const nameM = std({
+      clippingPlanes: [paint],
       transparent: true,
       roughness: 0.9,
       polygonOffset: true,
@@ -1394,6 +1398,9 @@ void main(){
           ? smooth(0, 0.28, t)
           : 1 - smooth(0.28, 1, t);
   let flight = null,
+    glide = null,
+    tripped = false,
+    landed = 0,
     bank = 0,
     sway = 0,
     swayV = 0,
@@ -1402,6 +1409,8 @@ void main(){
     if (calm.matches) return;
     aim();
     const d = pose.p.distanceTo(goal.p);
+    glide = null;
+    paint.constant = 99;
     flight = {
       t0: performance.now(),
       ms: ms ?? clamp(980 + d * 130, 1100, 1550),
@@ -1434,6 +1443,15 @@ void main(){
     const dt = Math.min(0.05, (n - last) / 1000),
       raw = n - last;
     last = n;
+    // If the machine stumbles, the move waits for it rather than leaping ahead.
+    // Only for a single hitch: a device that is always slow keeps to the clock.
+    const hitch = raw > 90 && !tripped;
+    tripped = raw > 90;
+    if (hitch) {
+      if (flight) flight.t0 += raw - 17;
+      if (glide) glide.until += raw - 17;
+      for (const j of jobs) j.t0 += raw - 17;
+    }
     const cm = calm.matches,
       k = (x) => (cm ? 1 : 1 - Math.exp(-dt * x));
     for (const j of jobs) {
@@ -1448,7 +1466,21 @@ void main(){
       }
     }
     aim();
-    if (cm) {
+    if (glide && !cm) {
+      pose.p.addScaledVector(pose.vp, dt);
+      if (n >= glide.until) {
+        flight = {
+          t0: n,
+          ms: glide.ms,
+          p: pose.p.clone(),
+          t: pose.t.clone(),
+          vp: pose.vp.clone(),
+          vt: V3(0, 0, 0),
+          arc: glide.arc,
+        };
+        glide = null;
+      }
+    } else if (cm) {
       pose.p.copy(goal.p);
       pose.t.copy(goal.t);
     } else {
@@ -1468,7 +1500,10 @@ void main(){
           .lerpVectors(F.t, goal.t, swoop(u * 1.12))
           .addScaledVector(F.vt, fade);
         if (dt) pose.vt.subVectors(pose.t, v).divideScalar(dt);
-        if (u >= 1) flight = null;
+        if (u >= 1) {
+          flight = null;
+          landed = n;
+        }
       } else {
         damp(pose.p, pose.vp, goal.p, 5.2, dt);
         damp(pose.t, pose.vt, goal.t, 5.2, dt);
@@ -1659,7 +1694,7 @@ void main(){
     api.onframe?.();
     if (raw > (S.view == 'play' ? 50 : 34) && raw < 400) slow++;
     else slow = Math.max(0, slow - 0.5);
-    if (slow > 45 && dpr > 0.6 && !Q.has('scale')) {
+    if (slow > 45 && dpr > 0.6 && !flight && !Q.has('scale')) {
       dpr *= 0.8;
       slow = 0;
       size(W, H);
@@ -1720,7 +1755,54 @@ void main(){
     for (let i = from; i != to; i += step) list.push(books[i]);
     wave(list, Math.min(26, 420 / n), 0, 0.8);
   }
-  const paint = new THREE.Plane(V3(-1, -0.22, 0).normalize(), 9);
+  /** Draw the room as it rests, unseen. `both`: with the shaders for things in the hand too. */
+  function rehearse(both) {
+    const was = S.view;
+    S.view = 'room';
+    aim();
+    cam.position.copy(goal.p);
+    cam.lookAt(goal.t);
+    cam.updateMatrixWorld();
+    S.view = was;
+    aim();
+    view.draw(performance.now() / 1000, 0.016, 0);
+    R.shadowMap.needsUpdate = true;
+    R.setRenderTarget(rt);
+    R.clear();
+    R.render(scene, cam);
+    R.setRenderTarget(null);
+    R.clear();
+    if (both) R.render(scene, cam);
+    R.render(post, ocam);
+  }
+  /** Resolves when the graphics card has really done the work it was given. */
+  async function finished() {
+    const gl = R.getContext(),
+      f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0),
+      t = performance.now();
+    gl.flush();
+    while (
+      f &&
+      performance.now() - t < 3000 &&
+      gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED
+    )
+      await new Promise((r) => setTimeout(r, 2));
+    gl.deleteSync(f);
+  }
+  /** Find the sharpness this device can hold at full speed, before the first move. */
+  async function tune() {
+    for (let i = 0; i < 2; i++) {
+      const t = performance.now();
+      for (let j = 0; j < 4; j++) rehearse();
+      await finished();
+      const ms = (performance.now() - t) / 4;
+      if (ms < 11 || dpr <= 0.7) return;
+      dpr = Math.max(0.7, dpr * clamp(Math.sqrt(10 / ms), 0.5, 0.95));
+      size(W, H);
+      rehearse();
+      await finished();
+    }
+  }
   const api = {
     R,
     sweep,
@@ -1730,7 +1812,10 @@ void main(){
         wide.filter((m) => set.has(m.userData.i)),
         Math.min(40, 500 / set.size),
       ),
-    /** Build every shader in the background, so nothing freezes, then start drawing. */
+    /**
+     * Everything slow happens here, before anything moves: build every shader, then
+     * draw the whole room once out of sight so each texture is already on the card.
+     */
     async prepare() {
       const build = async (target, what, from) => {
         R.setRenderTarget(target);
@@ -1743,59 +1828,63 @@ void main(){
       };
       R.debug.checkShaderErrors = false;
       cam.layers.enable(1);
-      await Promise.all([build(rt, scene, cam), build(null, post, ocam)]);
+      // twice: things in the hand are drawn straight to the screen, with their own shaders
+      await Promise.all([
+        build(rt, scene, cam),
+        build(null, scene, cam),
+        build(null, post, ocam),
+      ]);
+      const t = performance.now();
+      while (!view.ready() && performance.now() - t < 4000)
+        await new Promise((r) => setTimeout(r, 40));
+      if (view.ready()) view.show();
+      rehearse(true);
+      await finished();
+      if (!Q.has('scale')) await tune();
       cam.layers.set(0);
       closed = false;
+      cut = true;
       wake(900);
-      // records and books in the hand are drawn straight to the screen: ready those too
-      setTimeout(() => build(null, scene, cam), calm.matches ? 0 : 3200);
     },
     // The opening: we are looking at the view, pull back, and it was a window all along.
-    open() {
+    // `zoom` and `rate`: how large the still painting on the page is right now, and how
+    // fast it is shrinking. The camera takes over at that size and at that speed.
+    open({ zoom = 1, rate = 0 } = {}) {
       S.view = 'room';
       aim();
       if (calm.matches) return api.snap();
-      const d = ((WIN.h * 0.62) / 2 / tan) * Math.min(1, WIN.w / WIN.h / A);
+      const d =
+        (((WIN.h * 0.62) / 2 / tan) * Math.min(1, WIN.w / WIN.h / A)) / zoom;
       cut = true;
       dim = 1;
       if (view.ready()) view.show();
       pose.p.set(WIN.x, WIN.y + 0.02, d);
       pose.t.set(WIN.x, WIN.y + 0.02, 0);
-      pose.vp.set(0, 0, 0);
+      pose.vp.set(0, 0, (d / zoom) * rate);
       pose.vt.set(0, 0, 0);
       const n = performance.now(),
         order = sleeves.filter((s) => s.visible);
       order.forEach((s, i) => {
         const u = s.userData;
-        u.wait = n + 1050 + i * 85;
+        u.wait = n + 860 + i * 75;
         s.position.set(u.p.x + 0.7, u.p.y + 0.35, 2.3);
         s.quaternion.setFromEuler(new THREE.Euler(-0.5, 0.9, -0.3));
       });
       sway = 0.16;
       swayV = 1.6;
-      flight = {
-        t0: n + 250,
-        ms: 2700,
-        p: pose.p.clone(),
-        t: pose.t.clone(),
-        vp: V3(0, 0, 0),
-        vt: V3(0, 0, 0),
-        arc: V3(-0.25, 0.12, 0),
-      };
-      R.localClippingEnabled = true;
-      nameM.clippingPlanes = [paint];
-      nameM.needsUpdate = true;
+      // one breath at the painting's own pace while the page hands over, then back
+      glide = { until: n + 200, ms: 2200, arc: V3(-0.25, 0.12, 0) };
+      flight = null;
       paint.constant = -9;
       const from = nameP.position.x - nameP.scale.x / 2 - 0.4,
         to = nameP.position.x + nameP.scale.x / 2 + 0.5;
-      run(1250, (t) => (paint.constant = lerp(from, to, t)), 1250).then(() => {
-        nameM.clippingPlanes = null;
-        nameM.needsUpdate = true;
-      });
+      run(1150, (t) => (paint.constant = lerp(from, to, t)), 1050).then(
+        () => (paint.constant = 99),
+      );
       wake(4200);
     },
     get flying() {
-      return !!flight;
+      return !!(flight || glide);
     },
     S,
     B,
@@ -1844,8 +1933,13 @@ void main(){
       }
       wake(2000);
     },
+    /** Nothing has moved for a moment: a good time for small chores. */
+    get still() {
+      return !flight && !glide && performance.now() - landed > 1200;
+    },
     snap() {
       flight = null;
+      glide = null;
       cut = true;
       aim();
       pose.p.copy(goal.p);

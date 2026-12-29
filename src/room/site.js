@@ -823,7 +823,13 @@ const inside = (a) =>
 
 document.addEventListener('click', (e) => {
   if (!room || e.defaultPrevented) return;
-  const el = e.target.closest('a,button');
+  const el = e.target.closest('a,button'),
+    row = e.target.closest('[data-row]');
+  // anywhere on a city's row takes the train there; its own link still opens the essay
+  if (row && room && !el) {
+    room.view.to(+row.dataset.row);
+    return marks();
+  }
   if (!el) return;
   const d = el.dataset;
   if (d.book && !(e.metaKey || e.ctrlKey || e.shiftKey)) {
@@ -1087,6 +1093,18 @@ function hang() {
 }
 
 // ---------------- start ----------------
+/** The painting on the page is already drawing back: how large it is, and how fast it shrinks. */
+function posterNow() {
+  const a = $('#poster')?.getAnimations?.()[0],
+    { duration } = a?.effect.getTiming() ?? {},
+    [from, to] = a?.effect.getKeyframes().map((f) => +f.scale) ?? [];
+  if (!a || !(from > to)) return {};
+  const u = clamp(a.currentTime / duration);
+  return {
+    zoom: from + (to - from) * u,
+    rate: u < 1 ? ((from - to) / duration) * 1000 : 0,
+  };
+}
 async function start() {
   if (!root.classList.contains('three')) return;
   // Reading comes first: an essay opened directly shows its words before the room exists.
@@ -1156,21 +1174,22 @@ async function start() {
   if (v != 'play') room.snap();
   $('#light').hidden = false;
   if (opening) {
-    const t = performance.now();
-    while (!room.view.ready() && performance.now() - t < 4000)
-      await new Promise((r) => setTimeout(r, 60));
     if (visit.n == 0) {
-      room.open();
-      signs(2150);
-      rise($('#hello p'), 1900, 40);
+      room.open(posterNow());
+      signs(1850);
+      rise($('#hello p'), 1600, 36);
       move(
         $('#light'),
         [{ transform: 'translateY(200%)' }, { transform: 'none' }],
         900,
-        { delay: 2500 },
+        { delay: 2150 },
       );
     }
   }
+  // Not before the camera has drawn its own first frame: until then the canvas still
+  // holds the rehearsal, and the finished room would flash before the opening.
+  for (let i = 0; opening && i < 2; i++)
+    await new Promise((r) => requestAnimationFrame(r));
   hang();
   root.classList.add('ready');
   window.__room = { room, visit, book, find, data };

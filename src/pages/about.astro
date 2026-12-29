@@ -20,7 +20,10 @@ const short = (href: string) =>
     <ul>
       {places.map((place, i) => (
         <li data-row={i}>
-          <b>{place.name}</b>
+          <b class="only-plain">{place.name}</b>
+          <button type="button" class="only-3d" data-stop={i}>
+            {place.name}
+          </button>
           {place.href ? (
             <a href={place.href}>{place.note}</a>
           ) : (
