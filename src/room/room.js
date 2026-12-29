@@ -908,6 +908,7 @@ export function createRoom(canvas, D, calm) {
 
   // ---- hour of the day: 0 afternoon, .3 golden, .55 dusk, .85 and on lamplight
   let T = 0.2;
+  const hourNow = { t: T, to: T }; // the hour on show, and the one asked for
   const c1 = new THREE.Color(),
     mix = (o, s, t) => {
       let i = 0;
@@ -1508,6 +1509,12 @@ void main(){
         j.res();
       }
     }
+    if (hourNow.t != hourNow.to) {
+      T = spring(hourNow, 't', hourNow.to, 11, dt, 1e-3);
+      view.hour(T);
+      light();
+      moving = true;
+    }
     aim();
     if (glide && !cm) {
       pose.p.addScaledVector(pose.vp, dt);
@@ -1520,6 +1527,7 @@ void main(){
           vp: pose.vp.clone(),
           vt: V3(0, 0, 0),
           arc: glide.arc,
+          ease: glide.ease,
         };
         glide = null;
       }
@@ -1531,16 +1539,17 @@ void main(){
         const F = flight,
           s = (n - F.t0) / 1000,
           u = clamp((n - F.t0) / F.ms),
-          fade = s * Math.exp(-7 * s);
+          fade = s * Math.exp(-7 * s),
+          go = F.ease ? F.ease(u, F.p.z, goal.p.z) : swoop(u);
         v.copy(pose.p);
         pose.p
-          .lerpVectors(F.p, goal.p, swoop(u))
-          .addScaledVector(F.arc, Math.sin(Math.PI * swoop(u)))
+          .lerpVectors(F.p, goal.p, go)
+          .addScaledVector(F.arc, Math.sin(Math.PI * go))
           .addScaledVector(F.vp, fade);
         if (dt) pose.vp.subVectors(pose.p, v).divideScalar(dt);
         v.copy(pose.t);
         pose.t
-          .lerpVectors(F.t, goal.t, swoop(u * 1.12))
+          .lerpVectors(F.t, goal.t, F.ease ? go : swoop(u * 1.12))
           .addScaledVector(F.vt, fade);
         if (dt) pose.vt.subVectors(pose.t, v).divideScalar(dt);
         if (u >= 1) {
@@ -2014,7 +2023,7 @@ void main(){
         order = sleeves.filter((s) => s.visible);
       order.forEach((s, i) => {
         const u = s.userData;
-        u.wait = n + 860 + i * 75;
+        u.wait = n + 1240 + i * 70; // once the camera has passed them
         s.position.set(u.p.x + 0.7, u.p.y + 0.35, 2.3);
         s.quaternion.setFromEuler(new THREE.Euler(-0.5, 0.9, -0.3));
         u.v?.set(0, 0, 0);
@@ -2024,12 +2033,19 @@ void main(){
       sway = 0.16;
       swayV = 1.6;
       // one breath at the painting's own pace while the page hands over, then back
-      glide = { until: n + 200, ms: 2200, arc: V3(-0.25, 0.12, 0) };
+      glide = {
+        until: n + 200,
+        ms: 2350,
+        arc: V3(-0.25, 0.12, 0),
+        // Pulling back from something close, equal steps feel fast at first and slow
+        // later. Equal ratios feel even, so the distance is multiplied, not added to.
+        ease: (u, a, b) => (a * (b / a) ** travel(u ** 0.72) - a) / (b - a),
+      };
       flight = null;
       paint.constant = -9;
       const from = nameP.position.x - nameP.scale.x / 2 - 0.4,
         to = nameP.position.x + nameP.scale.x / 2 + 0.5;
-      run(1150, (t) => (paint.constant = lerp(from, to, t)), 1050).then(
+      run(1150, (t) => (paint.constant = lerp(from, to, t)), 1280).then(
         () => (paint.constant = 99),
       );
       wake(4200);
@@ -2045,7 +2061,12 @@ void main(){
     cam,
     setLook,
     setT(t) {
-      T = t;
+      hourNow.to = t;
+      // a tap far along the slider lets the light travel there; the first setting,
+      // and anyone who asked for less motion, gets it at once
+      if (!closed && !calm.matches) return wake(1400);
+      hourNow.t = T = t;
+      hourNow.$t = 0;
       view.hour(t);
       light();
       wake(900);

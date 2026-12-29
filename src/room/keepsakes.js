@@ -6,7 +6,7 @@ import * as art from './keepsake-art.js';
 import { rng } from './art.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const POSTER = { wide: [2.84, 2.61, 0.004], tall: [1.72, 3.5, 0.004, 0.8] };
+const POSTER = { wide: [2.84, 2.61, 0.004], tall: [1.87, 4.5, 0.004, 1.12] };
 
 export function createKeepsakes(k) {
   const { scene, std, add, box, cyl, tex, TOP, L1, L2 } = k;

@@ -1264,13 +1264,13 @@ async function start() {
   if (opening) {
     if (visit.n == 0) {
       room.open(posterNow());
-      signs(1850);
-      rise($('#hello p'), 1600, 36);
+      signs(2050);
+      rise($('#hello p'), 1800, 36);
       move(
         $('#light'),
         [{ transform: 'translateY(200%)' }, { transform: 'none' }],
         900,
-        { delay: 2150 },
+        { delay: 2300 },
       );
     }
   }

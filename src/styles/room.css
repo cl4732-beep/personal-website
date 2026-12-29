@@ -1178,6 +1178,14 @@ html:not(.three) .prose {
     width: 130px;
   }
 }
+/* evening falls on the labels as it falls on the room */
+.three .pill,
+.three #light output {
+  transition:
+    background-color 0.4s,
+    color 0.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
