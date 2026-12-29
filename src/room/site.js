@@ -1175,13 +1175,14 @@ async function wakeWall() {
   // not a byte of it before the page has opened: the opening needs the whole computer
   if (!root.classList.contains('ready')) return;
   waking = true;
-  const answer = fetch('/room/wall.pack', { priority: 'low' });
-  answer.catch(() => {});
   const still = async () => {
     while (!room.still) await new Promise((r) => setTimeout(r, 200));
   };
   try {
     await still();
+    const answer = fetch('/room/wall.pack', { priority: 'low' });
+    answer.catch(() => {});
+    await room.hands(); // first what a visitor may want to pick up
     const { createWall } = await import('./wall/index.js');
     const w = createWall({
       room,
@@ -1222,7 +1223,7 @@ function wallFrame() {
   if (view() == 'room' && !asleep && !pace.off && ms > 0 && ms < 2000) {
     pace.n++;
     pace.ms += (ms - pace.ms) * 0.04;
-    if (pace.n > 150 && pace.ms > 90) {
+    if (pace.n > 250 && pace.ms > 50) {
       asleep = pace.off = true;
       wall.rest();
       wallAway(false);
@@ -1315,6 +1316,39 @@ function hang() {
   hello.style.visibility = !p && x2 - x < 200 ? 'hidden' : '';
 }
 
+// ---------------- ?speed : how smooth is it on this device? ----------------
+const meter = new URLSearchParams(location.search).has('speed') && speed();
+function speed() {
+  const out = document.createElement('output'),
+    t = [];
+  out.style.cssText =
+    'position:fixed;right:12px;top:12px;z-index:99;padding:8px 12px;border-radius:8px;background:#14285a;color:#fffaf2;font:600 14px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none';
+  document.body.append(out);
+  let opening = '';
+  const sum = () => {
+    const gaps = t.slice(1).map((n, i) => n - t[i]),
+      mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    return `${Math.round(1000 / mean)} a second, longest wait ${Math.round(Math.max(...gaps))} ms`;
+  };
+  let shown = 0,
+    ready = 0;
+  return () => {
+    const n = performance.now();
+    ready ||= n;
+    t.push(n);
+    if (t.length < 3) return;
+    if (!opening && !room.flying) {
+      opening = `opening   ${sum()}\nstarted after ${(ready / 1000).toFixed(1)} s`;
+      t.length = 0;
+      return;
+    }
+    if (opening) while (n - t[0] > 3000) t.shift();
+    if (n - shown < 500 || t.length < 3) return;
+    shown = n;
+    out.textContent = `${opening && opening + '\n'}now       ${sum()}\nsharpness ${room.R.getPixelRatio().toFixed(2)} of ${Math.min(devicePixelRatio, 2)}, wall ${wall ? (asleep ? 'resting' : 'awake') : 'not here yet'}`;
+  };
+}
+
 // ---------------- start ----------------
 /** The painting on the page is already drawing back: how large it is, and how fast it shrinks. */
 function posterNow() {
@@ -1390,6 +1424,7 @@ async function start() {
   room.onframe = () => {
     wallFrame();
     hang();
+    if (meter) meter();
     if (room.keep.held && room.keep.out > 0.9) root.classList.add('landed');
   };
   const opening =

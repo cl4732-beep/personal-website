@@ -177,7 +177,7 @@ export function markBall(m) {
   return { m, uni };
 }
 
-export function createMarks({ scene, X0, skip = [], shirt }) {
+export async function createMarks({ scene, X0, skip = [], shirt }) {
   // ---- follow each drop to what it hits
   const solid = [],
     cast = new T.Raycaster(),
@@ -232,7 +232,13 @@ export function createMarks({ scene, X0, skip = [], shirt }) {
       span: o.span || 0.1,
       far: Math.hypot(c.x - X0 + 0.1, c.z - 0.3),
     });
+  let since = performance.now();
   for (const s of THROWN) {
+    // a hundred little throws: the room gets its turn in between
+    if (performance.now() - since > 12) {
+      await new Promise((r) => setTimeout(r));
+      since = performance.now();
+    }
     s.p0 = s.p();
     let end = null,
       near = null;

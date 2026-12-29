@@ -1180,6 +1180,7 @@ export function createRoom(canvas, D, calm) {
     R.setSize(W, H, false);
     const pr = R.getPixelRatio();
     rt.setSize(Math.max(2, (W * pr) | 0), Math.max(2, (H * pr) | 0));
+    copied = false;
     cam.aspect = A;
     cam.updateProjectionMatrix();
     blit.asp.value = A;
@@ -1241,6 +1242,7 @@ void main(){
   );
 
   let closed = true,
+    copied = false,
     cut = false,
     awake = 0,
     last = 0,
@@ -1490,6 +1492,50 @@ void main(){
     wake(delay + list.length * gap + 1400);
   };
   let half = false;
+  const LEAST = 0.7; // the softest picture we are willing to show
+  // Is every picture on time? Late ones are counted a hundred at a time.
+  const late = { n: 0, k: 0, ms: 0, from: 0, quiet: 0, rest: 10 };
+  function watch(raw) {
+    if (
+      Q.has('scale') ||
+      flight ||
+      glide ||
+      jobs.size ||
+      S.view == 'play' ||
+      raw > 400
+    )
+      return;
+    late.n++;
+    late.ms += raw;
+    if (raw > beat * 1.55) late.k++;
+    if (late.n < 100) return;
+    const share = late.k / late.n,
+      mean = late.ms / late.n;
+    slow = share > 0.12 ? 1 : 0;
+    late.n = late.k = late.ms = 0;
+    if (late.quiet > 0) {
+      late.quiet--;
+      return;
+    }
+    if (share < 0.12) {
+      late.from = 0;
+      return;
+    }
+    late.from ||= { dpr, share };
+    if (dpr > LEAST) dpr = Math.max(LEAST, dpr * 0.8);
+    else {
+      // As soft as it goes. If that did not help, softness was not the answer: the
+      // sharpness comes back, and it is a long while before this is tried again.
+      const { dpr: was, share: then } = late.from;
+      late.from = 0;
+      late.quiet = late.rest *= 3;
+      // it may be the screen itself that slowed down, to save its battery
+      if (share > 0.8 && mean < 17.5) beat = mean;
+      if (share < then - 0.1 || was == dpr) return;
+      dpr = was;
+    }
+    size(W, H);
+  }
   function tick(n) {
     if (S.view == 'play' && n > awake && !jobs.size) {
       half = !half;
@@ -1807,13 +1853,17 @@ void main(){
     // shadows keep step with what casts them, unless this machine cannot keep up
     if (
       n - shadowAt >
-      (moving || (sun.intensity > 0.05 && !cm) ? (slow > 8 ? 60 : 14) : 1e9)
+      (moving || (sun.intensity > 0.05 && !cm) ? (slow ? 60 : 14) : 1e9)
     ) {
       R.shadowMap.needsUpdate = true;
       shadowAt = n;
     }
     moving = false;
     cam.layers.set(0);
+    // The smaller copies of the picture are only for softening it. A new size needs them
+    // once all the same: without them the graphics card shows nothing at all.
+    rt.texture.generateMipmaps = blit.b.value > 0.001 || !copied;
+    copied = true;
     R.setRenderTarget(rt);
     R.setClearColor('#120d0a', 1);
     R.clear();
@@ -1855,13 +1905,7 @@ void main(){
     if (deepOn) R.clearDepth();
     if (api.deep) api.deep.draw(n, dt, deepOn, par, T);
     api.onframe?.();
-    if (raw > (S.view == 'play' ? 50 : 34) && raw < 400) slow++;
-    else slow = Math.max(0, slow - 0.5);
-    if (slow > 45 && dpr > 0.6 && !flight && !Q.has('scale')) {
-      dpr *= 0.8;
-      slow = 0;
-      size(W, H);
-    }
+    watch(raw);
     if ((!cm || n < awake || jobs.size) && !document.hidden)
       requestAnimationFrame(tick);
     else busy = false;
@@ -1918,8 +1962,35 @@ void main(){
     for (let i = from; i != to; i += step) list.push(books[i]);
     wave(list, Math.min(26, 420 / n), 0, 0.8);
   }
-  /** Draw the room as it rests, unseen. `both`: with the shaders for things in the hand too. */
-  function rehearse(both) {
+  // What can be held up is drawn a second time, straight to the screen, with shaders of its own.
+  const inHand = () => {
+    const list = [...sleeves, ...books, coverP, crate, ghostB];
+    for (let o of keep.targets) {
+      while (o.parent && o.parent != scene) o = o.parent;
+      if (!list.includes(o)) list.push(o);
+    }
+    return list;
+  };
+  let handy = null;
+  /** Build those shaders. Nobody can pick anything up during the opening, so they wait until it has landed. */
+  const hands = () =>
+    (handy ??= (async () => {
+      const list = inHand(),
+        all = (name) => (f) => list.forEach((o) => o[name](f));
+      cam.layers.enable(1);
+      R.setRenderTarget(null);
+      const done = R.compileAsync(
+        { traverse: all('traverse'), traverseVisible: all('traverseVisible') },
+        cam,
+        scene,
+      );
+      cam.layers.set(0);
+      await Promise.race([done, new Promise((r) => setTimeout(r, 6000))]).catch(
+        () => {},
+      );
+    })());
+  /** Draw the room as it rests, unseen. `first`: with the ball. `blur`: as in the middle of a move. */
+  function rehearse({ first, blur } = {}) {
     const was = S.view;
     S.view = 'room';
     aim();
@@ -1930,16 +2001,29 @@ void main(){
     aim();
     view.draw(performance.now() / 1000, 0.016, 0);
     // the ball waits out of sight; put it in view once so that it can start at full speed
-    keep.ball.visible = !!both;
+    keep.ball.visible = !!first;
     keep.ball.position.set(0, 1, 0.8);
     R.shadowMap.needsUpdate = true;
+    rt.texture.generateMipmaps = true;
     R.setRenderTarget(rt);
     R.clear();
     R.render(scene, cam);
     R.setRenderTarget(null);
     R.clear();
-    if (both) R.render(scene, cam);
+    if (first) {
+      sleeves.forEach((s) => setLayer(s, 1));
+      const was = cam.layers.mask;
+      cam.layers.set(1);
+      R.render(scene, cam);
+      cam.layers.mask = was;
+      sleeves.forEach((s) => setLayer(s, s.userData.ly ?? 0));
+    }
+    if (blur) {
+      blit.back.value.makeTranslation(0.03, 0, 0);
+      blit.shutter.value = 1;
+    }
     R.render(post, ocam);
+    blit.shutter.value = 0;
     keep.ball.visible = false;
   }
   /** Resolves when the graphics card has really done the work it was given. */
@@ -1950,25 +2034,56 @@ void main(){
     gl.flush();
     while (
       f &&
-      performance.now() - t < 3000 &&
+      performance.now() - t < 12000 &&
       gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED
     )
       await new Promise((r) => setTimeout(r, 2));
     gl.deleteSync(f);
   }
-  /** Find the sharpness this device can hold at full speed, before the first move. */
+  /** How long this screen shows one picture: 16.7 ms on most, 8.3 on many laptops and phones. */
+  let beat = 16.7;
+  async function pulse() {
+    const gaps = [];
+    let was = 0;
+    for (let i = 0; i < 9 && !document.hidden; i++) {
+      const n = await Promise.race([
+        new Promise((r) => requestAnimationFrame(r)),
+        new Promise((r) => setTimeout(() => r(0), 120)),
+      ]);
+      if (n && was && n > was) gaps.push(n - was);
+      was = n;
+    }
+    gaps.sort((a, b) => a - b);
+    if (gaps.length > 3) beat = clamp(gaps[gaps.length >> 1], 6.9, 17);
+  }
+  /**
+   * Find the sharpness this device can hold at full speed, before the first move. It is
+   * tried on the hardest picture there is, one from the middle of a move, and it leaves
+   * a third of the time for everything else that happens on the page.
+   */
   async function tune() {
-    for (let i = 0; i < 2; i++) {
+    await pulse();
+    // past 90 pictures a second evenness costs more sharpness than it is worth
+    const room_ = Math.max(beat, 11) * 0.66;
+    for (let i = 0; i < 3; i++) {
       const t = performance.now();
-      for (let j = 0; j < 4; j++) rehearse();
+      for (let j = 0; j < 3; j++) rehearse({ blur: true });
       await finished();
-      const ms = (performance.now() - t) / 4;
-      if (ms < 11 || dpr <= 0.7) return;
-      dpr = Math.max(0.7, dpr * clamp(Math.sqrt(10 / ms), 0.5, 0.95));
+      const ms = (performance.now() - t) / 3;
+      if (ms < room_ * 1.1 || dpr <= LEAST) return;
+      dpr = Math.max(LEAST, dpr * clamp(Math.sqrt(room_ / ms), 0.5, 0.95));
       size(W, H);
       rehearse();
       await finished();
     }
+  }
+  async function build(target, what, from, by) {
+    R.setRenderTarget(target);
+    const done = R.compileAsync(what, from, by);
+    R.setRenderTarget(null);
+    await Promise.race([done, new Promise((r) => setTimeout(r, 6000))]).catch(
+      () => {},
+    );
   }
   const api = {
     keep,
@@ -1980,35 +2095,42 @@ void main(){
         wide.filter((m) => set.has(m.userData.i)),
         Math.min(40, 500 / set.size),
       ),
+    hands,
+    finished,
+    /** Shaders for something new that will stand in the room, or be painted on `target`. */
+    build: (what, target = rt, from = cam, by = null) =>
+      build(target, what, from, by),
     /**
      * Everything slow happens here, before anything moves: build every shader, then
      * draw the whole room once out of sight so each texture is already on the card.
      */
     async prepare() {
-      const build = async (target, what, from) => {
-        R.setRenderTarget(target);
-        const done = R.compileAsync(what, from);
-        R.setRenderTarget(null);
-        await Promise.race([
-          done,
-          new Promise((r) => setTimeout(r, 6000)),
-        ]).catch(() => {});
-      };
       // the shirt is on its way; the room does not wait long for it
       await Promise.race([keep.ready, new Promise((r) => setTimeout(r, 3000))]);
       R.debug.checkShaderErrors = false;
       cam.layers.enable(1);
-      // twice: things in the hand are drawn straight to the screen, with their own shaders
       await Promise.all([
-        build(rt, scene, cam),
-        build(null, scene, cam),
+        api.build(scene),
         build(null, post, ocam),
+        // the covers fly in close to the lens, in front of everything, as if held
+        S.view == 'room'
+          ? build(
+              null,
+              {
+                traverse: (f) => sleeves.forEach((s) => s.traverse(f)),
+                traverseVisible: () => {},
+              },
+              cam,
+              scene,
+            )
+          : hands(),
       ]);
+      cam.layers.enable(1);
       const t = performance.now();
       while (!view.ready() && performance.now() - t < 4000)
         await new Promise((r) => setTimeout(r, 40));
       if (view.ready()) view.show();
-      rehearse(true);
+      rehearse({ first: true });
       await finished();
       if (!Q.has('scale')) await tune();
       cam.layers.set(0);

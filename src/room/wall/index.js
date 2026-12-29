@@ -337,14 +337,35 @@ export function createWall({ room, tiles, calm, ui }) {
     flecks,
     spot,
     under,
+    back, // where the next drawing of the clearing is made, a part at a time
     eyesAt = [0, 0];
+  // How finely the paint is drawn: as finely as this screen can show it. Close to the
+  // wall that is a great deal finer than from across the room, where he is mostly seen.
+  let fine = false;
+  const everyone = () => [
+    A,
+    ...pack.all.map((m) => m.A),
+    loft.A,
+    loft.B,
+    tuc.A,
+    tuc.B,
+  ];
   function sheets() {
     sheet?.dispose();
+    back?.dispose();
     ghost?.dispose();
+    todo.length = 0;
+    for (const a of everyone()) a.fine(fine);
     SR = { x: X0 - 0.92, y: 0.06, w: 1.72, h: 1.86 };
     const most = room.R.capabilities.maxTextureSize,
       ppm = Math.min(
-        clamp((H * room.R.getPixelRatio()) / 1.45, 420, 1250),
+        fine
+          ? clamp((H * room.R.getPixelRatio()) / 1.7, 420, 1050)
+          : clamp(
+              (H * room.R.getPixelRatio()) / (tall() ? 4.2 : 2.8),
+              300,
+              760,
+            ),
         (most - 2) / SR.w,
       ),
       o = {
@@ -353,10 +374,13 @@ export function createWall({ room, tiles, calm, ui }) {
         generateMipmaps: true,
         minFilter: T.LinearMipmapLinearFilter,
       };
-    sheet = new T.WebGLRenderTarget(
-      Math.round(SR.w * ppm),
-      Math.round(SR.h * ppm),
-      o,
+    [sheet, back] = [0, 1].map(
+      () =>
+        new T.WebGLRenderTarget(
+          Math.round(SR.w * ppm),
+          Math.round(SR.h * ppm),
+          o,
+        ),
     );
     ghost = new T.WebGLRenderTarget(
       Math.round(SR.w * 320),
@@ -384,7 +408,9 @@ export function createWall({ room, tiles, calm, ui }) {
     hallSeen = false;
     HR = { x: X0 - 0.34, y: 1.86, w: 1.52, h: 1.76 };
     const pp = Math.min(
-      clamp((H * room.R.getPixelRatio()) / 0.9, 420, tall() ? 820 : 1050),
+      fine
+        ? clamp((H * room.R.getPixelRatio()) / 1.4, 420, tall() ? 760 : 900)
+        : clamp((H * room.R.getPixelRatio()) / (tall() ? 4.2 : 2.8), 300, 760),
       (most - 2) / HR.w,
     );
     PR = { x: 1.22, y: 2.34, w: tall() ? 1.62 : 1.52, h: 0.76, gap: 0.04 };
@@ -773,6 +799,59 @@ export function createWall({ room, tiles, calm, ui }) {
       tuc.quiet =
         quiet;
   }
+  // Everything that belongs on one sheet is drawn in one go: each time a sheet is put down
+  // the graphics card smooths all of it and makes its smaller copies, which costs more
+  // than the animals do. `list` is the order they lie in, from the back to the front.
+  const easel = new T.Scene(),
+    order = (a, b) =>
+      a.object.turn - b.object.turn ||
+      a.material.userData.over - b.material.userData.over ||
+      a.renderOrder - b.renderOrder ||
+      a.z - b.z ||
+      a.id - b.id;
+  function layOut(rt, list, from, last = true) {
+    const R = room.R,
+      turn = (c) => (c.turn = easel.turn);
+    list.forEach((o, i) => {
+      easel.turn = i;
+      o.traverse(turn);
+    });
+    easel.children = list;
+    rt.texture.generateMipmaps = last;
+    R.setTransparentSort(order);
+    R.setRenderTarget(rt);
+    R.render(easel, from);
+    R.setTransparentSort(null);
+    easel.children = [];
+  }
+  /** Paint that is told its order keeps to it, also where it is opaque. */
+  const ordered = (o) =>
+    o.traverse((c) => {
+      const m = c.material;
+      if (!m || m.userData.over != null) return;
+      m.userData.over = m.transparent ? 1 : 0;
+      if (!m.transparent && m.blending != T.CustomBlending)
+        m.blending = T.NoBlending;
+      m.transparent = true;
+    });
+  // A drawing is the work of several pictures. The poses are worked out at once, then the
+  // sheets are painted one after another, so that no single picture has to wait for all.
+  const todo = [];
+  let beats = 5,
+    each = 1;
+  function paint(list) {
+    // whoever is on the way through the wall is on both sides of it: no delay then
+    if (!play || snapped || beats < 2) for (const f of list) f();
+    else {
+      todo.push(...list);
+      each = Math.ceil(todo.length / Math.max(1, Math.floor(beats + 0.2)));
+    }
+    snapped = false;
+  }
+  let snapped = true;
+  function some() {
+    for (let i = 0; i < each; i++) todo.shift()?.();
+  }
   function paintGuest() {
     const k = quiet?.kind,
       r = GUEST[k],
@@ -808,11 +887,9 @@ export function createWall({ room, tiles, calm, ui }) {
           ? loft.away && loft.A.group
           : tuc.A.group.visible && tuc.A.group;
     if (M) {
-      if (k == 'walk') {
-        const i = pack.all.findIndex((m) => m.id == 'black');
-        R.render(shades[i].scene, geye);
-      }
-      R.render(M, geye);
+      const i = k == 'walk' && pack.all.findIndex((m) => m.id == 'black');
+      M.parent?.updateMatrixWorld();
+      layOut(grt, k == 'walk' ? [shades[i].m, M] : [M], geye);
     }
     grt.viewport.set(0, 0, 2048, 1024);
     R.setRenderTarget(null);
@@ -1029,16 +1106,14 @@ export function createWall({ room, tiles, calm, ui }) {
     pane.uni.day.value = 1 - 0.68 * ss(0.3, 0.72, hourNow);
     pane.set(u, X0);
   }
-  function paintSheet(rt, a, t, only, home = true) {
-    const R = room.R,
-      auto = R.autoClear;
-    R.autoClear = false;
-    wipe(rt);
+  /** What is in the clearing, from the back to the front. */
+  function inClearing(a, t, only, home = true) {
     A.uni.clip.value = t > C.bonk && !only ? -1 : 0;
     pack.by.mother.A.uni.clip.value = -1;
+    const list = [];
     if (!only) {
-      R.render(bloom.air, eye);
-      if (tracks.m.visible) R.render(tracks.m, eye);
+      list.push(bloom.air);
+      list.push(tracks.m);
       shade.uni.at.value.set(X0 + a.x, 0.07 + (a.g || 0), a.z, 0);
       shade.uni.k.value =
         home && (t < C.visit || t > C.visit + V.free - 0.3)
@@ -1050,15 +1125,15 @@ export function createWall({ room, tiles, calm, ui }) {
                 ? 1 - ss(C.up, C.up + 0.5, t)
                 : 1)
           : 0;
-      if (home) R.render(under, eye);
+      if (home) list.push(shade.m);
       pack.all.forEach((m, i) => {
         const u = shades[i].uni;
         u.at.value.set(X0 + m.now[0], 0.07 + m.now[2], m.now[1], 0);
         u.size.value.set(m.adult ? 1.9 : 0.95, m.adult ? 1.5 : 0.9);
         u.k.value = m.shade * (m.id == 'father' ? 1.1 : 0.9);
-        R.render(shades[i].scene, eye);
+        list.push(shades[i].m);
       });
-      for (const m of pack.all) if (m.A.group.visible) R.render(m.A.group, eye);
+      for (const m of pack.all) list.push(m.A.group);
       if (t > -4)
         breath.forEach((b, i) => {
           const m = pack.by[['father', 'mother'][i]];
@@ -1069,16 +1144,19 @@ export function createWall({ room, tiles, calm, ui }) {
             m.beat,
             i ? 0.85 : 1.25,
           );
-          if (b.m.visible && !(m.out?.out > 0)) R.render(b.m, eye);
+          if (!(m.out?.out > 0)) list.push(b.m);
         });
     }
-    if (home) R.render(A.group, eye);
-    if (!only) {
-      R.render(bloom.mesh, eye);
-      R.render(bloom.cold, eye);
-      if (fly.wall.visible) R.render(fly.wall, eye);
-      if (flecks.wall.visible) R.render(flecks.wall, eye);
-    }
+    if (home) list.push(A.group);
+    if (!only) list.push(bloom.mesh, bloom.cold, fly.wall, flecks.wall);
+    return list;
+  }
+  function put(rt, list, { first = true, last = true } = {}) {
+    const R = room.R,
+      auto = R.autoClear;
+    R.autoClear = false;
+    if (first) wipe(rt);
+    layOut(rt, list, eye, last);
     R.setRenderTarget(null);
     R.autoClear = auto;
   }
@@ -1099,23 +1177,31 @@ export function createWall({ room, tiles, calm, ui }) {
     hall.scissorTest = true;
     half_(0, 0, ...HR.px);
     if (loft.B.group.visible) {
-      loft.A.group.visible = false;
-      R.render(loft.group, eye2);
-      loft.A.group.visible = true;
-      loft.B.group.visible = false;
-      R.render(bloom.mesh, eye2);
-      R.render(loft.group, eye2);
-      loft.B.group.visible = true;
-      R.render(bloom.cold, eye2);
-      for (const f of [fly, ...stay])
-        if (f.wall.visible) R.render(f.wall, eye2);
+      loft.group.updateMatrixWorld();
+      layOut(
+        hall,
+        [
+          loft.B.group,
+          bloom.mesh,
+          loft.A.group,
+          bloom.cold,
+          fly.wall,
+          ...stay.map((f) => f.wall),
+        ],
+        eye2,
+        false,
+      );
       half_(0, PR.px[1], PR.px[0], hall.height - PR.px[1]);
-      loft.A.group.visible = false;
-      R.render(loft.group, eye3);
-      loft.A.group.visible = true;
-      if (tuc.B.group.visible) R.render(tuc.group, eye3);
-      if (stay[1].wall.visible) R.render(stay[1].wall, eye3);
-    } else R.render(none, eye2);
+      layOut(
+        hall,
+        [
+          loft.B.group,
+          ...(tuc.B.group.visible ? [tuc.group] : []),
+          stay[1].wall,
+        ],
+        eye3,
+      );
+    } else layOut(hall, [], eye2);
     R.setRenderTarget(null);
     R.autoClear = auto;
   }
@@ -1262,7 +1348,7 @@ export function createWall({ room, tiles, calm, ui }) {
       eyes = [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)],
       still = calm.matches;
     if (c >= C.pop && ghostAt == null) {
-      paintSheet(ghost, stand(C.sit + 1.02), C.sit + 1.02, true, true);
+      put(ghost, inClearing(stand(C.sit + 1.02), C.sit + 1.02, true));
       ghostAt = 1;
     } else if (c < C.pop) ghostAt = null;
     // the clearing, on the cub's clock
@@ -1292,8 +1378,6 @@ export function createWall({ room, tiles, calm, ui }) {
     );
     if (fruit.set(still ? -9 : t)) room.R.shadowMap.needsUpdate = true;
     sky(t, a);
-    paintHall();
-    paintGuest();
     things(c, a);
     // whoever has left the wall stands in the room, and takes a little light from the floor
     const out = isOut(c),
@@ -1311,7 +1395,28 @@ export function createWall({ room, tiles, calm, ui }) {
         (1 - ss(C.visit + V.pull, C.visit + V.pull + 0.5, c));
       spot.rotation.z = ((a.yaw + 90) * Math.PI) / 180;
     }
-    paintSheet(sheet, a, c, false, inWall(c));
+    const list = inClearing(a, c, false, inWall(c)),
+      through =
+        (c > C.bonk - 0.5 && c < C.floor + 1) ||
+        (c > C.visit + V.father && c < C.visit + V.free + 0.5);
+    if (through) {
+      put(sheet, list);
+      paint([paintHall, paintGuest]);
+    } else {
+      // two wolves, then two more, then the rest; only then is the sheet turned over
+      const [i, j] = [1, 3].map((k) => list.indexOf(pack.all[k].A.group) + 1);
+      paint([
+        () => put(back, list.slice(0, i), { last: false }),
+        () => put(back, list.slice(i, j), { first: false, last: false }),
+        () => {
+          put(back, list.slice(j), { first: false });
+          [sheet, back] = [back, sheet];
+          tiles.U.actor.value = sheet.texture;
+        },
+        paintHall,
+        paintGuest,
+      ]);
+    }
     nowAt = [X0 + a.x, a.y + lift(c) + 0.3, a.z];
     if (out || was || fly.room.visible) room.R.shadowMap.needsUpdate = true;
   }
@@ -1366,6 +1471,7 @@ export function createWall({ room, tiles, calm, ui }) {
     if (tuc) tuc.eaten = null;
     if (dragon && dragon.at != at) dot(at);
     drawn = null;
+    snapped = true;
     play = go;
     again = 0;
     cubT = t;
@@ -1509,15 +1615,24 @@ export function createWall({ room, tiles, calm, ui }) {
     follow(dt);
     // paint is redrawn twelve times a second, but a real berry and a real cover move like real things
     const q = Math.floor(now * 12 + 1e-6) / 12,
-      turned = !play && Math.abs(hourNow - wasHour) > 0.01;
+      turned = !play && Math.abs(hourNow - wasHour) > 0.01,
+      close = lean || view.z > 0.2;
+    if (dt > 0) beats += (clamp(1 / 12 / dt, 1, 10) - beats) * 0.1;
+    if (close != fine) {
+      fine = close;
+      sheets();
+      snapped = true;
+    }
     if ((q !== drawn && (play || drawn == null)) || turned) {
       dusky =
         snapDusk || !play ? 1e3 : Math.min(1, Math.max(0, q - (drawn ?? q)));
       snapDusk = false;
       drawn = q;
       wasHour = hourNow;
+      while (todo.length) todo.shift()();
       draw(q);
     }
+    some();
     if (play && him) fruit.set(now);
     real(now, before);
     before = now;
@@ -1628,19 +1743,23 @@ export function createWall({ room, tiles, calm, ui }) {
     pane.touch = touch;
     const mother = pack.by.mother.A.body;
     mother.visible = false;
-    scene.add(football, under2, pane.m, mother);
+    // They enter the room together, once every shader is ready: anything that walks in
+    // before that would hold up the next picture.
+    const guests = [football, under2, pane.m, mother],
+      door = { add: (...o) => guests.push(...o) };
     await room.keep.ready;
     await nap();
     fruit = createFruit({
       room,
       scene,
+      door,
       tuc,
       straight: () => (dragon ? dragon.at + O.go + 0.35 : 1e9),
     });
     const D = createOmen();
     await nap();
     dragon = D;
-    scene.add(dragon.group);
+    door.add(dragon.group);
     dot(DOT);
     pack.dragon = () => dragon.head;
     pack.moon = () => dragon.pearl;
@@ -1661,7 +1780,7 @@ export function createWall({ room, tiles, calm, ui }) {
     tiles.U.him.value = his.texture;
     tiles.U.hrect.value.set(HB.x, HB.y, HB.w, HB.h);
     chip = createScale();
-    scene.add(chip.m);
+    door.add(chip.m);
     fell = dragon.pass(FALL[0][0], 1.2).in + 0.55;
     knocks = [0, 1, 2, 3, 4]
       .map((i) => [i, O.go - 0.1 + 0.16 * i + (i > 2 ? 0.2 : 0), 0.55])
@@ -1673,7 +1792,7 @@ export function createWall({ room, tiles, calm, ui }) {
         ]),
       )
       .filter(([i]) => room.sleeves[i]);
-    marks = createMarks({
+    marks = await createMarks({
       scene,
       X0,
       skip: [
@@ -1691,20 +1810,55 @@ export function createWall({ room, tiles, calm, ui }) {
       ],
       shirt: room.keep.soak,
     });
-    scene.add(marks.mesh);
+    door.add(marks.mesh);
     A.body.visible = false;
     fly.room.visible = flecks.room.visible = false;
-    scene.add(A.body, fly.room, flecks.room, spot);
+    door.add(A.body, fly.room, flecks.room, spot);
     await nap();
-    await Promise.race([
-      room.R.compileAsync(scene, cam),
-      new Promise((ok) => setTimeout(ok, 6000)),
-    ]).catch(() => {});
+    // every shader first, for the room and for the sheets, and only then the first drawing
+    const of = (list) => ({
+      traverse: (f) => list.forEach((o) => o.traverse(f)),
+      traverseVisible: () => {},
+    });
+    await room.build(of(guests), undefined, undefined, scene);
+    scene.add(...guests);
+    const painted = [
+      shade.m,
+      ...shades.map((s) => s.m),
+      bloom.air,
+      tracks.m,
+      A.group,
+      ...pack.all.map((m) => m.A.group),
+      ...breath.map((b) => b.m),
+      loft.group,
+      tuc.group,
+      bloom.mesh,
+      bloom.cold,
+      fly.wall,
+      flecks.wall,
+      ...stay.map((f) => f.wall),
+    ];
+    painted.forEach(ordered);
+    await room.build(of(painted), undefined, undefined, none);
     await nap();
     hourNow = room.T;
     snowSeats();
     await nap();
     size(room.W, room.H);
+    // each of them once, out of sight, with time for the room in between: the graphics
+    // card has to be handed every coat of paint before it can draw it
+    for (const [i, o] of painted.entries()) {
+      const R = room.R,
+        auto = R.autoClear;
+      R.autoClear = false;
+      R.setRenderTarget(sheet);
+      R.render(o, eye);
+      R.setRenderTarget(null);
+      R.autoClear = auto;
+      if (i % 5 < 4) continue;
+      await room.finished();
+      await nap();
+    }
   }
   /** Everything it needs is here. `seen`: the first minutes have been watched already, so start with everybody at home. */
   function begin(seen) {

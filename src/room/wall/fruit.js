@@ -36,7 +36,13 @@ function splat(seed) {
   t.anisotropy = 4;
   return t;
 }
-export function createFruit({ room, scene, tuc, straight = () => 1e9 }) {
+export function createFruit({
+  room,
+  scene,
+  door = scene,
+  tuc,
+  straight = () => 1e9,
+}) {
   const skin = new T.MeshPhysicalMaterial({
       color: '#55208a',
       roughness: 0.26,
@@ -53,7 +59,7 @@ export function createFruit({ room, scene, tuc, straight = () => 1e9 }) {
   );
   bit.position.y = 0.0113;
   berry.add(bit);
-  scene.add(berry);
+  door.add(berry);
   const deck = scene.children.find(
       (g) =>
         g.type == 'Group' &&
@@ -95,7 +101,7 @@ export function createFruit({ room, scene, tuc, straight = () => 1e9 }) {
       platter.add(m);
     } else {
       m.position.set(d.x, d.y + 0.0012, d.z);
-      scene.add(m);
+      door.add(m);
     }
     return m;
   });

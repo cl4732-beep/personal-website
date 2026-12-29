@@ -226,36 +226,41 @@ vec4 got;void put(vec3 c,vec3 w,vec3 n,vec3 s,float a){if(clip!=0.&&w.z*clip<0.)
       '#include <packing>\nvarying vec3 W;uniform float clip;void main(){if(clip!=0.&&W.z*clip<0.)discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}',
   });
   // ---- the strokes
-  const SEG = 5,
-    pos = [],
-    idx = [];
-  for (let i = 0; i <= SEG; i++) {
-    pos.push(i / SEG, 1, 0, i / SEG, -1, 0);
-    if (i) {
-      const o = i * 2 - 2;
-      idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
-    }
-  }
-  const sg = new T.InstancedBufferGeometry(),
-    sb = new T.InstancedInterleavedBuffer(Q, 26),
+  const sb = new T.InstancedInterleavedBuffer(Q, 26),
     sa = (c, o) => new T.InterleavedBufferAttribute(sb, c, o);
-  sg.instanceCount = ns;
-  sg.setIndex(idx);
-  sg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  sg.setAttribute('P', sa(3, 0));
-  sg.setAttribute('M', sa(3, 3));
-  sg.setAttribute('D', sa(3, 6));
-  sg.setAttribute('s', sa(3, 9));
-  sg.setAttribute('c', sa(4, 12));
-  sg.setAttribute('r', sa(2, 16));
-  sg.setAttribute('k', sa(4, 18));
-  sg.setAttribute('w', sa(4, 22));
+  /** Every stroke, bent in `SEG` places. */
+  const strokes = (SEG) => {
+    const pos = [],
+      idx = [];
+    for (let i = 0; i <= SEG; i++) {
+      pos.push(i / SEG, 1, 0, i / SEG, -1, 0);
+      if (i) {
+        const o = i * 2 - 2;
+        idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+      }
+    }
+    const sg = new T.InstancedBufferGeometry();
+    sg.instanceCount = ns;
+    sg.setIndex(idx);
+    sg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    sg.setAttribute('P', sa(3, 0));
+    sg.setAttribute('M', sa(3, 3));
+    sg.setAttribute('D', sa(3, 6));
+    sg.setAttribute('s', sa(3, 9));
+    sg.setAttribute('c', sa(4, 12));
+    sg.setAttribute('r', sa(2, 16));
+    sg.setAttribute('k', sa(4, 18));
+    sg.setAttribute('w', sa(4, 22));
+    return sg;
+  };
+  const sg = strokes(5),
+    few = strokes(2);
   const hair = both(
     sg,
     uni,
     `${BONES(n)}uniform vec3 speed;uniform float wind,made;attribute vec3 P,M,D;attribute vec3 s;attribute vec4 c,k,w;attribute vec2 r;varying vec4 C;varying vec4 U;varying vec3 N,W,E;bool lost=false;
 void where(out vec3 qo,out vec3 no){mat4 m=skin(k,w),mm=modelMatrix;float turn=r.x/2.4*.20+r.y*.22+.55*smoothstep(-.36,.33,P.x)*step(r.x,2.2)+.80*step(2.2,r.x),grow=clamp((made-turn)/.09,0.,1.);if(grow<=0.){lost=true;qo=vec3(0.);no=vec3(0.,1.,0.);return;}
- vec3 p=(mm*(m*vec4(P,1.))).xyz,n=normalize(mat3(mm)*(mat3(m)*M)),d=normalize(mat3(mm)*(mat3(m)*D));if(r.x>2.2&&r.x<2.36&&n.z<.25){lost=true;qo=vec3(0.);no=vec3(0.,1.,0.);return;}float sc=length(mm[0].xyz),L=s.x*sc*mix(.25,1.,grow),R=s.y*sc,x=position.x,lay=r.x;
+ vec3 p=(mm*(m*vec4(P,1.))).xyz,n=normalize(mat3(mm)*(mat3(m)*M)),d=normalize(mat3(mm)*(mat3(m)*D));if(dot(n,normalize(cameraPosition-p))<-.45){lost=true;qo=vec3(0.);no=vec3(0.,1.,0.);return;}if(r.x>2.2&&r.x<2.36&&n.z<.25){lost=true;qo=vec3(0.);no=vec3(0.,1.,0.);return;}float sc=length(mm[0].xyz),L=s.x*sc*mix(.25,1.,grow),R=s.y*sc,x=position.x,lay=r.x;
  E=normalize(cameraPosition-p);
  vec3 drag=(-speed+vec3(wind,0.,0.))*L*.45;                                  // fur trails behind a fast body
  vec3 q=p+n*(.0006+.0010*lay)*sc+d*L*(x-.12)+n*L*s.z*(x*x*.9)+vec3(0.,-.10*L*x*x,0.)+drag*x*x;
@@ -409,6 +414,10 @@ void what(){if(bird>1.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x);
     J,
     base,
     hair,
+    /** from across the room a stroke is a few pixels long and needs no curve */
+    fine(on) {
+      group.children[1].geometry = on ? sg : few;
+    },
     parent: meta.parent,
     n: ns,
     /** Hand the bones to the graphics card. */
