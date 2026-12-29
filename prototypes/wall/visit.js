@@ -11,14 +11,14 @@ const X = [[.25, -.10], [2.9, -1.04, 'soft'], [6.85, -1.04], [7.6, -1.24, 'soft'
   YAW = [[.25, -90], [1.05, -180, 'soft'], [2.1, -180], [2.9, -205, 'soft'], [6.85, -205], [7.6, -338, 'soft'], [13.3, -338], [13.68, -180, 'soft'], [15.3, -180], [15.9, -26, 'soft'], [17.6, -20], [19.35, -20], [19.95, -84, 'soft'], [21.4, -84], [22.2, -76, 'soft'], [23.0, -90, 'soft'], [27.3, -90], [27.75, 14, 'soft'], [28.5, 6], [29.35, 4], [29.95, -84, 'soft']];
 export const body = (u) => [track(X, u), track(Z, u), track(YAW, u)];
 // ---- four feet that do not slide
-const OFF = { FL: [.074, -.052], FR: [.074, .052], HL: [-.158, -.054], HR: [-.158, .054] }, OFFM = { FL: [.132, -.066], FR: [.132, .066], HL: [-.330, -.066], HR: [-.330, .066] };
-const GAIT = { walk: { p: .62, st: .62, ph: { HL: 0, FL: .25, HR: .5, FR: .75 }, h: .040 }, trot: { p: .44, st: .52, ph: { HL: 0, FR: .04, HR: .5, FL: .54 }, h: .050 }, big: { p: 1.0, st: .64, ph: { HL: 0, FL: .25, HR: .5, FR: .75 }, h: .075 } };
+export const OFF = { FL: [.074, -.052], FR: [.074, .052], HL: [-.158, -.054], HR: [-.158, .054] }, OFFM = { FL: [.132, -.066], FR: [.132, .066], HL: [-.330, -.066], HR: [-.330, .066] };
+export const GAIT = { walk: { p: .62, st: .62, ph: { HL: 0, FL: .25, HR: .5, FR: .75 }, h: .040 }, trot: { p: .44, st: .52, ph: { HL: 0, FR: .04, HR: .5, FL: .54 }, h: .050 }, big: { p: 1.0, st: .64, ph: { HL: 0, FL: .25, HR: .5, FR: .75 }, h: .075 } };
 const put = ([x, z, yaw], [lx, lz], s) => { const c = cos(yaw * D), d = sin(yaw * D); return [x + (lx * c + lz * d) * s, z + (-lx * d + lz * c) * s]; }, take = ([x, z, yaw], [wx, wz], s) => { const c = cos(yaw * D), d = sin(yaw * D), a = (wx - x) / s, b = (wz - z) / s; return [a * c - b * d, a * d + b * c]; };
 function step(f, u, G, at, off, s) { const q = u / G.p - G.ph[f], n = Math.floor(q), e = q - n, plant = (n) => put(at((n + G.ph[f] + G.st / 2) * G.p), off[f], s); return { n, e, plant, touch: (n) => (n + G.ph[f]) * G.p }; }
-function feet(P, u, G, at, off, s, w = 1) {
+export function feet(P, u, G, at, off, s, w = 1) {
   for (const f of ['FL', 'FR', 'HL', 'HR']) { const { n, e, plant } = step(f, u, G, at, off, s), z = f[1] == 'L' ? -1 : 1, a = plant(n); let g = a, up = 0; if (e > G.st) { const b = plant(n + 1), k = (e - G.st) / (1 - G.st), d = Math.hypot(b[0] - a[0], b[1] - a[1]), kk = k * k * (3 - 2 * k); g = [mix(a[0], b[0], kk), mix(a[1], b[1], kk)]; up = sin(k * PI) * Math.min(1, d / (.07 * s)); } const [lx, lz] = take(at(u), g, s), o = P[f]; P[f] = [mix(o[0], lx, w), o[1] + G.h * up * w, mix(o[2], lz * z, w), -34 * up * w, o[4] || 0]; if (f[0] == 'H') P['hk' + f[1]] += 16 * up * w; }
 }
-function sway(P, u, G, at, k = 1) { const a = at(u - .06), b = at(u + .06), v = clamp(Math.hypot(b[0] - a[0], b[1] - a[1]) / .12 / .3) * k, f = (u / G.p) * 2 * PI; P.ry += (.006 * sin(2 * f + .4) - .004) * v; P.rollP += 5 * sin(f) * v; P.rollC -= 4.5 * sin(f) * v; P.bend += clamp(wrap(at(u + .25)[2] - at(u)[2]) * .5, -26, 26); P.hp += 1.6 * sin(2 * f + 1.4) * v; P.tw += 13 * sin(f - .6) * v; P.pel += 1.5 * sin(2 * f) * v; return v; }
+export function sway(P, u, G, at, k = 1) { const a = at(u - .06), b = at(u + .06), v = clamp(Math.hypot(b[0] - a[0], b[1] - a[1]) / .12 / .3) * k, f = (u / G.p) * 2 * PI; P.ry += (.006 * sin(2 * f + .4) - .004) * v; P.rollP += 5 * sin(f) * v; P.rollC -= 4.5 * sin(f) * v; P.bend += clamp(wrap(at(u + .25)[2] - at(u)[2]) * .5, -26, 26); P.hp += 1.6 * sin(2 * f + 1.4) * v; P.tw += 13 * sin(f - .6) * v; P.pel += 1.5 * sin(2 * f) * v; return v; }
 // ---- the football: it comes in the way it always does when somebody pulls the shirt
 export function ball(u) {
   if (u < V.ball) return null; let x, y = 0, z = .80;

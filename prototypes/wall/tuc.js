@@ -6,6 +6,7 @@ import { createBird, PERCH } from './bird.js';
 import { track } from './rig.js';
 import { CUES as C } from './acts.js';
 import { gust } from './bloom.js';
+import { N, DUSK, rest } from './night.js';
 const { sin, cos, PI, exp, max, min, floor, abs, hypot } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, h = (n) => { const q = sin(n * 127.1 + 5.7) * 43758.5453; return q - floor(q); };
 export const TUC = C.her + 24.5;
 export const Q = { bill: 0.5, clack: 2.05, eye: 2.9, gone: 4.3, out: 5.2, down: 5.5, shrug: 5.75, you1: 6.7, lean: 8.9, in: 9.4, yank: 11.0, tilt: 12.0, you2: 13.5, pick1: 15.9, toss1: 16.5, catch1: 17.0, pick2: 18.7, toss2: 19.4, bonk: 20 + 1 / 6, speaker: 20.85, amp: 21.31, amp2: 21.65, disc: 22.03, you3: 26.9, pick3: 28.4, again: 29.8, back: 31.9, hid: 32.15, land: 33.1, slip: 34.1, end: 36.9 };
@@ -61,6 +62,8 @@ export function createTuc({ toucan, bough }) {
     { const e = u - Q.toss1; P.hp += track([[-0.22, 0], [-0.05, -14], [0.07, 34, 'out'], [0.30, 44], [0.62, 40], [0.95, 52], [1.25, 30], [1.45, 0]], e); P.jaw = max(P.jaw, track([[-0.02, 0], [0.05, 22, 'hold'], [0.48, 24], [0.54, 2, 'in'], [0.72, 2], [0.80, 9], [0.92, 0]], e)); P.pitch += 7 * ss(0, 0.2, e) * (1 - ss(1.1, 1.5, e)); P.puff += 0.9 * ss(0.6, 0.8, e) * (1 - ss(1.1, 1.6, e)); if (e > 0.86 && e < 1.2) P.open = 0; P.neck += 8 * ss(0.6, 0.85, e) * (1 - ss(0.95, 1.3, e)); }
     { const e = u - Q.toss2; P.hp += track([[-0.24, 0], [-0.05, -18], [0.07, 40, 'out'], [0.30, 50], [0.42, 0, 'snap']], e); if (e < 0.36) P.jaw = max(P.jaw, track([[-0.02, 0], [0.05, 24, 'hold'], [0.34, 24]], e)); P.pitch += 7 * ss(0, 0.2, e) * (1 - ss(0.4, 0.8, e)); }
     if (u > Q.pick3 && u < Q.pick3 + 1.4) { const e = u - Q.pick3 - 0.26; P.hp += track([[0, 0], [0.10, 40, 'out'], [0.45, 40], [0.70, 0]], e); if (e > 0.1 && e < 0.34) P.open = 0; P.neck += 8 * ss(0.1, 0.3, e) * (1 - ss(0.4, 0.7, e)); }
+    // one in four he misses. It goes down behind the cover, and he looks at the cover
+    if (this_.quiet?.drop && u > Q.toss1 && u < 18.6) { const e = u - Q.catch1; P.jaw = e < 0 ? P.jaw : max(0, 20 - 60 * e); if (e > 0) { const k = ss(0.02, 0.14, e); P.hp = mix(P.hp, -52, k); P.hr = mix(P.hr, e > 0.75 ? 20 : -6, k); P.pitch -= 9 * k; P.neck = HOME.neck; P.open = e > 0.5 && e < 0.63 ? 0 : 1; } }
     // the butterfly goes by, and that is that
     if (fly && u > 19.55 && u < Q.bonk) aim(P, fly, ss(19.55, 19.72, u));
     { const e = u - Q.bonk; if (e > 0 && e < 1) { const k = exp(-e * 5); P.hp += -26 * k; P.y -= 0.030 * k; P.neck -= 16 * k; if (e < 0.40) P.open = 0; P.jaw = max(P.jaw, 7 * k); } }
@@ -72,22 +75,26 @@ export function createTuc({ toucan, bough }) {
   // while the poster hides him, what counts is how much of the bill you can see
   const PEEK = [[Q.bill, 2.62], [Q.bill + 0.2, 2.535, 'out'], [1.25, 2.535], [1.47, 2.445, 'out'], [Q.eye, 2.445], [Q.eye + 0.26, 2.392, 'snap'], [Q.gone, 2.396], [Q.gone + 0.13, 2.66, 'in']], LEFT = [[Q.hid, 2.452], [Q.slip, 2.452], [Q.slip + 0.75, 2.64, 'in']];
   const pt = new T.Vector3();
+  /** asleep he takes up as little room as a toucan can: the bill along his back, the tail folded up over it */
+  function ball(t, z, P) { const a = ss(0.40, 0.62, z), b = ss(0.58, 0.85, z), c = ss(0.80, 1, z), br = sin(t * 1.05); P.puff = mix(P.puff, 2.6 + 0.5 * br, a); P.pitch = mix(P.pitch, 30 + br, a); P.y -= 0.030 * a; P.neck = mix(P.neck, 6, b); P.long = mix(P.long || 0, -0.22, b); P.hy = mix(P.hy, BODY + 118, b); P.hp = mix(P.hp, -4, b); P.hr *= 1 - b; P.tail = mix(P.tail, -118, c); P.fan = mix(P.fan || 0, 0.1, a); P.jaw = 0; P.open = a > 0.6 && !(z > 0.7 && z < 0.72) ? 0 : 1; return P; }
   const this_ = {
     /** where there is no poster he comes out of the joint between two tiles, this much further along */
-    door: 0,
+    door: 0, quiet: null, guest: false, dropped: 0, eaten: null,
     A, B, group, TUC, get last() { return last; }, bend: weight,
     /** the berry once it has left the painting: where it is, or null */
     fruit(u) { if (u < Q.bonk || !last.p0) return null; let a = [Q.bonk, ...last.p0]; for (const b of STOPS) { if (u < b[0]) { const D = b[0] - a[0], s = u - a[0]; return [mix(a[1], b[1], s / D), a[2] + ((b[2] - a[2]) / D + (G * D) / 2) * s - (G / 2) * s * s, mix(a[3], b[3], s / D)]; } a = b; } const e = u - Q.disc, g = Math.atan2(STOPS[3][3] - DISC[1], STOPS[3][1] - DISC[0]) - turn(u), r = RIM; return [DISC[0] + r * cos(g), STOPS[3][2] + 0.022 * max(0, sin(min(e / 0.17, 1) * PI)) + 0.006 * max(0, sin(clamp((e - 0.17) / 0.1) * PI)), DISC[1] + r * sin(g)]; },
     set(t, X0, you, made, alive, fly) {
-      const u = t - TUC, away = u < Q.bill - 0.1 || u > Q.slip + 0.9; limb(t, u); last.fly = fly; group.position.set(0, 0, 0); B.group.position.set(...O); B.group.updateMatrixWorld(true);
+      const q = this_.quiet, k_ = q?.kind, toss = k_ == 'toss', zz = q?.who != 'toucan' && t - TUC > Q.slip + 1 ? rest('toucan') : 0; let u = t - TUC, night = false;
+      if (k_ == 'speaker' || k_ == 'peek') u = min(Q.out - 0.1, Q.bill - 0.1 + q.u * 0.92); else if (toss) { const w = q.u; u = w < 4.3 ? 4.6 + w : w < 8.2 ? 14.6 + w - 4.3 : 26.9 + w - 8.2; } else if (zz > 0.08) { if (N.up && zz < 0.35) u = 31.7 + (0.35 - zz) * DUSK; else { u = min(6.6, 4.9 + (zz - 0.2) * DUSK); night = zz > 0.35; if (zz < 0.2) u = 99; } }
+      const away = u < Q.bill - 0.1 || u > Q.slip + 0.9; this_.guest = k_ == 'speaker'; this_.dropped = 0; if (toss && u >= TAKE[0][1] && u < 26) this_.eaten = [t, 1e9]; if (toss && u >= TAKE[2][2]) this_.eaten = [this_.eaten?.[0] ?? t, t]; limb(t, t - TUC); last.fly = fly; group.position.set(0, 0, 0); B.group.position.set(...O); B.group.updateMatrixWorld(true);
       A.group.visible = !away; if (!away) {
-        const x = whereX(u), s = seatAt(x); last.head = [s[0] - 0.10, s[1] + 0.20, 0]; const P = act(u, you, fly); A.group.position.set(s[0], s[1] + 0.026 * K + (P.air || 0), s[2]); pose(P); A.group.updateMatrixWorld(true);
-        const peek = u < Q.out ? track(PEEK, u) : u > Q.hid ? track(LEFT, u) : null; if (peek != null) { const p = on([0.438, -0.006, 0]); A.group.position.x += peek + this_.door - p[0]; A.group.position.y += 2.700 + (u < Q.out ? 0.055 * ss(Q.eye, Q.eye + 0.2, u) : 0.05 * (1 - ss(Q.hid - 0.1, Q.hid + 0.5, u))) + 0.006 * sin(u * 2.7) * (u > Q.land && u < Q.slip ? 0.3 : 1) - p[1]; A.group.updateMatrixWorld(true); }
+        const x = whereX(u), s = seatAt(x); last.head = [s[0] - 0.10, s[1] + 0.20, 0]; let P = act(u, you, fly); if (night) P = ball(t, zz, P); A.group.position.set(s[0], s[1] + 0.026 * K + (P.air || 0), s[2]); pose(P); A.group.updateMatrixWorld(true);
+        let peek = u < Q.out ? track(PEEK, u) : u > Q.hid ? track(LEFT, u) : null; if (this_.guest && peek < 2.47) peek = 2.47 - (2.47 - peek) * 0.12; if (peek != null) { const p = on([0.438, -0.006, 0]); A.group.position.x += peek + this_.door - p[0]; A.group.position.y += 2.700 + (u < Q.out ? 0.055 * ss(Q.eye, Q.eye + 0.2, u) : 0.05 * (1 - ss(Q.hid - 0.1, Q.hid + 0.5, u))) + 0.006 * sin(u * 2.7) * (u > Q.land && u < Q.slip ? 0.3 : 1) - p[1]; if (this_.guest) { A.group.position.x -= 1.022 + this_.door; A.group.position.y -= 1.575; } A.group.updateMatrixWorld(true); }
         A.eyes.forEach((e) => (e.u.alive.value = alive));
       }
       // the berries: on the stem, in the bill, in the air, gone, and in a while there again
-      bm.berry.forEach((_, n) => { const j = TAKE.findIndex((k) => k[0] == n); if (j < 0 || u < TAKE[j][1]) return void hang(n); const [, p, s] = TAKE[j], back = ss(24, 40, u - s); if (back > 0) return void hang(n, back); if (away) return void hang(n, 0);
-        if (u < s) return void hang(n, 1, on(TIP)); if (j == 2) return void hang(n, u < s + 0.10 ? 1 : 0, on(GAPE)); if (!last.arc) return void hang(n, 0); const [a, b, D, up] = last.arc[j], k = (u - s) / D; if (k >= 1) return void hang(n, j == 0 && u < s + D + 0.06 ? 0.9 : 0, on(GAPE)); hang(n, 1, [mix(a[0], b[0], k), mix(a[1], b[1], k) + 4 * up * k * (1 - k), mix(a[2], b[2], k)], u * 9); });
+      const real = t - TUC; bm.berry.forEach((_, n) => { const j = TAKE.findIndex((k) => k[0] == n); if (j < 0) return void hang(n); if (!toss) { if (real < TAKE[j][1]) return void hang(n); const e = j != 1 && this_.eaten ? t - this_.eaten[j ? 1 : 0] : 99, back = min(ss(24, 40, real - TAKE[j][2]), e < 0 ? 1 : ss(9, 24, e)); if (real > 36.9 || back > 0) return void hang(n, back); } else if (j == 1 || u < TAKE[j][1]) return void hang(n); const [, p, s] = TAKE[j]; if (away) return void hang(n, 0);
+        if (u < s) return void hang(n, 1, on(TIP)); if (j == 2) return void hang(n, u < s + 0.10 ? 1 : 0, on(GAPE)); if (!last.arc) return void hang(n, 0); const [a, b, D, up] = last.arc[j], k = (u - s) / D; if (toss && j == 0 && q.drop) { const y = mix(a[1], b[1], k) + 4 * up * k * (1 - k); this_.dropped = k; return void hang(n, y > 2.2 && u < 18.5 ? 1 : 0, [mix(a[0], b[0], k) - 0.055 * k, y, a[2] + 0.05 * k], u * 9); } if (k >= 1) return void hang(n, j == 0 && u < s + D + 0.06 ? 0.9 : 0, on(GAPE)); hang(n, 1, [mix(a[0], b[0], k), mix(a[1], b[1], k) + 4 * up * k * (1 - k), mix(a[2], b[2], k)], u * 9); });
       B.upload(); const ma = made > 5 ? 9 : min(1.3, made * 2.2); B.uni.made.value = ma; B.group.visible = ma > 0; A.uni.made.value = 9;
     },
     /** worked out once: how far he has to lean for each berry, and where each throw begins and ends */

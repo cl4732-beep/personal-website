@@ -2,11 +2,12 @@
 import { track } from './rig.js';
 import { CUES as C } from './acts.js';
 import { F, L, gust } from './bloom.js';
+import { drowse } from './night.js';
 const { sin, cos, PI, max, min, floor } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
 const h = (n) => { const q = sin(n * 91.3 + 2.9) * 43758.5453; return q - floor(q); };
 /** just opened: shut, a flash of blue, shut, and then a long look at the light */
 const FIRST = (u) => track([[0, 1.45], [0.10, 0.12, 'hold'], [0.42, 0.18], [0.58, 1.40, 'in'], [0.75, 0.10, 'out'], [1.0, 0.3], [1.2, 1.3], [1.35, 0.2]], u);
-const rest = (t, j) => { const u = (t + j * 1.7) % 4.6; return 0.30 + 1.05 * max(0, sin(u * 1.9)) ** 2 * (u < 3.3 ? 1 : 0.35); }; // slowly open, slowly shut
+const rest = (t, j) => { const u = (t + j * 1.7) % 4.6, z = drowse(0.2, 0.6); if (z) return mix(0.8, 1.46, z); return 0.30 + 1.05 * max(0, sin(u * 1.9)) ** 2 * (u < 3.3 ? 1 : 0.35); }; // slowly open, slowly shut
 /** the first one: out of its flower, round the macaw's head, caught by the gust, and down to the top of a pine */
 export function firstFlight(bloom, X0, PINE) {
   const s = bloom.SITES[bloom.hero], O = F + L.off, K = [[0, 0, 0, 0], [0.32, 0.88, 2.78, -0.10], [0.72, 0.78, 3.06, -0.06], [1.05, 0.60, 3.20, -0.02], [1.36, 0.42, 3.08, -0.04], [1.66, 0.40, 2.86, -0.10], [2.0, 0.58, 2.62, -0.26], [2.4, 0.80, 2.42, -0.40], [2.8, 0.70, 2.16, -0.55], [3.2, 0.62, 1.98, -0.66], [3.55, ...PINE]], keys = (i) => K.map((k, n) => (n ? [k[0], k[i]] : [0, null]));

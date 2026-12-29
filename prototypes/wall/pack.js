@@ -3,7 +3,9 @@ import * as T from 'three';
 import { createActor } from './actor.js';
 import { createRig, REST, SIT, STAND, LIE, track, blend } from './rig.js';
 import { BOW, CUES as C, at } from './acts.js';
-import { V, mother, howl } from './visit.js';
+import { V, mother, howl, feet, sway, GAIT, OFF, OFFM } from './visit.js';
+import { N, DUSK, rest, drowse, stroll, amble } from './night.js';
+import { ground } from './bloom.js';
 const S = C.visit, SHIFT = C.her - 47, F = C.flowers;
 const sin = Math.sin, PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h = (n) => { const q = Math.sin(n * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
@@ -41,6 +43,16 @@ const BASE = Object.fromEntries(Object.entries(TABLE).map(([k, v]) => [k, v]));
 const OMEN = { father: [[0.35, 'dragon'], [11.6, 'far'], [20.2, 'cub'], [23.4, 'you']], mother: [[0.5, 'dragon'], [4.7, 'cub'], [7.0, 'dragon'], [11.8, 'far'], [20.3, 'cub'], [22.1, 'black'], [23.3, 'grey']], black: [[0.45, 'dragon'], [11.7, 'far'], [20.5, 'cub'], [24.6, 'mother']], grey: [[1.75, 'dragon'], [4.6, 'mother'], [6.6, 'dragon'], [11.9, 'far'], [20.4, 'cub'], [25.6, 'sleep']] };
 let omenAt = 1e9;
 export function omen(a) { omenAt = a; for (const k in BASE) TABLE[k] = [...BASE[k].filter(([t]) => t < a), ...OMEN[k].map(([t, n]) => [a + t, n]), ...BASE[k].filter(([t]) => t > a + 28)]; }
+/** where each one sleeps: across, away, which way round; and who goes first */
+const BED = { black: { to: [0.90, -1.80, -163], r: 0.10, up: 0.075 }, cub: { to: [0.36, -1.30, -160], r: 0.22, up: 0 } };
+/** it gets up, trots over, turns round and drops. In the morning the same thing backwards, but facing where it is going */
+export function bed(id, from, s, t, q, base) {
+  const B = BED[id], r = rest(id == 'black' ? 'black' : 'all') - B.r; if (r <= 0) return null; const go = amble(from, B.to, N.up), u = Math.min(go.T, r * DUSK), c = ss(go.T - 0.1, go.T + 0.9, r * DUSK), P0 = { ...REST, wide: 0.9, foldR: 24, foldL: id == 'black' ? 40 : 6 }, w = ss(0.2, 0.5, u) * (1 - ss(go.T - 0.4, go.T - 0.1, u)), br = sin(t * (id == 'black' ? 2.1 : 1.8)); let P = P0;
+  sway(P, u, GAIT.trot, go.at, w); feet(P, u, GAIT.trot, go.at, OFF, s, ss(0.1, 0.35, u)); P.tw = (P.tw || 0) + 10 * sin(t * 8) * w; if (u < 0.45) P = blend(base, P, ss(0, 0.45, u));
+  if (c > 0) { const up = q?.kind == 'song' ? ss(1.4, 2.0, q.u) * (1 - ss(7.4, 8.6, q.u)) : 0, dr = q?.kind == 'dream' && id == 'cub' ? ss(0.4, 0.7, q.u) * (1 - ss(3.6, 4.1, q.u)) : 0; const Z = { ...CURL, breath: 2.6 * br, ry: CURL.ry + 0.0028 * br, foldL: 70, foldR: 90, eL: 14 - 20 * up, eR: 14 - 20 * up, tw: 60, hy: 8, hp: -10 + 20 * up, nec: CURL.nec + 40 * up, che: CURL.che + 10 * up, hr: -7 * (1 - up), wide: 0.8, open: up > 0.4 ? 0.7 : 0 }; if (dr) { const k = (a) => sin(q.u * 26 + a) * dr * (sin(q.u * 5) > -0.3 ? 1 : 0.2); Z.FL = [Z.FL[0] + 0.014 * k(0), Z.FL[1] + 0.006 * Math.max(0, k(0)), Z.FL[2], 12 * k(0), Z.FL[4]]; Z.FR = [Z.FR[0] + 0.014 * k(2), Z.FR[1], Z.FR[2], 12 * k(2), Z.FR[4]]; Z.HL = [Z.HL[0] + 0.012 * k(3.5), Z.HL[1], Z.HL[2], 10 * k(3.5), Z.HL[4]]; Z.flR = 24 * k(1); Z.jaw = 5 * Math.max(0, k(1)); Z.tw += 8 * k(0.5); }
+    P = blend(P, Z, c); P.open = c > 0.6 ? Z.open : c > 0.3 ? 0.45 : 1; if (up > 0.5) howl(P, q.u, id == 'black' ? 3.4 : 3.9, 1.0, 0.7); }
+  const a = go.at(u), g = Math.max(0.04, ground(B.to[1]) - 0.075) + B.up * c; P.at = [...a, from[3] + (g - from[3]) * go.k(u)]; return P;
+}
 export function createPack({ cub, wolf }) {
   const all = CAST.map((c) => { const A = createActor(...(c.adult ? wolf : cub), c.adult ? { coat: c.id == 'mother' ? 1 : 0, lids: c.id == 'mother' ? [0.34, 0.05, 0.10, 1] : undefined, mouth: [0.475, 0.642, 0.060, 0.040, 0.036], ...amber } : c.look); A.uni.ink.value = { father: 0.80, mother: 1.25, black: 0.86, grey: 1.42 }[c.id]; A.uni.glass.value.set(0, 0, 0, 0); A.uni.clip.value = 0; A.group.scale.setScalar(c.k); return { ...c, A, pose: createRig(A), eye: new T.Vector3() }; });
   const by = Object.fromEntries(all.map((m) => [m.id, m]));
@@ -49,7 +61,7 @@ export function createPack({ cub, wolf }) {
   const place = (name, m, t) => {
     if (name == 'cub') { const s = star(t); return [X0 + s.x, s.y + (s.z > -0.1 ? 0.42 : 0.52), s.z]; }
     if (name == 'bird') { const b = api.bird?.() || [0.5, 2.9, -0.3]; return [X0 + b[0], b[1], b[2]]; }
-    if (name == 'dragon') { const p = api.dragon?.(); return p ? [p[0], p[1], 0.02] : [X0 - 1.6, 2.7, 0]; } if (name == 'you') return [X0 - 0.5 + you[0] * 2.2, 1.25 + you[1] * 1.2, 4.6];
+    if (name == 'moon') { const p = api.moon?.() || [X0 + 0.4, 2.0]; return [p[0] + 1.6, p[1] + 1.1, m.at[1] - 0.95]; } if (name == 'dragon') { const p = api.dragon?.(); return p ? [p[0], p[1], 0.02] : [X0 - 1.6, 2.7, 0]; } if (name == 'you') return [X0 - 0.5 + you[0] * 2.2, 1.25 + you[1] * 1.2, 4.6];
     if (name == 'sky') return [X0 + 0.15, 2.75, -1.2]; if (name == 'far') return [X0 - 6, 1.5, -3]; if (name == 'tail') return [X0 + 0.80, 1.06, -3.3]; if (name == 'sleep') return null;
     const o = by[name]; return [X0 + o.at[0], o.g + (o.id == 'father' ? 1.12 : o.id == 'mother' ? 0.68 : 0.35), o.at[1]];
   };
@@ -65,39 +77,47 @@ export function createPack({ cub, wolf }) {
   }
   const eyelids = (m, L, t) => { const n = Math.floor(t / 3.7), b = t - n * 3.7 - 0.5 - 2.4 * h(n + m.id.length * 31); return (L.turn > 14 && L.u > 0.08 && L.u < 0.25) || (b >= 0 && b < 0.16) ? 0 : 1; };
   const flick = (m, t, d, k) => { const n = Math.floor(t / d), e = t - n * d - d * 0.5 * h(n + k); return e > 0 && e < 0.5 ? sin(e * 40) * Math.exp(-e * 6) : 0; };
+  /** at dusk he turns round to where the moon will be, one foot at a time */
+  const TURN = 2.7, turned = () => clamp((rest() - 0.28) * DUSK, 0, TURN), facing = (u) => -128 + 102 * ss(0.15, TURN - 0.15, u);
   const ACT = {
     father(m, t) {
       const L = look(m, t), P = { ...STAND }, br = sin((t * 2 * PI) / m.beat), alert = ss(C.paw, C.paw + 0.3, t) * (1 - ss(at(24), at(24.6), t));
       P.hy = L.hy; P.hp = L.hp; P.bend = L.body * 0.34; P.nec = -10 + (L.name == 'far' ? 6 : 0) * ss(0, 0.8, L.u) - 5 * alert; P.breath = 2.4 * br; P.ry = 0.0040 * br; P.che = 1.1 * br; P.wide = 0.62 + 0.3 * alert; P.open = eyelids(m, L, t); if (L.name == 'you') { P.gx = clamp(you[0], -0.7, 0.7) * 0.4; P.gy = 0; }
       const e = t % 7.3; P.eL = track([[0, 0], [2.0, 0], [2.3, 26, 'snap'], [3.4, 24], [3.7, 0, 'snap']], e) * (1 - alert) - 6 * alert; P.eR = track([[0, 0], [4.6, 0], [4.9, 22, 'snap'], [5.5, 0, 'snap']], e) * (1 - alert) - 6 * alert; P.flL = 10 * ss(2, 2.3, e) * (1 - ss(3.4, 3.7, e)); P.flR = 22 * flick(m, t, 6.1, 4); { const o = t - omenAt, w = ss(0.3, 0.5, o) * (1 - ss(11, 12.5, o)), low = ss(6.9, 7.3, o) * (1 - ss(9.4, 10.6, o)); P.eL = P.eL * (1 - w) - 8 * w + 30 * low; P.eR = P.eR * (1 - w) - 8 * w + 30 * low; P.nec -= 10 * low; P.ry -= 0.012 * low; }
-      const w = ss(0.2, 0.8, sin(t * 0.31)); P.rollC = 2.6 * (w - 0.5); P.rollP = -3.4 * (w - 0.5); P.rz = 0.022 * (w - 0.5); P.tw = TAIL(t); P.tc = 3 * sin(t * 0.6); howl(P, t, S + V.father + 0.55, 1.75, 0.92); return P;
+      const w = ss(0.2, 0.8, sin(t * 0.31)); P.rollC = 2.6 * (w - 0.5); P.rollP = -3.4 * (w - 0.5); P.rz = 0.022 * (w - 0.5); P.tw = TAIL(t); P.tc = 3 * sin(t * 0.6); { const u = turned(); if (u > 0 && u < TURN) { const at = (u) => [m.at[0], m.at[1], facing(u)], w = ss(0, 0.3, u) * (1 - ss(TURN - 0.4, TURN, u)); feet(P, u, GAIT.walk, at, OFFM, m.k, w); P.bend += (N.up ? 14 : -14) * w; } } howl(P, t, S + V.father + 0.55, 1.75, 0.92); if (rest() > 0.02) { const z = drowse(0.3, 0.9), q = api.quiet, u = q?.kind == 'song' ? q.u : -1, w = L.name == 'you' && !(u > 0.3 && u < 8) ? 0 : z; if (w) { const a = angles('moon', m, t); P.hy += (a[0] - P.hy) * w; P.hp += (a[1] - P.hp) * w * 0.8; } if (u > 0) { howl(P, u, 0.9, 2.3, 1); howl(P, u, 4.6, 1.7, 0.95); } } return P;
     },
     mother(m, t) {
       const L = look(m, t), P = { ...LIE }, br = sin((t * 2 * PI) / m.beat), up = ss(C.bonk + 0.2, C.bonk + 0.5, t) * (1 - ss(at(16.6), at(17.2), t)) + ss(C.paw + 0.2, C.paw + 0.6, t) * (1 - ss(at(25.4), at(26), t));
       P.hy = L.hy; P.hp = L.hp; P.bend = L.body * 0.30; P.breath = 2.8 * br; P.ry += 0.003 * br; P.che += 1.8 * br + 7 * up; P.nec += 10 * up; P.spi += 3 * up; P.wide = 0.6 + 0.4 * up; P.open = eyelids(m, L, t); P.eL = 6 - 14 * up; P.eR = 6 - 14 * up; P.flL = 24 * flick(m, t, 5.3, 2); P.flR = 24 * flick(m, t, 7.9, 6);
       const s = (L.name == 'sleep' ? 1 : 0) * ss(0, 1.1, L.u) + (L.was == 'sleep' && L.i ? 1 - ss(0, 0.5, L.u) : 0); if (s > 0) { P.nec -= 34 * s; P.hp = P.hp * (1 - s) - 7 * s; P.che -= 6 * s; P.eL += 16 * s; P.eR += 16 * s; if (s > 0.55) P.open = L.u > 1.5 ? 0 : 0.4; }
-      P.tw = 30 + 5 * sin(t * 0.9); P.tc = 2 + 5 * sin(t * 1.1); return P;
+      P.tw = 30 + 5 * sin(t * 0.9); P.tc = 2 + 5 * sin(t * 1.1); { const q = api.quiet; if (rest() > 0.5 && q?.kind == 'song') { P.open = 1; howl(P, q.u, 2.2, 1.5, 0.8); howl(P, q.u, 5.2, 1.2, 0.8); } } return P;
     },
     black(m, t) { // it is hunting its father's tail; nobody else would dare
-      const L = look(m, t); let P = { ...SIT }, dx = 0; const sing = (P) => (howl(P, t, S + V.father + 1.35, 0.95, 0.9), P); const br = sin((t * 2 * PI) / m.beat);
+      const Q_ = api.quiet; if (Q_?.kind == 'walk') return walk(m, Q_.u, t); const L = look(m, t); let P = { ...SIT }, dx = 0; const sing = (P) => (howl(P, t, S + V.father + 1.35, 0.95, 0.9), P); const br = sin((t * 2 * PI) / m.beat);
       if (L.name == 'tail') { const u = L.u, S = track([[0, 0], [0.5, 1, 'snap']], u) * (1 - ss(3.0, 3.35, u)); P = blend({ ...SIT }, { ...BOW }, S); const w = ss(1.0, 1.15, u) * (1 - ss(1.75, 1.85, u)), s = sin(2 * PI * 3 * u) * w; P.rollP = 9 * s; P.rz = 0.012 * s; P.tw = 30 * sin(2 * PI * 3 * u - 0.8) * w; const j = clamp((u - 1.92) / 0.5), a = u > 1.92 ? 1 : 0; if (a && u < 3.35) { const f = sin(j * PI); P.ry += 0.09 * f; P.plant = j < 1 ? 0 : 1; if (j < 1) { P.FL = [0.17 + 0.03 * f, 0.052 + 0.13 * f, 0.055, -20 * f]; P.FR = [0.155 + 0.03 * f, 0.052 + 0.11 * f, 0.055, -20 * f]; P.HL = [-0.17, 0.04 + 0.07 * f, 0.06, -30 * f]; P.HR = [-0.15, 0.04 + 0.06 * f, 0.06, -30 * f]; } } dx = 0.17 * ss(0.05, 1, j) * a * (1 - ss(3.2, 3.9, u)); }
       else { P.pel += 2 * sin(t * 0.7); P.hr = L.name == 'you' ? track([[0.9, 0], [1.3, -20, 'snap'], [2.6, -20], [3.0, 0, 'snap']], L.u) : 0; }
-      P.hy = L.hy * (P.ry < -0.1 ? 1 : 0.6); P.hp = L.hp; P.bend = L.body * 0.3; P.breath = br * 1.4; P.open = eyelids(m, L, t); P.wide = 0.95; howl(P, t, omenAt + 21.5, 0.75, 0.9); howl(P, t, omenAt + 23.7, 0.9, 0.9); P.foldL = 70 - 50 * ss(0, 0.3, L.u) + 40 * ss(0.8, 1.2, L.u); P.foldR = 18; P.flR = 26 * flick(m, t, 4.3, 8); P.tw = (P.tw || 0) + 22 * sin(t * 6) * (L.name == 'you' ? ss(0.6, 0.8, L.u) * (1 - ss(2, 2.3, L.u)) : 0); return { ...sing(P), dx };
+      P.hy = L.hy * (P.ry < -0.1 ? 1 : 0.6); P.hp = L.hp; P.bend = L.body * 0.3; P.breath = br * 1.4; P.open = eyelids(m, L, t); P.wide = 0.95; howl(P, t, omenAt + 21.5, 0.75, 0.9); howl(P, t, omenAt + 23.7, 0.9, 0.9); P.foldL = 70 - 50 * ss(0, 0.3, L.u) + 40 * ss(0.8, 1.2, L.u); P.foldR = 18; P.flR = 26 * flick(m, t, 4.3, 8); P.tw = (P.tw || 0) + 22 * sin(t * 6) * (L.name == 'you' ? ss(0.6, 0.8, L.u) * (1 - ss(2, 2.3, L.u)) : 0); { const B = bed('black', [...m.at, m.yaw, m.g], m.k, t, Q_, P); if (B) return B; } return { ...sing(P), dx };
     },
     grey(m, t) { // it sleeps through nearly everything
-      const L = look(m, t), br = sin((t * 2 * PI) / m.beat), z = L.name == 'sleep' ? ss(0.1, 1.4, L.u) : 1 - ss(0.1, 0.45, L.u) * (1), s = L.name == 'sleep' ? (L.i ? z : 1) : L.was == 'sleep' ? z : 0, P = { ...CURL }, aw = 1 - s;
-      P.nec += 44 * aw; P.che += 12 * aw; P.spi += 3 * aw; P.hp = -10 * s + L.hp * aw; P.hy = 8 * s + L.hy * aw; P.hr = -7 * s + (L.name == 'cub' ? track([[1.0, 0], [1.4, 17, 'snap'], [3, 15]], L.u) : 0) * aw; P.bend = L.body * 0.28 * aw; P.breath = 2.6 * br; P.ry += 0.0025 * br; P.foldL = 82; P.foldR = 86 - 66 * aw; P.flR = 30 * flick(m, t, 5.7, 3); P.eL = 14 * s; P.eR = 14 * s; P.open = s > 0.5 ? 0 : s > 0.05 ? 0.45 : eyelids(m, L, t); P.wide = 0.85; P.tw = 60 + 8 * flick(m, t, 9.1, 5); if (aw > 0.6) { howl(P, t, omenAt + 22.35, 0.6, 0.8); howl(P, t, omenAt + 23.8, 0.7, 0.85); } return P;
+      const L = look(m, t), br = sin((t * 2 * PI) / m.beat), z = L.name == 'sleep' ? ss(0.1, 1.4, L.u) : 1 - ss(0.1, 0.45, L.u) * (1), s = L.name == 'sleep' ? (L.i ? z : 1) : L.was == 'sleep' ? z : 0, P = { ...CURL }, aw = (1 - s) * (1 - drowse(0.1, 0.4));
+      P.nec += 44 * aw; P.che += 12 * aw; P.spi += 3 * aw; P.hp = -10 * s + L.hp * aw; P.hy = 8 * s + L.hy * aw; P.hr = -7 * s + (L.name == 'cub' ? track([[1.0, 0], [1.4, 17, 'snap'], [3, 15]], L.u) : 0) * aw; P.bend = L.body * 0.28 * aw; P.breath = 2.6 * br; P.ry += 0.0025 * br; P.foldL = 82; P.foldR = 86 - 66 * aw; P.flR = 30 * flick(m, t, 5.7, 3); P.eL = 14 * s; P.eR = 14 * s; P.open = s > 0.5 || drowse(0.1, 0.4) > 0.5 ? 0 : s > 0.05 ? 0.45 : eyelids(m, L, t); P.wide = 0.85; P.tw = 60 + 8 * flick(m, t, 9.1, 5); if (aw > 0.6) { howl(P, t, omenAt + 22.35, 0.6, 0.8); howl(P, t, omenAt + 23.8, 0.7, 0.85); } return P;
     },
   };
+  /** along the top of your cabinet, inside the wall, to see what is turning there; and behind the curtain, because it is a curtain */
+  function walk(m, u, t) {
+    const P = { ...REST }, s = m.k, a = stroll(u), G_ = GAIT.trot, br = sin(t * 3.3), go = (x, y) => ss(x, x + 0.25, u) * (1 - ss(y - 0.25, y, u)), w = Math.max(go(0.4, 6.2), go(10.9, 13.2), go(14.5, 20.9)), up = Math.max(1 - ss(0.0, 0.45, u), ss(21.3, 22.0, u)); sway(P, u, G_, stroll, w); feet(P, u, G_, stroll, OFF, s, 1); P.tw = (P.tw || 0) + 12 * sin(u * 6); P.wide = 0.95; P.foldL = 40; P.foldR = 16 + 14 * sin(u * 14) * w; P.ta = 40;
+    const k = ss(6.1, 6.5, u) * (1 - ss(10.6, 11.0, u)); if (k) { const c = u - 6.2; P.hy += k * track([[0.2, 10], [0.6, -6, 'snap'], [1.9, -6], [2.2, 24, 'snap'], [3.3, 24], [3.6, -4, 'snap']], c); P.hp += k * (-15 + 5 * sin(c * 2.2)); P.hr += k * track([[0.7, 0], [1.05, 24, 'snap'], [2.3, 22], [2.6, -20, 'snap'], [3.6, -18], [4.0, 0, 'snap']], c); P.foldR += 60 * k; P.eL = P.eR = -10 * k; P.breath = 1.6 * br; P.tw += 16 * sin(c * 9) * k; }
+    P.open = (u > 8.0 && u < 8.15) || (u > 5.95 && u < 6.1) || (u > 16 && u < 16.15) ? 0 : 1; const R = up > 0 ? blend(P, { ...SIT, foldL: 40, foldR: 18, tw: P.tw }, up) : P; R.at = a; return R;
+  }
   /** his tail is the toy, and he lets it happen */
   const TAIL = (t) => { const K = TABLE.black; let i = K.length - 1; while (i > 0 && K[i][0] > t) i--; const u = t - K[i][0], on = K[i][1] == 'tail' ? 1 : 0; return 5 * sin(t * 0.8) + 3 * sin(t * 0.37) + on * (22 * track([[0.6, 0], [0.9, 1, 'snap'], [1.95, 1], [2.05, -0.5, 'snap'], [2.7, 0, 'soft']], u)); };
   const api = {
-    all, by, bird: null,
+    all, by, bird: null, quiet: null,
     set(t, x0, cubAt, pointer, see) {
-      X0 = x0; star = cubAt; you = pointer; for (const m of all) {
+      X0 = x0; star = cubAt; you = pointer; by.father.yaw = facing(turned()); for (const m of all) {
         const go = m.id == 'mother' ? mother(t - S, see) : null; m.out = go; const P = go ? go.P : ACT[m.id](m, Math.max(t, 0)); if (t < 0) { P.open = m.id == 'grey' ? 0 : 1; }
-        const at = go ? [go.x, go.z] : m.at, rise = go ? go.g : m.g, big = go ? go.k : m.k, rad = ((go ? go.yaw : m.yaw) * PI) / 180, dx = P.dx || 0; m.pose(P); m.now = [at[0], at[1], rise]; for (const g of [m.A.group, m.A.body]) { g.position.set(X0 + at[0] + Math.cos(rad) * dx * big, G + rise, at[1] - sin(rad) * dx * big); g.rotation.y = rad; g.scale.setScalar(big); g.updateMatrixWorld(true); } const g = m.A.group;
-        const made = t < 0 ? clamp((t - m.made[0]) / m.made[1]) * 1.3 : 9; m.A.uni.made.value = made; g.visible = made > 0; g.children.slice(-2).forEach((e) => (e.visible = made > 1)); m.A.eyes.forEach((e, i) => (e.u.alive.value = clamp((t - m.eyes[i]) / 0.25)));
+        const W = P.at, at = go ? [go.x, go.z] : W ? [W[0], W[1]] : m.at, rise = go ? go.g : (W?.[3] ?? m.g), big = go ? go.k : m.k, rad = ((go ? go.yaw : W ? W[2] : m.yaw) * PI) / 180, dx = P.dx || 0; m.pose(P); m.now = [at[0], at[1], rise]; for (const g of [m.A.group, m.A.body]) { g.position.set(X0 + at[0] + Math.cos(rad) * dx * big, G + rise, at[1] - sin(rad) * dx * big); g.rotation.y = rad; g.scale.setScalar(big); g.updateMatrixWorld(true); } const g = m.A.group;
+        const made = t < 0 ? clamp((t - m.made[0]) / m.made[1]) * 1.3 : 9; m.A.uni.made.value = made; g.visible = made > 0; g.children.slice(-2).forEach((e) => (e.visible = made > 1)); m.A.eyes.forEach((e, i) => { e.u.alive.value = clamp((t - m.eyes[i]) / 0.25); e.u.shine.value = m.adult ? drowse(0.2, 0.7) : 0; });
         m.shade = clamp((t - m.made[0] - 2) / 1.5) * (t < 0 ? 1 : 1) || (t >= 0 ? 1 : 0);
       }
     },

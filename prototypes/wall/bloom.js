@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { track } from './rig.js';
 import { CUES as C } from './acts.js';
+import { drowse } from './night.js';
 const { sin, cos, PI, exp, max, min, floor } = Math, D = PI / 180, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
 const h = (n) => { const q = sin(n * 127.1 + 5.3) * 43758.5453; return q - floor(q); };
 /** seconds from the start of the flowers */
@@ -15,7 +16,7 @@ export const gust = (t) => { let g = 0; for (const [a, k] of GUSTS) { const u = 
 
 const COB = 0.0537, FREE = 110, FLAKES = 300; // a petal's length; how many petals and flakes can be in the air
 const GROUND = [[-0.05, 0], [-0.62, 0], [-1.55, 0.10], [-2.2, 0.28], [-2.9, 0.62], [-3.4, 0.78]];
-const ground = (z) => { let i = 1; while (i < GROUND.length - 1 && z < GROUND[i][0]) i++; const [a, b] = GROUND[i - 1], [c, d] = GROUND[i]; return 0.075 + mix(b, d, clamp((z - a) / (c - a))); };
+export const ground = (z) => { let i = 1; while (i < GROUND.length - 1 && z < GROUND[i][0]) i++; const [a, b] = GROUND[i - 1], [c, d] = GROUND[i]; return 0.075 + mix(b, d, clamp((z - a) / (c - a))); };
 
 /** how much it is snowing, 0 to 1 */
 export const cold = (t) => ss(F + 8.9, F + 11, t) * (1 - ss(F + 17.5, F + 23, t));
@@ -123,15 +124,15 @@ void main(){float u=U.x,s=U.y,sd=B.x*57.;vec3 n=normalize(N);if(n.z<0.)n=-n;floa
     set(t, made, x0) {
       X0 = x0; sky.k.value = cold(t); wash.visible = sky.k.value > 0; sites(t); let n = 0;
       for (const s of SITES) {
-        const S = state(s.i, t), y = S.y, grow = made > 5 ? 1 : ss(0, 1, (made - 0.42 - 0.45 * clamp((0.45 - s.p.x) / 1.1)) / 0.12), wing = s.kind == 2 && y.n == 0 ? t - y.d : -9;
+        const shut = drowse(0.05 + 0.4 * h(s.i + 17), 0.35 + 0.5 * h(s.i + 17)), S = state(s.i, t), y = S.y, grow = made > 5 ? 1 : ss(0, 1, (made - 0.42 - 0.45 * clamp((0.45 - s.p.x) / 1.1)) / 0.12), wing = s.kind == 2 && y.n == 0 ? t - y.d : -9;
         for (let k = 0; k < 5; k++, n++) {
           const off = wing > -9 ? 1e9 : lets(y, s.i, k); if (t >= off || wing > L.wings - L.turn - 0.02 || (t > y.d + 6 && t < y.back) || !grow || S.bud < 0.03) { A.a.array.set(zero, n * 4); continue; }
-          petalOn(s, S, k, t, on); let w = 0; on.a[0] *= grow;
+          petalOn(s, S, k, t, on); let w = 0; on.a[0] *= grow; if (shut > 0 && wing < 0) { const z = shut * (0.80 + 0.16 * h(s.i * 3 + k)); on.a[1] *= 1 - 0.86 * z; on.a[2] *= 1 - 0.55 * z; on.a[3] = mix(on.a[3], 0.72, z); on.a[0] *= 1 - 0.10 * z; }
           if (wing > 0) { const g_ = ss(0, 0.42, wing), W = wingAt(k, FLAP(wing), 0.15, 1); on.q.slerp(W.q, g_); on.p.addScaledVector(s.nw, 0.014 * g_); on.a = [mix(on.a[0], W.len, g_), mix(on.a[1], PI / 2, g_), on.a[2] * (1 - g_), 0]; on.w = mix(on.w, W.wide, g_); w = ss(0.10, 0.5, wing); }
           on.p.addScaledVector(s.nw, 0.0006 * ((k * 2) % 5)); put(A, n, m4.compose(on.p, on.q, one), on.a, [S.seed + k * 0.17, S.c, S.front, w], [0, on.w, 0, 0]);
         }
         const e = clamp(S.u / 1.2); for (let k = 0; k < 5; k++, n++) { q1.setFromAxisAngle(v.set(0, 0, 1), s.r + ((k + 0.5) * 2 * PI) / 5); q2.copy(s.q).multiply(q1); v2.copy(s.pos).addScaledVector(s.nw, -0.0035); const gone = t > y.d + 6 && t < y.back ? 0.75 : 1; put(A, n, m4.compose(v2, q2, one), [0.0185 * s.big * grow * (0.55 + 0.45 * max(S.bud, 0)) * gone, mix(82, 100, e) * D, mix(-118, -30, e) * D, 1 - 0.85 * e], [S.seed + k * 0.3, 0, 0, 0], [2, 0.42, 0, 0]); }
-        const bloom = clamp((S.u - 0.35) / 0.8), left = wing > 0 ? 0 : t > y.d + 5 ? 1 - ss(5.2, 6, t - y.d) : 1; v2.copy(s.pos).addScaledVector(s.nw, 0.0045); put(CA, s.i, m4.compose(v2, s.q, one), null, [0.030 * s.big * bloom * left * grow, S.seed, S.front > 0.3 ? S.c : 0, 0]);
+        const bloom = clamp((S.u - 0.35) / 0.8), left = wing > 0 ? 0 : t > y.d + 5 ? 1 - ss(5.2, 6, t - y.d) : 1; v2.copy(s.pos).addScaledVector(s.nw, 0.0045); put(CA, s.i, m4.compose(v2, s.q, one), null, [0.030 * s.big * bloom * left * grow * (1 - 0.9 * shut), S.seed, S.front > 0.3 ? S.c : 0, 0]);
       }
       // in the air, and on the ground
       let f = 0, base = N * 10; for (const o of falls) {

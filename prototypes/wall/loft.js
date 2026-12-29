@@ -4,6 +4,7 @@ import { createActor } from './actor.js';
 import { createBird, PERCH } from './bird.js';
 import { track } from './rig.js';
 import { gust } from './bloom.js';
+import { drowse } from './night.js';
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, exp = Math.exp, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
 const h = (n) => { const q = Math.sin(n * 127.1 + 9.1) * 43758.5453; return q - Math.floor(q); };
 /** when, on her own clock */
@@ -70,20 +71,32 @@ export function createLoft({ macaw, limb }) {
     else { const k = ss(M.brake - 0.25, M.brake + 0.3, t); Object.assign(P, beat('brake', n)); P.twist = 24 * k; P.sweep = -16 * k; P.fan = 0.2 + 0.95 * k; P.tail = -20 * k + 38 * ss(18.3, 18.7, t); P.tuck = 1 - ss(17.95, 18.6, t); P.hp = -14 * k; P.hy = mix(yaw, -98, k); }
     return P;
   }
+  /** asleep: everything loose, one foot put away, the bill laid along her back. Now and then one eye, to see who is there */
+  function doze(P, t, q) {
+    const a = drowse(0.15, 0.4, 'macaw'), b = drowse(0.4, 0.65, 'macaw'), c = drowse(0.62, 1, 'macaw'), br = sin(t * 1.15); if (!a || P.fly) return; const eye = q?.kind == 'eye' ? ss(0.5, 0.7, q.u) * (1 - ss(3.6, 3.75, q.u)) : 0;
+    P.puff = mix(P.puff, 2.1 + 0.5 * br, a); P.fL = Math.max(P.fL || 0, 1.25 * b); P.roll = mix(P.roll, 3.5, b); P.y -= 0.006 * b; P.pitch = mix(P.pitch, 58 + 0.8 * br, a); P.tailY *= 1 - a; P.long = mix(P.long || 0, -0.10, b); P.neck = mix(P.neck, -4, b); P.hy = mix(P.hy, BODY - 6 + 106 * c, b); P.hp = mix(P.hp, -10 - 26 * c, b); P.hr = mix(P.hr, -6 * c, b); P.jaw = 0; P.pin = 0; P.lL = mix(P.lL || 0, 5, a); P.lR = mix(P.lR || 0, 5, a); P.open = eye > 0.5 ? (q.u > 2.1 && q.u < 2.25 ? 0 : 0.62) : 1 - ss(0.3, 0.5, a);
+  }
+  // ---- the curtain rod: she climbs up behind the curtain, looks at you, looks into the window, and lets herself down again
+  const ROD = (u) => (u < 4.6 ? M.away + 0.35 + u : u < 17.6 ? M.turn - 0.4 : u - 17.6 + M.turn - 0.4);
+  function roost(u, you, P) {
+    const v = u - 5.4; if (v < 0 || v > 11.4) return null; delete P.fly; const br = sin(v * 2.5), lo = -0.46, y = track([[0, lo], [0.5, lo + 0.17, 'out'], [0.95, lo + 0.16], [1.4, lo + 0.33, 'out'], [1.8, lo + 0.32], [2.3, 0, 'out'], [9.9, 0], [10.1, -0.02], [10.7, lo - 0.1, 'in']], v), climb = 1 - ss(2.0, 2.5, v), S = SIDE + you[0] * 16;
+    Object.assign(P, { ...PERCH, ...HOME, puff: 0.3 + 0.3 * br }); P.tuck = 0; P.pitch = mix(66, 84, climb); P.hy = track([[0, -150], [2.4, -150], [2.75, S, 'snap'], [4.7, S], [5.0, -52, 'snap'], [7.7, -52], [8.0, S, 'snap'], [9.5, S], [9.8, -110, 'snap']], v); P.hp = track([[0, 24], [2.4, 14], [2.75, -2, 'snap'], [4.7, -2], [5.0, -44, 'snap'], [6.2, -44], [6.45, -56, 'snap'], [7.7, -54], [8.0, 0, 'snap'], [9.5, 0], [9.8, -40, 'snap']], v); P.hr = track([[3.3, 0], [3.65, -26, 'snap'], [4.7, -24], [5.0, 0, 'snap'], [8.3, 0], [8.65, 22, 'snap'], [9.5, 20], [9.8, 0]], v); P.roll = climb * 11 * sin(v * 6.6); P.jaw = climb > 0.5 ? 9 * ss(0.2, 0.9, sin(v * 6.6)) : 0; P.long = 0.25 * climb + 0.2 * ss(5.0, 5.4, v) * (1 - ss(7.6, 8.0, v)); P.open = [2.6, 4.75, 7.75, 9.55].some((b) => v > b && v < b + 0.15) ? 0 : 1; alive(P, v + 90, 1 - climb); P.fly = undefined; return { x: -2.505, y: 2.800 + y };
+  }
   const seat = new T.Vector3();
   return {
     A, B, group, M, uni: A.uni, get at() { return at; },
     /** where she appears in the picture, brought forward: the pack looks up at her without turning its faces away from you */
     get seen() { const k = EYE[2] / (EYE[2] - at[2]); return [EYE[0] + (at[0] - EYE[0]) * k, clamp(EYE[1] + (at[1] - EYE[1]) * k, 2.0, 2.5), 1.7]; },
-    leaf: null, watch: null,
+    leaf: null, watch: null, quiet: null, away: false,
     /** the bones first, because the flowers hang from them */
     sway(t, w, x0) { X0 = x0; const p0 = place(PU, PV, PD); B.group.position.set(X0 + p0[0] - SEAT.x * 1, p0[1] - SEAT.y - 0.030, p0[2] - SEAT.z); B.group.scale.setScalar(1.0); bough(t, w, this.leaf); B.group.updateMatrixWorld(true); },
     set(t, w, x0, you, made, alive) { // t: the clock of the picture, w: her own clock
-      this.sway(t, w, x0); const p0 = place(PU, PV, PD); seat.copy(SEAT).applyMatrix4(B.bones[3].m).applyMatrix4(B.group.matrixWorld);
+      this.away = false; if (this.quiet?.kind == 'rod') w = ROD(this.quiet.u); this.sway(t, w, x0); const p0 = place(PU, PV, PD); seat.copy(SEAT).applyMatrix4(B.bones[3].m).applyMatrix4(B.group.matrixWorld);
       const P = act(w, you); if (t < 0) { Object.assign(P, HOME, { open: 1 }); }
       const W = this.watch?.(t); if (W && W.k > 0 && !P.fly) { const dx = W.p[0] - (X0 + p0[0] - 0.01), dy = W.p[1] - (p0[1] + 0.20), dz = W.p[2] - p0[2] + 0.10; let a = (Math.atan2(-dz, dx) * 180) / PI; if (a > 60) a -= 360; let y = clamp(a, -214, -40); if (y > -122 && y < -60) y = y > -92 ? -60 : -122; const vv = clamp((Math.atan2(dy, Math.hypot(dx, dz)) * 180) / PI, -56, 34); P.hy = mix(P.hy, y, W.k); P.hp = mix(P.hp, vv, W.k); P.hr = mix(P.hr, W.hr || 0, W.k); P.long = Math.max(P.long || 0, 0.22 * W.k); P.jaw = Math.max(P.jaw || 0, W.jaw || 0); if (W.shut) P.open = 0; }
-      if (P.fly) { const f = P.fly; P.tuck > 0.99 ? A.group.position.set(X0 + f[0], f[1], f[2]) : A.group.position.set(X0 + f[0], f[1], f[2]); if (P.tuck < 1) { v.copy(seat).sub(A.group.position).divideScalar(K); P.gx = 0; P.reach = v; } } else A.group.position.set(seat.x, seat.y + 0.026 * K, seat.z);
-      pose(P); A.group.updateMatrixWorld(true); at = P.fly ? P.fly : [p0[0], p0[1] + 0.2, p0[2]]; const mb = made > 5 ? 9 : Math.min(1.3, made * 2.2), ma = made > 5 ? 9 : Math.max(0, (made - 0.45) / 0.85) * 1.3; A.uni.made.value = ma; B.uni.made.value = mb; A.group.visible = ma > 0; B.group.visible = mb > 0; A.group.children.slice(-2).forEach((e) => (e.visible = ma > 1)); A.eyes.forEach((e) => (e.u.alive.value = alive));
+      doze(P, t, this.quiet); const rod = this.quiet?.kind == 'rod' ? roost(this.quiet.u, you, P) : null;
+      if (rod) { A.group.position.set(rod.x, rod.y, -0.02); this.away = true; } else if (P.fly) { const f = P.fly; P.tuck > 0.99 ? A.group.position.set(X0 + f[0], f[1], f[2]) : A.group.position.set(X0 + f[0], f[1], f[2]); if (P.tuck < 1) { v.copy(seat).sub(A.group.position).divideScalar(K); P.gx = 0; P.reach = v; } } else A.group.position.set(seat.x, seat.y + 0.026 * K, seat.z);
+      pose(P); A.group.updateMatrixWorld(true); at = P.fly && !rod ? P.fly : [p0[0], p0[1] + 0.2, p0[2]]; const mb = made > 5 ? 9 : Math.min(1.3, made * 2.2), ma = made > 5 ? 9 : Math.max(0, (made - 0.45) / 0.85) * 1.3; A.uni.made.value = ma; B.uni.made.value = mb; A.group.visible = ma > 0; B.group.visible = mb > 0; A.group.children.slice(-2).forEach((e) => (e.visible = ma > 1)); A.eyes.forEach((e) => (e.u.alive.value = alive));
     },
   };
 }
