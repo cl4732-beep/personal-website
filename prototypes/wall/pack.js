@@ -3,6 +3,8 @@ import * as T from 'three';
 import { createActor } from './actor.js';
 import { createRig, REST, SIT, STAND, LIE, track, blend } from './rig.js';
 import { BOW, CUES as C } from './acts.js';
+import { V, mother, howl } from './visit.js';
+const S = C.visit, SHIFT = C.her - 47;
 const sin = Math.sin, PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h = (n) => { const q = Math.sin(n * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
 export const CURL = { ...REST, plant: 0, ry: -0.172, pel: 2, spi: 0, che: -4, nec: -26, hp: -10, FL: [0.200, 0.030, 0.050, 0, -6], FR: [0.185, 0.030, 0.050, 0, 8], HL: [-0.050, 0.034, 0.088, 0, 14], HR: [-0.040, 0.034, 0.088, 0, 14], hkL: 80, hkR: 80, ta: 40, tc: -14, tw: 60 };
@@ -13,8 +15,8 @@ const ink = (v, p) => { const head = p[1] > 0.33 && p[0] > 0.17, muzzle = head &
 const CAST = [
   { id: 'father', adult: 1, at: [0.46, -3.4], g: 0.78, yaw: -128, k: 1.40, made: [-8.6, 3.4], eyes: [-4.45, -4.15], beat: 3.9 },
   { id: 'mother', adult: 1, at: [0.48, -2.2], g: 0.28, yaw: -62, k: 1.30, made: [-7.9, 3.4], eyes: [-3.35, -3.1], beat: 3.1 },
-  { id: 'black', at: [1.13, -2.9], g: 0.80, yaw: -158, k: 0.92, made: [-7.0, 3.0], eyes: [-2.6, -2.4], beat: 1.9, look: { tone: ink } },
-  { id: 'grey', at: [0.62, -1.55], g: 0.10, yaw: -118, k: 1.08, made: [-6.7, 3.0], eyes: [-9, -9], beat: 2.6, look: { tone: (v) => Math.min(1.3, v * 1.12 + 0.04) } },
+  { id: 'black', at: [1.13, -2.9], g: 0.80, yaw: -158, k: 0.92, made: [-7.0, 3.0], eyes: [-2.6, -2.4], beat: 1.9, look: { tone: ink, mouth: [0.2915, 0.351, 0.030, 0.021, 0.024] } },
+  { id: 'grey', at: [0.62, -1.55], g: 0.10, yaw: -118, k: 1.08, made: [-6.7, 3.0], eyes: [-9, -9], beat: 2.6, look: { tone: (v) => Math.min(1.3, v * 1.12 + 0.04), lids: [0.36, 0.02, 0.10, 1], mouth: [0.2915, 0.351, 0.030, 0.021, 0.024] } },
 ];
 // what holds each one's attention, and from when. `you`, `cub`, `far`, `down`, another wolf's name, or `sleep`
 const TABLE = {
@@ -23,11 +25,17 @@ const TABLE = {
   black: [[-99, 'mother'], [1.4, 'you'], [3.0, 'tail'], [15.05, 'cub'], [19.0, 'mother'], [21.3, 'cub'], [27.4, 'you'], [30, 'tail'], [36, 'cub'], [41, 'tail'], [47, 'mother'], [52, 'bird'], [67.6, 'tail']],
   grey: [[-99, 'sleep'], [15.0, 'cub'], [17.4, 'sleep'], [21.2, 'cub'], [28.2, 'you'], [31.5, 'mother'], [36, 'sleep'], [58.4, 'bird'], [62, 'sleep'], [68, 'you']],
 };
+for (const k in TABLE) TABLE[k] = [...TABLE[k].filter(([t]) => t < S + .2), ...({
+  father: [[S + 3.2, 'cub'], [S + 7.4, 'you'], [S + 9.3, 'cub'], [S + 19.5, 'black'], [S + 22.6, 'cub'], [S + 40.2, 'mother'], [S + 45, 'black'], [S + 47, 'you']],
+  mother: [[S + 1.4, 'cub'], [S + 5.6, 'grey'], [S + 7.2, 'cub'], [S + 18.8, 'you'], [S + 21.8, 'cub'], [S + 48.6, 'cub']],
+  black: [[S + 2.4, 'tail'], [S + 7.4, 'cub'], [S + 17.8, 'tail'], [S + 23, 'cub'], [S + 38.4, 'mother'], [S + 44, 'cub'], [S + 47, 'tail']],
+  grey: [[S + 2.6, 'sleep'], [S + 11.5, 'cub'], [S + 14.6, 'sleep'], [S + 32.6, 'cub'], [S + 36.2, 'father'], [S + 38.8, 'mother'], [S + 45, 'cub'], [S + 48, 'sleep']],
+}[k]), ...TABLE[k].filter(([t]) => t > 51).map(([t, n]) => [t + SHIFT, n])];
 const LATER = { father: ['you', 'cub', 'far', 'you', 'mother', 'cub'], mother: ['cub', 'grey', 'you', 'black', 'cub', 'sleep'], black: ['tail', 'you', 'cub', 'tail', 'grey', 'mother'], grey: ['sleep', 'cub', 'you', 'sleep', 'mother', 'black'] }, LONG = { father: 6.5, mother: 5, black: 4, grey: 6 };
 for (const k in TABLE) { let t = TABLE[k].at(-1)[0] + 4, was = TABLE[k].at(-1)[1]; const s = k.length * 13; for (let i = 0; i < 260; i++) { const L = LATER[k]; let n = L[Math.floor(h(s + i) * L.length)]; if (n == was) n = L[(L.indexOf(n) + 1 + Math.floor(h(s + i + 500) * 3)) % L.length]; TABLE[k].push([t, n]); was = n; t += LONG[k] * (0.6 + 0.9 * h(s + i + 900)); } }
 
 export function createPack({ cub, wolf }) {
-  const all = CAST.map((c) => { const A = createActor(...(c.adult ? wolf : cub), c.adult ? { coat: c.id == 'mother' ? 1 : 0, ...amber } : c.look); A.uni.ink.value = { father: 0.80, mother: 1.25, black: 0.86, grey: 1.42 }[c.id]; A.uni.glass.value.set(0, 0, 0, 0); A.uni.clip.value = 0; A.group.scale.setScalar(c.k); return { ...c, A, pose: createRig(A), eye: new T.Vector3() }; });
+  const all = CAST.map((c) => { const A = createActor(...(c.adult ? wolf : cub), c.adult ? { coat: c.id == 'mother' ? 1 : 0, lids: c.id == 'mother' ? [0.34, 0.05, 0.10, 1] : undefined, mouth: [0.475, 0.642, 0.060, 0.040, 0.036], ...amber } : c.look); A.uni.ink.value = { father: 0.80, mother: 1.25, black: 0.86, grey: 1.42 }[c.id]; A.uni.glass.value.set(0, 0, 0, 0); A.uni.clip.value = 0; A.group.scale.setScalar(c.k); return { ...c, A, pose: createRig(A), eye: new T.Vector3() }; });
   const by = Object.fromEntries(all.map((m) => [m.id, m]));
   let X0 = 0, G = 0.07, star = null, you = [0, 0];
   /** the thing itself, in the room */
@@ -55,7 +63,7 @@ export function createPack({ cub, wolf }) {
       const L = look(m, t), P = { ...STAND }, br = sin((t * 2 * PI) / m.beat), alert = ss(C.paw, C.paw + 0.3, t) * (1 - ss(24, 24.6, t));
       P.hy = L.hy; P.hp = L.hp; P.bend = L.body * 0.34; P.nec = -10 + (L.name == 'far' ? 6 : 0) * ss(0, 0.8, L.u) - 5 * alert; P.breath = 2.4 * br; P.ry = 0.0040 * br; P.che = 1.1 * br; P.wide = 0.62 + 0.3 * alert; P.open = eyelids(m, L, t); if (L.name == 'you') { P.gx = clamp(you[0], -0.7, 0.7) * 0.4; P.gy = 0; }
       const e = t % 7.3; P.eL = track([[0, 0], [2.0, 0], [2.3, 26, 'snap'], [3.4, 24], [3.7, 0, 'snap']], e) * (1 - alert) - 6 * alert; P.eR = track([[0, 0], [4.6, 0], [4.9, 22, 'snap'], [5.5, 0, 'snap']], e) * (1 - alert) - 6 * alert; P.flL = 10 * ss(2, 2.3, e) * (1 - ss(3.4, 3.7, e)); P.flR = 22 * flick(m, t, 6.1, 4);
-      const w = ss(0.2, 0.8, sin(t * 0.31)); P.rollC = 2.6 * (w - 0.5); P.rollP = -3.4 * (w - 0.5); P.rz = 0.022 * (w - 0.5); P.tw = TAIL(t); P.tc = 3 * sin(t * 0.6); return P;
+      const w = ss(0.2, 0.8, sin(t * 0.31)); P.rollC = 2.6 * (w - 0.5); P.rollP = -3.4 * (w - 0.5); P.rz = 0.022 * (w - 0.5); P.tw = TAIL(t); P.tc = 3 * sin(t * 0.6); howl(P, t, S + V.father + 0.55, 1.75, 0.92); return P;
     },
     mother(m, t) {
       const L = look(m, t), P = { ...LIE }, br = sin((t * 2 * PI) / m.beat), up = ss(C.bonk + 0.2, C.bonk + 0.5, t) * (1 - ss(16.6, 17.2, t)) + ss(C.paw + 0.2, C.paw + 0.6, t) * (1 - ss(25.4, 26, t));
@@ -64,10 +72,10 @@ export function createPack({ cub, wolf }) {
       P.tw = 30 + 5 * sin(t * 0.9); P.tc = 2 + 5 * sin(t * 1.1); return P;
     },
     black(m, t) { // it is hunting its father's tail; nobody else would dare
-      const L = look(m, t); let P = { ...SIT }, dx = 0; const br = sin((t * 2 * PI) / m.beat);
+      const L = look(m, t); let P = { ...SIT }, dx = 0; const sing = (P) => (howl(P, t, S + V.father + 1.35, 0.95, 0.9), P); const br = sin((t * 2 * PI) / m.beat);
       if (L.name == 'tail') { const u = L.u, S = track([[0, 0], [0.5, 1, 'snap']], u) * (1 - ss(3.0, 3.35, u)); P = blend({ ...SIT }, { ...BOW }, S); const w = ss(1.0, 1.15, u) * (1 - ss(1.75, 1.85, u)), s = sin(2 * PI * 3 * u) * w; P.rollP = 9 * s; P.rz = 0.012 * s; P.tw = 30 * sin(2 * PI * 3 * u - 0.8) * w; const j = clamp((u - 1.92) / 0.5), a = u > 1.92 ? 1 : 0; if (a && u < 3.35) { const f = sin(j * PI); P.ry += 0.09 * f; P.plant = j < 1 ? 0 : 1; if (j < 1) { P.FL = [0.17 + 0.03 * f, 0.052 + 0.13 * f, 0.055, -20 * f]; P.FR = [0.155 + 0.03 * f, 0.052 + 0.11 * f, 0.055, -20 * f]; P.HL = [-0.17, 0.04 + 0.07 * f, 0.06, -30 * f]; P.HR = [-0.15, 0.04 + 0.06 * f, 0.06, -30 * f]; } } dx = 0.17 * ss(0.05, 1, j) * a * (1 - ss(3.2, 3.9, u)); }
       else { P.pel += 2 * sin(t * 0.7); P.hr = L.name == 'you' ? track([[0.9, 0], [1.3, -20, 'snap'], [2.6, -20], [3.0, 0, 'snap']], L.u) : 0; }
-      P.hy = L.hy * (P.ry < -0.1 ? 1 : 0.6); P.hp = L.hp; P.bend = L.body * 0.3; P.breath = br * 1.4; P.open = eyelids(m, L, t); P.wide = 0.95; P.foldL = 70 - 50 * ss(0, 0.3, L.u) + 40 * ss(0.8, 1.2, L.u); P.foldR = 18; P.flR = 26 * flick(m, t, 4.3, 8); P.tw = (P.tw || 0) + 22 * sin(t * 6) * (L.name == 'you' ? ss(0.6, 0.8, L.u) * (1 - ss(2, 2.3, L.u)) : 0); return { ...P, dx };
+      P.hy = L.hy * (P.ry < -0.1 ? 1 : 0.6); P.hp = L.hp; P.bend = L.body * 0.3; P.breath = br * 1.4; P.open = eyelids(m, L, t); P.wide = 0.95; P.foldL = 70 - 50 * ss(0, 0.3, L.u) + 40 * ss(0.8, 1.2, L.u); P.foldR = 18; P.flR = 26 * flick(m, t, 4.3, 8); P.tw = (P.tw || 0) + 22 * sin(t * 6) * (L.name == 'you' ? ss(0.6, 0.8, L.u) * (1 - ss(2, 2.3, L.u)) : 0); return { ...sing(P), dx };
     },
     grey(m, t) { // it sleeps through nearly everything
       const L = look(m, t), br = sin((t * 2 * PI) / m.beat), z = L.name == 'sleep' ? ss(0.1, 1.4, L.u) : 1 - ss(0.1, 0.45, L.u) * (1), s = L.name == 'sleep' ? (L.i ? z : 1) : L.was == 'sleep' ? z : 0, P = { ...CURL }, aw = 1 - s;
@@ -78,10 +86,10 @@ export function createPack({ cub, wolf }) {
   const TAIL = (t) => { const K = TABLE.black; let i = K.length - 1; while (i > 0 && K[i][0] > t) i--; const u = t - K[i][0], on = K[i][1] == 'tail' ? 1 : 0; return 5 * sin(t * 0.8) + 3 * sin(t * 0.37) + on * (22 * track([[0.6, 0], [0.9, 1, 'snap'], [1.95, 1], [2.05, -0.5, 'snap'], [2.7, 0, 'soft']], u)); };
   const api = {
     all, by, bird: null,
-    set(t, x0, cubAt, pointer) {
+    set(t, x0, cubAt, pointer, see) {
       X0 = x0; star = cubAt; you = pointer; for (const m of all) {
-        const P = ACT[m.id](m, Math.max(t, 0)); if (t < 0) { P.open = m.id == 'grey' ? 0 : 1; }
-        const rad = (m.yaw * PI) / 180, dx = P.dx || 0; m.pose(P); const g = m.A.group; g.position.set(X0 + m.at[0] + Math.cos(rad) * dx * m.k, G + m.g, m.at[1] - sin(rad) * dx * m.k); g.rotation.y = rad; g.updateMatrixWorld(true);
+        const go = m.id == 'mother' ? mother(t - S, see) : null; m.out = go; const P = go ? go.P : ACT[m.id](m, Math.max(t, 0)); if (t < 0) { P.open = m.id == 'grey' ? 0 : 1; }
+        const at = go ? [go.x, go.z] : m.at, rise = go ? go.g : m.g, big = go ? go.k : m.k, rad = ((go ? go.yaw : m.yaw) * PI) / 180, dx = P.dx || 0; m.pose(P); m.now = [at[0], at[1], rise]; for (const g of [m.A.group, m.A.body]) { g.position.set(X0 + at[0] + Math.cos(rad) * dx * big, G + rise, at[1] - sin(rad) * dx * big); g.rotation.y = rad; g.scale.setScalar(big); g.updateMatrixWorld(true); } const g = m.A.group;
         const made = t < 0 ? clamp((t - m.made[0]) / m.made[1]) * 1.3 : 9; m.A.uni.made.value = made; g.visible = made > 0; g.children.slice(-2).forEach((e) => (e.visible = made > 1)); m.A.eyes.forEach((e, i) => (e.u.alive.value = clamp((t - m.eyes[i]) / 0.25)));
         m.shade = clamp((t - m.made[0] - 2) / 1.5) * (t < 0 ? 1 : 1) || (t >= 0 ? 1 : 0);
       }

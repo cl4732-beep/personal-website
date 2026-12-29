@@ -35,7 +35,7 @@ export function createRig(A) {
     // paws that stand stay where they stand: if the body leans too far for a leg, the body gives way
     if (P.plant > 0) for (let i = 0; i < 4; i++) { let bx = 0, by = 0, bz = 0; for (const e of ear) { const f = P['F' + e.s], S = J[ix['arm' + e.s]].clone().applyMatrix4(B('chest').m), d = V(f[0], f[1], f[2] * e.z).sub(S), over = d.length() - REACH; if (over > 0) { d.setLength(over * 0.62 * P.plant); bx += d.x; by += d.y; bz += d.z; } } if (!bx && !by) break; P.rx += bx; P.ry += by; P.rz += bz; trunk(); }
     const hq = turn(P.hy, P.hp, P.hr), ny = k * 0.4 + (P.hy - k * 0.4) * 0.45, np = P.nec + (P.hp - P.nec) * 0.12;
-    set('neck', turn(ny, np, P.rollN + P.hr * 0.3)); set('head', hq); set('jaw', hq.clone().multiply(q1.setFromAxisAngle(Z, -P.jaw * D)));
+    set('neck', turn(ny, np, P.rollN + P.hr * 0.3)); set('head', hq); set('jaw', hq.clone().multiply(q1.setFromAxisAngle(Z, -P.jaw * D))); A.gape.value = Math.max(0, Math.min(1, (P.jaw - 6) / 20));
     for (const e of ear) { const back = P['e' + e.s], fold = P['fold' + e.s], fl = P['fl' + e.s]; const q = hq.clone().multiply(q1.setFromAxisAngle(e.v, back * D * 1)).multiply(q2.setFromAxisAngle(X, fl * e.z * D)); set('ear' + e.s, q); set('tip' + e.s, q.clone().multiply(q1.setFromAxisAngle(e.v, -fold * D))); }
     const t0 = P.ta - 0; for (const [n, i] of [['tail1', 0], ['tail2', 1], ['tail3', 2]]) set(n, turn(180 * 0 + P.tw * (0.5 + i * 0.4) * -1, -(t0 + P.tc * i), P.rollP * 1.2));
     const pc = V(-1, 0.05, 0).applyQuaternion(B('chest').R).setZ(0), back0 = V(-1, 0.05, 0), fwd0 = V(1, 0.1, 0);

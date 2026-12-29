@@ -3,6 +3,9 @@ import * as T from 'three';
 import { PAINT } from '../actor.js';
 import { CUES as C } from '../acts.js';
 import { track } from '../rig.js';
+import { PANE, V, body, STEPS } from '../visit.js';
+import { cub as cubAt } from '../acts.js';
+import { PAW, flying, DROPS } from './marks.js';
 const h = (n) => { const q = Math.sin(n * 91.7 + 1.3) * 43758.5453; return q - Math.floor(q); }, sin = Math.sin, cos = Math.cos, ss = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** paint in the wall, a body in the room: `f` is GLSL that leaves pigment in `c` and coverage in `a` */
 function pair(geo, v, f, uni, opt = {}) {
@@ -18,7 +21,7 @@ export function createShade() { // a few wet strokes of blue under the cub: the 
 }
 
 // the shoulder seam of the number 9, measured on the cloth itself (its highest point there), and half a body's thickness
-const PERCH = [-.462, .872 + .007, .366];
+const PERCH = [-.462, .872 + .007, .366], TROPHY = [-.835, 1.640, .080], S0 = C.visit + 11.32;
 /** A blue morpho: blue above, brown beneath, so that in flight it flashes and vanishes. */
 export function createFly() {
   const uni = { t: { value: 0 }, p: { value: new T.Vector3() }, flap: { value: 0 }, turn: { value: 0 }, big: { value: 1 }, show: { value: 1 } }, g = new T.PlaneGeometry(2, 1, 8, 1);
@@ -28,11 +31,11 @@ export function createFly() {
   // it has a shadow too, or it would seem to float
   two.room.castShadow = true; two.room.customDepthMaterial = new T.ShaderMaterial({ uniforms: uni, side: 2, vertexShader: 'varying vec2 u;varying float K;uniform float t;uniform vec3 p;uniform float flap,turn,big;vec3 place(vec3 q){float s=sign(q.x),a=abs(q.x);vec3 w=vec3(q.x*cos(flap),q.y+.05*a,a*sin(flap));float c=cos(turn),d=sin(turn);w.yz=mat2(.62,-.78,.78,.62)*w.yz;w.xz=mat2(c,-d,d,c)*w.xz;return p+w*.075*big;}void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(place(position),1.);}', fragmentShader: '#include <packing>\nvarying vec2 u;void main(){vec2 q=vec2(abs(u.x*2.-1.),u.y*2.-1.);float an=atan(q.y,q.x),w=an>-.12?.98*(.62+.38*cos((an-.42)*1.9)):.80*(.60+.40*cos((an+.80)*2.4));if(length(q)>max(w,.10))discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}' });
   // where it goes: x, y, z from the cub's own mark
-  const X = [[8.3, 1.0], [8.95, -.42, 'out'], [9.4, -.24], [9.9, -.36], [10.6, -.16], [11.2, -.30], [11.9, .34], [12.7, 1.02], [13.4, .92], [14.2, .22], [14.78, -.06], [15.5, .10], [16.3, -.05], [17.4, -.45], [18.2, PERCH[0]]],
-    Y = [[8.3, 1.55], [8.95, .66, 'out'], [9.4, .40], [9.9, .52], [10.6, .30], [11.2, .44], [11.9, .62], [12.7, .52], [13.4, .60], [14.2, .52], [14.78, .56], [15.5, .82], [16.3, .98], [17.4, 1.0], [18.2, PERCH[1]]],
-    Z = [[8.3, -.7], [8.95, -.42], [10.6, -.24], [11.2, -.6], [12.7, -3.0], [13.4, -2.7], [14.2, -.9], [14.78, .02, 'line'], [15.5, .34, 'out'], [16.3, .42], [17.4, .36], [18.2, PERCH[2]]];
+  const X = [[8.3, 1.0], [8.95, -.42, 'out'], [9.4, -.24], [9.9, -.36], [10.6, -.16], [11.2, -.30], [11.9, .34], [12.7, 1.02], [13.4, .92], [14.2, .22], [14.78, -.06], [15.5, .10], [16.3, -.05], [17.4, -.45], [18.2, PERCH[0]], [S0, PERCH[0]], [S0 + .5, -.30, 'out'], [S0 + 1.6, -.95], [S0 + 2.9, TROPHY[0]]],
+    Y = [[8.3, 1.55], [8.95, .66, 'out'], [9.4, .40], [9.9, .52], [10.6, .30], [11.2, .44], [11.9, .62], [12.7, .52], [13.4, .60], [14.2, .52], [14.78, .56], [15.5, .82], [16.3, .98], [17.4, 1.0], [18.2, PERCH[1]], [S0, PERCH[1]], [S0 + .5, 1.12, 'out'], [S0 + 1.6, 1.42], [S0 + 2.9, TROPHY[1]]],
+    Z = [[8.3, -.7], [8.95, -.42], [10.6, -.24], [11.2, -.6], [12.7, -3.0], [13.4, -2.7], [14.2, -.9], [14.78, .02, 'line'], [15.5, .34, 'out'], [16.3, .42], [17.4, .36], [18.2, PERCH[2]], [S0, PERCH[2]], [S0 + .5, .50, 'out'], [S0 + 1.6, .42], [S0 + 2.9, TROPHY[2]]];
   return { ...two, uni, set(t, X0) {
-    const on = t > 8.3; two.wall.visible = on && t < 14.95; two.room.visible = on && t > 14.6; if (!on) return; const still = ss(18, 18.3, t), beat = still < .5 ? sin(t * 2 * Math.PI * 5.1) * .95 + .35 : .55 + .75 * Math.max(0, sin(t * 1.3)) ** 3, wob = (1 - still);
+    const on = t > 8.3; two.wall.visible = on && t < 14.95; two.room.visible = on && t > 14.6; if (!on) return; const still = ss(18, 18.3, t) * (1 - ss(S0 - .1, S0, t)) + ss(S0 + 2.8, S0 + 3.0, t), beat = still < .5 ? sin(t * 2 * Math.PI * 5.1) * .95 + .35 : .55 + .75 * Math.max(0, sin(t * 1.3)) ** 3, wob = (1 - still);
     uni.p.value.set(X0 + track(X, t) + wob * .018 * sin(t * 13), track(Y, t) + wob * (.022 * sin(t * 2 * Math.PI * 5.1 + 1.2) + .012 * sin(t * 7)), track(Z, t)); uni.flap.value = beat; uni.turn.value = still > .5 ? .5 : .7 * sin(t * 2.1) - .3;
   }, at: (t) => [track(X, t), track(Y, t), track(Z, t)] };
 }
@@ -45,19 +48,35 @@ export function createBreath() {
 
 /** Snow kicked up in the wall; paint shaken off in the room. Each fleck knows its own whole flight. */
 export function createFlecks() {
-  const N = 260, A = new Float32Array(N * 4), g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.setAttribute('normal', q.attributes.normal); g.instanceCount = N;
+  const N = 170 + DROPS, A = new Float32Array(N * 4), g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.setAttribute('normal', q.attributes.normal); g.instanceCount = N;
   const at = new T.InstancedBufferAttribute(A, 4); at.setUsage(T.DynamicDrawUsage); g.setAttribute('f', at);
   const uni = { t: { value: 0 } }, two = pair(g, 'attribute vec4 f;vec3 place(vec3 q){float s=abs(f.w);K=f.w;bool flat_=f.z>0.&&f.y<.012;return f.xyz+(flat_?vec3(q.x*1.5,.002,q.y*1.2)*s:vec3(q.x,q.y*1.4,0.)*s);}', 'float r=length((u-.5)*2.);a=smoothstep(1.,.75,r);c=W.z<0.?vec3(.26,.0,.03):vec3(.95,.0,.18);if(abs(K)<1e-5)a=0.;', uni);
-  const S = []; for (let i = 0; i < N; i++) {
-    const r = (k) => h(i * 7 + k); if (i < 60) S.push({ k: 'shake', t: C.shake + .15 + 1.0 * r(1), d: .55, i }); else if (i < 170) S.push({ k: 'run', t: C.go + .1 + (C.bonk - C.go - .15) * r(1), d: .42, i }); else S.push({ k: 'dry', t: C.dry + .05 + 1.0 * r(1), d: 3.4, i });
+  const S = []; for (let i = 0; i < 170; i++) {
+    const r = (k) => h(i * 7 + k); if (i < 60) S.push({ k: 'shake', t: C.shake + .15 + 1.0 * r(1), d: .55, i }); else S.push({ k: 'run', t: C.go + .1 + (C.bonk - C.go - .15) * r(1), d: .42, i });
   }
   return { ...two, uni, set(t, X0, actor) {
-    two.wall.visible = t > C.shake && t < C.up; two.room.visible = t > C.dry && t < C.dry + 5; if (!two.wall.visible && !two.room.visible) return;
+    two.wall.visible = t > C.shake && t < C.up; let air = false; flying(t, X0, (i, x, y, z, s) => { A.set([x, y, z, s], (170 + i) * 4); air ||= s > 0; }); at.needsUpdate = true; two.room.visible = air; if (!two.wall.visible && !two.room.visible) return;
     S.forEach((s, j) => {
       const k = t - s.t, r = (n) => h(s.i * 7 + n), o = j * 4; if (k < 0 || k > s.d) { A[o + 3] = 0; return; } s.p ??= actor(s.t); const [x, y, z] = s.p, an = r(2) * 2 * Math.PI;
       if (s.k == 'run') { A[o] = X0 + x + (r(3) - .5) * .22 + (r(4) - .5) * .5 * k; A[o + 1] = Math.max(y + .01, y + .02 + (.5 + .7 * r(5)) * k - 3.4 * k * k); A[o + 2] = z - .06 + (r(6) - .5) * .25; A[o + 3] = -(.010 + .018 * r(7)) * (1 - k / s.d * .6); }
-      else { const v = s.k == 'dry' ? .75 : .8, px = x + cos(an) * .10, py = y + .30 + .22 * r(3), pz = z + sin(an) * .08, X = px + cos(an) * v * (.4 + r(4)) * k, Z = pz + sin(an) * v * .7 * (.4 + r(5)) * k, vy = .5 + .9 * r(6), Y = py + vy * k - 4.9 * k * k; const land = (vy + Math.sqrt(vy * vy + 19.6 * (py - .004))) / 9.8, dn = k > land && s.k == 'dry', kk = Math.min(k, land);
-        A[o] = X0 + (dn ? px + cos(an) * v * (.4 + r(4)) * kk : X); A[o + 1] = dn ? .004 : Math.max(Y, .004); A[o + 2] = s.k == 'dry' ? Math.max(.03, dn ? pz + sin(an) * v * .7 * (.4 + r(5)) * kk : Z) : Math.min(Z, -.05); A[o + 3] = (.006 + .011 * r(7) ** 2) * (dn ? 1 - ss(land + .9, s.d, k) : 1) * (s.k == 'shake' && Y < y ? 0 : 1); }
+      else { const v = .8, px = x + cos(an) * .10, py = y + .30 + .22 * r(3), pz = z + sin(an) * .08, vy = .5 + .9 * r(6), Y = py + vy * k - 4.9 * k * k; A[o] = X0 + px + cos(an) * v * (.4 + r(4)) * k; A[o + 1] = Math.max(Y, .004); A[o + 2] = Math.min(pz + sin(an) * v * .7 * (.4 + r(5)) * k, -.05); A[o + 3] = (.006 + .011 * r(7) ** 2) * (Y < y ? 0 : 1); }
     }); at.needsUpdate = true;
   } };
+}
+
+// ---- what it leaves in the room
+/** Snow remembers for a while: small blue hollows where a paw went in, filling slowly. */
+export function createTracks() {
+  const L = STEPS.map(([t, ...r]) => [t + C.visit, ...r]); for (let t = C.go + .15, i = 0; t < C.bonk - .1; t += .085, i++) { const a = cubAt(t), w = a.yaw * Math.PI / 180, s = i % 2 ? .06 : -.06, f = (i % 4 < 2 ? .10 : -.14); L.push([t, a.x + f * cos(w) + s * sin(w), .07, a.z - f * sin(w) + s * cos(w), a.yaw, .040]); }
+  const n = L.length, F = new Float32Array(n * 4), K = new Float32Array(n * 3), g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.instanceCount = n; L.forEach((s, i) => { F.set([s[1], s[2], s[3], s[4] * Math.PI / 180], i * 4); K[i * 3 + 1] = s[5]; K[i * 3 + 2] = h(i * 3.1); }); g.setAttribute('f', new T.InstancedBufferAttribute(F, 4)); const at = new T.InstancedBufferAttribute(K, 3); at.setUsage(T.DynamicDrawUsage); g.setAttribute('k', at);
+  const uni = { x0: { value: 0 } }, m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, side: 2, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'attribute vec4 f;attribute vec3 k;uniform float x0;varying vec2 u;varying vec3 q;void main(){u=position.xy;q=k;float c=cos(f.w),s=sin(f.w);vec2 l=vec2(u.y*1.25,u.x)*k.y;vec3 p=vec3(x0+f.x+l.x*c+l.y*s,f.y,f.z-l.x*s+l.y*c);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 u;varying vec3 q;${NOISE}void main(){float n=vn(u*3.+q.z*17.),r=length(u*vec2(1.12,1.))+(n-.5)*.35,m=smoothstep(.92,.45,r),lip=smoothstep(.2,1.,-u.y+u.x*.4);gl_FragColor=vec4(vec3(.62,0.,.10)*.5*m*(.55+.45*lip+.35*(n-.5))*q.x,0.);}` })); m.frustumCulled = false; m.visible = false;
+  return { m, set(t, X0) { uni.x0.value = X0; let any = false; L.forEach((s, i) => { const a = t - s[0], k = a >= 0 ? 1 - ss(9, 24, a) : 0; K[i * 3] = k; any ||= k > 0; }); m.visible = any; at.needsUpdate = true; } };
+}
+/** The visitor's side of the glass: two wet paws and a patch of breath. */
+export function createPane() {
+  let paws, nose, api;
+  const uni = { k: { value: new T.Vector3() }, a: { value: new T.Vector4() }, b: { value: new T.Vector2() }, age: { value: 0 }, nk: { value: 0 }, day: { value: 1 }, lift: { value: .85 } }, m = new T.Mesh(new T.PlaneGeometry(1.1, 1.1), new T.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xy;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: `varying vec2 w;uniform vec3 k;uniform vec4 a;uniform vec2 b;uniform float age,nk,day;${PAINT}${PAW}${NOISE}
+void main(){vec4 o=vec4(0.);float R=.046;vec2 p=(w-a.xy)/R,q=(w-a.zw)/R;float n=vn(w*170.);float d1=paw(p)+(n-.5)*.16,d2=paw(q)+(vn(w*150.+9.)-.5)*.16;float sl=.9*smoothstep(4.05,4.5,age);if(sl>.01){float w1=abs(p.x+.05*sin(p.y*3.))-.42,w2=abs(q.x+.05*sin(q.y*3.+2.))-.42;float br=step(.42,vn(vec2(w.x*620.,w.y*40.)));if(p.y<-.2&&p.y>-.2-sl*1.6&&br>.5)d1=min(d1,w1);if(q.y<-.2&&q.y>-.2-sl*1.6&&br>.5)d2=min(d2,w2);}float s1=smoothstep(.05,-.06,d1)*k.x,s2=smoothstep(.05,-.06,d2)*k.y,s=max(s1,s2),rim=max(smoothstep(-.18,0.,d1)*s1,smoothstep(-.18,0.,d2)*s2);
+ vec3 blue=paintOf(vec3(.55+.45*rim+.3*n,0.,.12));o=vec4(blue,s*(.50+.35*rim));vec2 f=(w-b+vec2(0.,.038))*vec2(1.,1.25);float r=length(f)/.088,c=vn(w*26.)*.6+vn(w*70.)*.4,h=smoothstep(1.05,.25,r+(c-.5)*.35)*k.z;o.rgb=mix(o.rgb,vec3(.93,.95,.97),h*(1.-o.a)/(max(o.a+h*(1.-o.a),1e-3)));o.a=o.a+h*.58*(1.-o.a);{vec2 z=(w-b)/vec2(.0125,.0095);float e=length(z*vec2(1.,1.+.25*z.y))-.85+(n-.5)*.25,ns=smoothstep(.10,-.10,e)*nk*(1.-.85*smoothstep(.25,.0,length((z-vec2(sign(z.x)*.42,-.1))*vec2(1.,.8))-.10));o=mix(o,vec4(paintOf(vec3(.9,0.,.2)),1.),ns*.85);}if(o.a<.004)discard;gl_FragColor=vec4(o.rgb*day,o.a);}` })); m.renderOrder = 9; m.frustumCulled = false; m.visible = false;
+  return (api = { m, uni, set(u, X0) { const on = u > V.glass && u < V.glass + 11; m.visible = on; if (!on) { paws = null; return; } if (!paws) { const p = api.touch(); paws = [p[0], p[1]]; nose = p[2]; } m.position.set(X0 + body(24)[0], .62, PANE); uni.a.value.set(X0 + paws[0][0], paws[0][1], X0 + paws[1][0], paws[1][1]); uni.b.value.set(X0 + nose[0], nose[1]); const gone = 1 - ss(V.drop + 1.2, V.drop + 5, u); uni.k.value.set(ss(V.glass + .30, V.glass + .36, u) * gone, ss(V.glass + .44, V.glass + .50, u) * gone, .9 * ss(V.nose + .35, V.nose + .75, u) * (.72 + .28 * sin(u * 3.3)) * (1 - ss(V.drop - .5, V.drop + 1.0, u))); uni.age.value = u - V.glass; uni.nk.value = ss(V.nose + .42, V.nose + .5, u) * gone; } });
 }

@@ -1,15 +1,16 @@
 // The timing sheet. Time is in seconds; everything is read 12 times a second.
 import { REST, SIT, track, blend } from './rig.js';
+import { visit, V, HOME as MARK } from './visit.js';
 export const BOW = { ...REST, rx: -0.03, ry: 0.004, pel: -16, spi: -22, che: -27, nec: -4, hp: 12, FL: [0.165, 0.052, 0.062, 0], FR: [0.150, 0.052, 0.062, 0], HL: [-0.178, 0.04, 0.060, 0], HR: [-0.150, 0.04, 0.060, 0], ta: 62, tc: 8, eL: -8, eR: -8 };
-const UP = { ...REST, plant: 0, rx: 0, ry: -0.055, pel: 48, spi: 52, che: 54, nec: 38, hp: 4, FL: [0.158, 0.485, 0.082, 82, 6], FR: [0.158, 0.455, 0.082, 82, 6], HL: [-0.165, 0.04, 0.070, 0, 10], HR: [-0.120, 0.04, 0.066, 0, 8], hkL: 10, hkR: 16, ta: 34, tc: -10 };
+export const UP = { ...REST, plant: 0, rx: 0, ry: -0.055, pel: 48, spi: 52, che: 54, nec: 38, hp: 4, FL: [0.158, 0.485, 0.082, 82, 6], FR: [0.158, 0.455, 0.082, 82, 6], HL: [-0.165, 0.04, 0.070, 0, 10], HR: [-0.120, 0.04, 0.066, 0, 8], hkL: 10, hkR: 16, ta: 34, tc: -10 };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** a bounding cub: hind feet push, long, front feet catch, gathered */
-function bound(p, big = 1) {
+export function bound(p, big = 1) {
   const f = p * 2 * PI, P = { ...REST, plant: 0 }, foot = (x0, reach, ph, h) => { const a = f + ph, u = cos(a), up = Math.max(0, sin(a)); return [x0 + reach * u * big, 0.05 + h * up * big, 0.05, -30 * up + 12 * Math.max(0, -u)]; };
   P.FL = foot(0.085, 0.135, 0, 0.085); P.FR = foot(0.085, 0.130, -0.55, 0.080); P.HL = foot(-0.115, 0.150, 2.7, 0.075); P.HR = foot(-0.115, 0.145, 2.35, 0.070); P.hkL = 14 + 20 * cos(f + 2.9); P.hkR = 14 + 20 * cos(f + 2.6);
   P.ry = (0.022 + 0.034 * sin(f + 0.5)) * big; const flex = cos(f + 2.7) * 15 * big, rock = 8 * sin(f + 0.35) * big; P.pel = rock + flex * 0.75; P.spi = rock; P.che = rock - flex * 0.65; P.nec = rock * 0.5 - 12; P.hp = rock * 0.35 - 2; P.eL = P.eR = 22 + 12 * sin(f + 1); P.foldR = 35 + 30 * sin(f + 0.4); P.ta = 38 + 16 * sin(f - 0.8); P.tc = 10 * sin(f - 1.4); return P;
 }
-export const CUES = { wake: 0, look: 1.0, you: 2.2, tilt: 3.1, shake: 6.9, see: 8.6, bow: 10.0, go: 11.35, turn: 12.75, back: 13.45, bonk: 14.75, sit: 15.2, up: 17.0, paw: 18.35, head: 19.3, stuck: 20.0, pop: 20.95, floor: 21.6, dry: 22.7, end: 27.0 };
+export const CUES = { wake: 0, look: 1.0, you: 2.2, tilt: 3.1, shake: 6.9, see: 8.6, bow: 10.0, go: 11.35, turn: 12.75, back: 13.45, bonk: 14.75, sit: 15.2, up: 17.0, paw: 18.35, head: 19.3, stuck: 20.0, pop: 20.95, floor: 21.6, dry: 22.7, visit: 27.4, home: 71.1, her: 78, end: 27.0 };
 const C = CUES;
 // ---- the head, first at everything
 const HY = [[0, -6], [.95, -6], [1.0, -34, 'hold'], [1.45, -31, 'snap'], [2.2, -31], [2.62, 27, 'snap'], [5.0, 27], [5.4, 24, 'snap'], [6.8, 24], [8.6, 6], [8.95, -22, 'snap'], [9.35, -14, 'snap'], [9.7, -2, 'snap'], [10.0, 6]];
@@ -50,7 +51,9 @@ function life(P, t, you) {
 // the body follows the head about a sixth of a second later, in one slow lean: [towards what it looks at, sideways]
 const LEAN = [[0, [0, 0]], [1.12, [0, 0]], [1.72, [5, 8]], [2.36, [5, 8]], [2.98, [-5, -5]], [3.24, [-5, -5]], [3.9, [-13, 9]], [5.2, [-12, 8]], [5.82, [-7, -10]], [6.66, [-6, -8]], [7.0, [0, 0]], [8.76, [0, 0]], [9.34, [7, 8]], [9.6, [2, 2]]];
 /** What the cub does at time t. `you` is where the visitor is: how far to turn from its own facing. */
-export function cub(t, you = [27, 3]) {
+export function cub(t, you = [27, 3], see = { eye: [-2.5, 1.68, 6.76], sx: 0, sy: 0 }) {
+  if (t >= C.home) { const P = { ...SIT }; life(P, t - C.home + 3, [22 + see.sx + 27, 3 + see.sy]); return { P, x: MARK.x, y: 0, z: MARK.z, yaw: MARK.yaw, glass: 0, hole: [0, 0, 0], shake: 0, tum: 0, grip: 0, bite: 0 }; }
+  if (t >= C.visit) return visit(t - C.visit, see);
   let P, x = 0.10, z = -0.62, yaw = -118, y = 0, glass = 1, hole = [0, 0, 0], g = 0;
   const lag = (K, d, k) => track(K, t - d) * k, br = sin(t * 2 * PI / 2.3);
   if (t < C.bow) {

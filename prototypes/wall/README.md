@@ -10,6 +10,10 @@ Working files for the painted wolf cub. Not part of the site: nothing in `src/` 
 - `bird.js` poses her, `loft.js` holds her timing sheet, the flight path, the spring of the limb and what she does when idle. `mshot.sh NAME` renders six standard views; `page/bird.cjs` measures stillness, jumps, foot slip and cost.
 - `LIFT` in `actor.js` and `lift` in `page/tiles.js` set how bright the paint is (0 is the earlier, darker paint). Change both together.
 - `rig.js` places the skeleton, `acts.js` is the timing sheet, `actor.js` draws the strokes as glaze or as a lit body.
+- `visit.js` is the cub's time in the room: timing sheet, planted walking, the ball, the hem, its mother, the camera it is followed with, and every paw print.
+- `page/marks.js` throws each drop of paint once, follows it with rays through the real room to what it hits, and draws the mark it leaves. Marks on the shirt are drawn inside the shirt's own material, so they move with the cloth.
+- `page/b.mjs` patches `src/room/keepsakes.js` while building (`tug`): pulling the hem and stains on the shirt. **This change has to be made in the site's own file when the wall moves in.**
+- `page/cut.cjs W H [full]` reports when any part of the cub leaves the picture; `page/jump.cjs` lists jumps and feet through or above the floor; `page/grip.cjs` compares its mother's teeth with its scruff.
 - `paint/` paints the snowy clearing: `run.py snow`, then `pack2.py snow snow`.
 - `page/` is the test page, built by `b.mjs`. It uses the site's own room.
 - `geo.src.js` and `meas.py` measure movement; `ft.src.js` checks that planted paws do not slide.

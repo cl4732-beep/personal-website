@@ -5,7 +5,9 @@ import { createTiles } from './tiles.js';
 import { createActor, LIFT } from '../actor.js';
 import { createRig, track } from '../rig.js';
 import { cub, CUES as C } from '../acts.js';
-import { createShade, createFly, createFlecks, createBreath } from './bits.js';
+import { createShade, createFly, createFlecks, createBreath, createPane, createTracks } from './bits.js';
+import { createMarks, markBall, spin, traced } from './marks.js';
+import { V, HEM, BR, CUB, SCRUFF, TEETH, MOUTH, PANE, ball as ballAt, hem as hemAfter, lens as follow_, depth } from '../visit.js';
 import { createPack } from '../pack.js';
 import { createLoft, M } from '../loft.js';
 import bank from './snow.json';
@@ -20,10 +22,13 @@ const tall = () => W / H < 0.95;
 
 // ---------------- the lens ----------------
 const view = { x: 0.5, y: 0.5, z: 0, vx: 0, vy: 0, vz: 0 }; let settled = false;
-const flat = (x, y) => { const [a, b] = room.spot(x, y), k = 2 ** -view.z; return [view.x + (a / W - 0.5) * k, view.y + (b / H - 0.5) * k]; };
+const flat = (x, y, z = 0) => { const [a, b] = room.spot(x, y, z), k = 2 ** -view.z; return [view.x + (a / W - 0.5) * k, view.y + (b / H - 0.5) * k]; };
 function target() {
+  if (low) { const [cx, foot, w] = low, z = depth(now - C.visit + 0.35), m = tall() ? 0.95 : 1, [x0, yb] = flat(X0 - 2.84 + cx - (w * m) / 2, foot, z), [x1] = flat(X0 - 2.84 + cx + (w * m) / 2, foot, z), top = flat(X0, foot + w * 0.56 * m, z)[1], f = Math.min(1, Math.max(x1 - x0, yb - top)); return [(x0 + x1) / 2, yb - f / 2, -Math.log2(f)]; }
   if (!near) { // the whole room: a step back and to the right when the window is too narrow to hold the clearing
-    if (tall()) return [0.5, 0.5, 0]; const [a] = flat(-2.72, 1), [b] = flat(X0 + 0.72, 1), k = Math.max(1, b - a), x = b - a > 1 ? (a + b) / 2 : 0.5 + Math.max(0, b - 1); return [x, 1 - k / 2, -Math.log2(k)];
+    // while something is loose on your floor, the picture dips a little so that its feet stay in it
+    const dip = 0.036 * ss(C.pop - 0.6, C.pop + 0.6, now) * (1 - ss(C.visit + 42, C.visit + 44, now)) + 0.056 * ss(C.visit + 21, C.visit + 22.8, now) * (1 - ss(C.visit + 27.6, C.visit + 29.4, now));
+    if (tall()) return [0.5, 0.5 + dip, 0]; const [a] = flat(-2.72, 1), [b] = flat(X0 + 0.72, 1), k = Math.max(1, b - a), x = b - a > 1 ? (a + b) / 2 : 0.5 + Math.max(0, b - 1); return [x, 1 - k / 2 + dip, -Math.log2(k)];
   }
   const [x0, y0] = high ? flat(X0 - (tall() ? 0.16 : 0.42), 3.42) : flat(X0 - 0.74, 1.86), [x1, y1] = high ? flat(X0 + (tall() ? 1.10 : 0.80), 1.96) : flat(X0 + 0.74, -0.33), k = Math.min(1 / (x1 - x0), 1 / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2, Math.log2(k)];
 }
@@ -31,11 +36,11 @@ function lens(dt) {
   if (!cam) return; focus(); const G = target(), v = view;
   if (!settled || calm.matches) { [v.x, v.y, v.z] = G; v.vx = v.vy = v.vz = 0; settled = true; }
   else { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) for (const [p, q, g, w] of [['x', 'vx', G[0], 2.6], ['y', 'vy', G[1], 2.6], ['z', 'vz', G[2], 2.3]]) { v[q] += ((g - v[p]) * w * w - 2 * w * v[q]) * h; v[p] += v[q] * h; } }
-  const k = 2 ** -v.z, w = W * k, h = H * k; if (Math.abs(v.z) < 1e-4) { if (cam.view?.enabled) cam.clearViewOffset(); } else cam.setViewOffset(W, H, v.x * W - w / 2, v.y * H - h / 2, w, h);
+  const k = 2 ** -v.z, w = W * k, h = H * k; if (Math.abs(v.z) < 1e-4 && Math.abs(v.y - 0.5) < 1e-4 && Math.abs(v.x - 0.5) < 1e-4) { if (cam.view?.enabled) cam.clearViewOffset(); } else cam.setViewOffset(W, H, v.x * W - w / 2, v.y * H - h / 2, w, h);
 }
 
 // ---------------- the living layer ----------------
-const none = new T.Scene(); let hallSeen = false, sheet, ghost, eye, SR, high = false, hall, eye2, HR, shade, fly, flecks, spot, under, eyesAt = [0, 0];
+const none = new T.Scene(); let hallSeen = false, sheet, ghost, eye, SR, high = false, low = null, hall, eye2, HR, shade, fly, flecks, spot, under, eyesAt = [0, 0];
 function sheets() {
   sheet?.dispose(); ghost?.dispose(); SR = { x: X0 - 0.92, y: 0.06, w: 1.72, h: 1.86 };
   const most = room.R.capabilities.maxTextureSize, ppm = Math.min(clamp((H * room.R.getPixelRatio()) / 1.45, 420, 1250) , (most - 2) / SR.w), o = { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter };
@@ -51,31 +56,54 @@ const pointer = { on: false, x: 0, y: 0, sx: 0, sy: 0 };
 function you(t) {
   const p = pointer; if (t < C.floor) return [22 + p.sx, 3 + p.sy]; const a = (-Math.atan2(X0 - 0.1 - cam.position.x, cam.position.z - 0.46) * 180) / Math.PI; return [27 + a + p.sx, 3 + p.sy];
 }
-const lift = (t) => 0.07 * (1 - ss(C.pop, C.floor - 0.1, t));
+const lift = (t) => 0.07 * (1 - ss(C.pop, C.floor - 0.1, t) + ss(C.visit + V.home, C.visit + V.down, t));
+/** Where the visitor is, from the middle of the clearing. */
+const seeing = () => ({ eye: [cam.position.x - X0, cam.position.y, cam.position.z], sx: pointer.sx, sy: pointer.sy, music: room.S.playing != null });
+const point = (M, g, [bone, p], v) => v.set(...p).applyMatrix4(M.bones[M.ix[bone]].m).applyMatrix4(g.matrixWorld), v1 = new T.Vector3(), v2 = new T.Vector3(), qx = new T.Quaternion(), XX = new T.Vector3(1, 0, 0), YY = new T.Vector3(0, 1, 0);
+const isOut = (t) => t > C.paw && t < C.visit + V.home + 0.4, inWall = (t) => t < C.floor + 0.3 || t > C.visit + V.pull;
+/** the lowest point of a posed body, from one vertex in seven */
+const lowest = (M, g) => { const G_ = M.geometry.attributes, p = G_.position, K = G_.k, W_ = G_.w; let m = 9; for (let i = 0; i < p.count; i += 7) { let x = 0, y = 0, z = 0; const a = p.getX(i), b = p.getY(i), c = p.getZ(i); for (let k = 0; k < 4; k++) { const w = W_.getComponent(i, k); if (!w) continue; const e = M.bones[K.getComponent(i, k)].m.elements; x += w * (e[0] * a + e[4] * b + e[8] * c + e[12]); y += w * (e[1] * a + e[5] * b + e[9] * c + e[13]); z += w * (e[2] * a + e[6] * b + e[10] * c + e[14]); } const e = g.matrixWorld.elements; m = Math.min(m, e[1] * x + e[5] * y + e[9] * z + e[13]); } return m; };
 function stand(t) { // t < 0: still being painted
-  const a = cub(Math.max(t, 0), you(t)), made = t < 0 ? clamp((t + PRE - 4.9) / 3.6) * 1.3 : 9, up = lift(t);
+  const a = cub(Math.max(t, 0), you(t), seeing()), made = t < 0 ? clamp((t + PRE - 4.9) / 3.6) * 1.3 : 9, up = lift(t);
   if (t < 0) { a.P.open = 1; a.P.gx = a.P.gy = 0; }
-  pose(a.P); for (const g of [A.group, A.body]) { g.position.set(X0 + a.x, a.y + up, a.z); g.rotation.y = (a.yaw * Math.PI) / 180; g.scale.setScalar(1.25); g.updateMatrixWorld(true); }
-  A.uni.glass.value.set(X0 + a.hole[0], a.hole[1] + up, a.hole[2], t > C.bow ? a.glass : 0); A.uni.made.value = made;
+  pose(a.P); for (const g of [A.group, A.body]) { g.position.set(X0 + a.x, a.y + up, a.z); g.quaternion.setFromAxisAngle(YY, (a.yaw * Math.PI) / 180); if (a.tum) { g.quaternion.multiply(qx.setFromAxisAngle(XX, (a.tum * Math.PI) / 180)); v1.set(0, 0.30, 0).applyQuaternion(g.quaternion); g.position.x -= v1.x; g.position.z -= v1.z; } g.scale.setScalar(CUB); g.updateMatrixWorld(true); }
+  if (a.tum || a.settle) { const y = lowest(A, A.body); for (const g of [A.group, A.body]) { g.position.y += a.tum ? a.y + 0.006 - y : (a.y - y) * a.settle; g.updateMatrixWorld(true); } } // on its side or its back it rests on whatever touches
+  if (a.grip) { const m = pack.by.mother.A; point(A, A.group, SCRUFF, v1); point(m, m.group, TEETH, v2).sub(v1).multiplyScalar(a.grip); for (const g of [A.group, A.body]) { g.position.add(v2); g.updateMatrixWorld(true); } a.x += v2.x; a.y += v2.y; a.z += v2.z; }
+  A.uni.glass.value.set(X0 + a.hole[0], a.hole[1] + up, a.hole[2], t > C.bow && t < C.visit ? a.glass : 0); A.uni.made.value = made;
   for (const g of [A.group, A.body]) g.children.slice(-2).forEach((m) => (m.visible = made > 1)); A.eyes[0].u.alive.value = clamp((t + 1.75) / 0.25); A.eyes[1].u.alive.value = clamp((t + 1.05) / 0.25); return a;
 }
 function skinOfWall(t, a) {
   const U = tiles.U, h = U.hole.value, up = lift(t); let r = 0;
   if (t > C.paw && t < C.pop) h.set(X0 + a.hole[0], a.hole[1] + up, (r = a.hole[2]), 0);
   else if (t >= C.pop && t < C.floor + 0.7) { const k = t - C.floor; r = k < -0.1 ? 0.235 + 0.06 * ss(C.pop, C.pop + 0.3, t) : 0.295 * Math.max(0, 1 - ss(-0.1, 0.34, k)); h.set(X0 - 0.1, 0.62 - 0.12 * ss(C.pop, C.floor, t), r, 0); } else h.set(0, 0, 0, 0);
-  const K = [[C.bonk, X0 - 0.1, 0.56, 0.55], [C.floor + 0.2, X0 - 0.1, 0.5, 0.5], [C.paw, X0 - 0.01, 0.62, 0.16]].find(([b]) => t >= b && t < b + 1.1); U.knock.value.set(...(K ? [K[1], K[2], 1.5 * (t - K[0]), K[3] * Math.exp(-3.4 * (t - K[0])) * (1 - ss(0.8, 1.1, t - K[0]))] : [0, 0, 0, 0]));
+  const mo = pack.by.mother, w = mo.out?.out || 0; if (w > 0) { const u = t - C.visit; h.set(X0 - 0.10, 0.74 - 0.08 * ss(V.take, V.pull, u), 0.40 * w, 0); } mo.A.uni.glass.value.set(h.x, h.y, h.z, mo.out && t > C.visit + V.near - 0.5 && t < C.visit + V.leave ? 1 : 0);
+  // his voice goes through the tiles around him
+  const f = by_(); const K = [[C.bonk, X0 - 0.1, 0.56, 0.55], [C.floor + 0.2, X0 - 0.1, 0.5, 0.5], [C.paw, X0 - 0.01, 0.62, 0.16], ...[0, 0.36, 0.72, 1.08, 1.44].map((d) => [C.visit + V.father + 0.62 + d, f[0], f[1], 0.17]), [C.visit + V.face + 0.1, X0 - 0.10, 0.74, 0.30], [C.visit + V.home + 0.5, X0 - 0.05, 0.66, 0.34]].findLast(([b]) => t >= b && t < b + 1.1); U.knock.value.set(...(K ? [K[1], K[2], 1.5 * (t - K[0]), K[3] * Math.exp(-3.4 * (t - K[0])) * (1 - ss(0.8, 1.1, t - K[0]))] : [0, 0, 0, 0]));
   const b = t - C.bonk, puff = b > 0 && b < 2.6 ? 0.62 * ss(0, 0.3, b) * (1 - ss(0.7, 2.6, b)) : 0, br = t > C.up + 0.4 && t < C.head ? 0.30 * Math.max(0, Math.sin(((t - C.up - 0.4) * 2 * Math.PI) / 1.5)) ** 1.5 * (1 - ss(C.head - 0.2, C.head, t)) : 0;
   if (puff) U.fog.value.set(X0 - 0.1, 0.50, 0.10 + 0.05 * ss(0, 0.5, b), puff); else U.fog.value.set(X0 - 0.09, 0.715, 0.075, br);
-  U.gone.value = ss(C.floor - 0.35, C.floor + 0.1, t) * 0.96;
+  U.gone.value = ss(C.floor - 0.35, C.floor + 0.1, t) * 0.96 * (1 - ss(C.visit + V.home - 0.2, C.visit + V.down + 0.4, t)); U.edge.value = 1 - ss(0, 0.35, w) * (t < C.visit + V.pull + 1 ? 1 : 0); U.veil.value = 1 - ss(C.floor + 0.2, C.floor + 0.6, t);
 }
 const nose = new T.Vector3();
+/** a wolf's muzzle, as a place on the wall */
+const by_ = () => { const p = pack.nose('father', v1), k = 5.2 / (5.2 - p.z), ex = X0 - 0.6; return [ex + (p.x - ex) * k, 1.15 + (p.y - 1.15) * k]; };
+/** Paint on the glass has to sit exactly in front of the foot that left it, seen from where you are. */
+function touch() { const keep = [pointer.sx, pointer.sy]; pointer.sx = pointer.sy = 0; const e = cam.position, on = (b, p, t) => { stand(C.visit + t); point(A, A.group, [b, p], v1); const k = (e.z - PANE) / (e.z - v1.z); return [e.x + (v1.x - e.x) * k - X0, e.y + (v1.y - e.y) * k]; }; const P = [on('handL', [0.092, 0.030, -0.052], V.glass + 1.0), on('handR', [0.092, 0.030, 0.052], V.glass + 1.0), on('head', [0.327, 0.392, 0], V.nose + 0.9)]; [pointer.sx, pointer.sy] = keep; stand(drawing); return P; }
+let drawing = 0, hourNow = 0.14;
+let marks, inked, tracks, pane, football, under2;
+/** The things it plays with: the ball, the shirt, the wet marks. */
+function things(t, a) {
+  const u = t - C.visit, b = u < 80 ? ballAt(u) : ballAt(80); football.visible = under2.visible = !!b; if (b) { football.position.set(X0 + b[0], b[1], b[2]); football.quaternion.copy(spin(u)); inked.uni.pk.value = u > V.hit ? 0.9 * (1 - 0.35 * ss(3, 12, u - V.hit)) * (1 - ss(V.lie - 1.5, V.lie, u)) : 0; under2.position.set(X0 + b[0], 0.003, b[2]); under2.material.opacity = 0.5 * (1 - clamp((b[1] - BR) * 3)); }
+  const k = room.keep; if (k.hemPull) { const p = k.hemPull.value, H = [X0 + HEM[0], HEM[1], HEM[2]]; k.hemAt.value.set(H[0], H[1]); if (a.bite) { point(A, A.body, MOUTH, v1); p.set(v1.x - H[0], v1.y - H[1], v1.z - H[2]); } else if (u >= V.snap && u < V.snap + 3.2) { p.set(...hemAfter(u, [-0.16, -0.02, 0.05])); } else { const e = ss(5.9, 6.4, u) * (1 - ss(7.8, 8.5, u)); p.set(0.018 * Math.sin(u * 5.2) * e, 0, 0.045 * e * (0.5 + 0.5 * Math.sin(u * 6.1))); } }
+  marks.set(t); tracks.set(t, X0); pane.uni.day.value = 1 - 0.68 * ss(0.30, 0.72, room.S.T ?? hourNow); pane.set(u, X0);
+}
 function paintSheet(rt, a, t, only, home = true) {
-  const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(rt); A.uni.clip.value = t > C.bonk && !only ? -1 : 0;
+  const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(rt); A.uni.clip.value = t > C.bonk && !only ? -1 : 0; pack.by.mother.A.uni.clip.value = -1;
   if (!only) {
-    shade.uni.at.value.set(X0 + a.x, 0.07, a.z, 0); shade.uni.k.value = home ? (t < 0 ? ss(-PRE + 7.2, -PRE + 8.8, t) : 1) * (1 - clamp(a.y * 5)) * (t > C.up ? 1 - ss(C.up, C.up + 0.5, t) : 1) : 0; if (home) R.render(under, eye);
-    pack.all.forEach((m, i) => { const u = shades[i].uni; u.at.value.set(X0 + m.at[0], 0.07 + m.g, m.at[1], 0); u.size.value.set(m.adult ? 1.9 : 0.95, m.adult ? 1.5 : 0.9); u.k.value = m.shade * (m.id == 'father' ? 1.1 : 0.9); R.render(shades[i].scene, eye); });
+    if (tracks.m.visible) R.render(tracks.m, eye);
+    shade.uni.at.value.set(X0 + a.x, 0.07, a.z, 0); shade.uni.k.value = home && (t < C.visit || t > C.visit + V.free - 0.3) ? (t < 0 ? ss(-PRE + 7.2, -PRE + 8.8, t) : 1) * (1 - clamp(a.y * 5)) * (t > C.visit ? ss(C.visit + V.free - 0.3, C.visit + V.free + 0.4, t) : t > C.up ? 1 - ss(C.up, C.up + 0.5, t) : 1) : 0; if (home) R.render(under, eye);
+    pack.all.forEach((m, i) => { const u = shades[i].uni; u.at.value.set(X0 + m.now[0], 0.07 + m.now[2], m.now[1], 0); u.size.value.set(m.adult ? 1.9 : 0.95, m.adult ? 1.5 : 0.9); u.k.value = m.shade * (m.id == 'father' ? 1.1 : 0.9); R.render(shades[i].scene, eye); });
     for (const m of pack.all) if (m.A.group.visible) R.render(m.A.group, eye);
-    if (t > -4) breath.forEach((b, i) => { const m = pack.by[['father', 'mother'][i]]; b.set(t + 4 - i * 1.3 + 40, pack.nose(m.id, nose), Math.cos(((m.yaw + 0) * Math.PI) / 180) > 0 ? 1 : -1, m.beat, i ? 0.85 : 1.25); if (b.m.visible) R.render(b.m, eye); });
+    if (t > -4) breath.forEach((b, i) => { const m = pack.by[['father', 'mother'][i]]; b.set(t + 4 - i * 1.3 + 40, pack.nose(m.id, nose), Math.cos(((m.yaw + 0) * Math.PI) / 180) > 0 ? 1 : -1, m.beat, i ? 0.85 : 1.25); if (b.m.visible && !(m.out?.out > 0)) R.render(b.m, eye); });
   }
   if (home) R.render(A.group, eye); if (!only) { if (fly.wall.visible) R.render(fly.wall, eye); if (flecks.wall.visible) R.render(flecks.wall, eye); }
   R.setRenderTarget(null); R.autoClear = auto;
@@ -83,18 +111,19 @@ function paintSheet(rt, a, t, only, home = true) {
 function paintHall() { if (hallSeen && room.spot(X0 + 0.5, HR.y + 0.1)[1] < 0) return; hallSeen = true; const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(hall); if (loft.B.group.visible) { loft.A.group.visible = false; R.render(loft.group, eye2); loft.A.group.visible = true; loft.B.group.visible = false; R.render(loft.group, eye2); loft.B.group.visible = true; } else R.render(none, eye2); R.setRenderTarget(null); R.autoClear = auto; }
 /** One drawing. */
 function draw(t) {
+  drawing = t;
   if (t >= C.pop && ghostAt == null) { const g = stand(C.sit + 1.02); paintSheet(ghost, g, C.sit + 1.02, true, true); ghostAt = 1; } else if (t < C.pop) ghostAt = null;
-  const a = stand(t); fly.set(t, X0); flecks.uni.t.value = t; flecks.set(t, X0, (q) => { const s = cub(q); return [s.x, s.y + lift(q), s.z]; }); skinOfWall(t, a); loft.set(t, t - HER, X0, [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], t < 0 ? clamp((t + PRE - 0.7) / 3.4) * 1.3 : 9, clamp((t + 0.75) / 0.25)); paintHall(); pack.set(t, X0, (q) => cub(Math.max(q, 0)), [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)]);
-  const out = t > C.paw; A.body.visible = out; const wasOut = spot.visible; spot.visible = t > C.pop; if (out) { const f = ss(C.pop + 0.2, C.floor + 0.05, t); spot.position.set(X0 + a.x + 0.02, 0.004, a.z - 0.02); spot.material.opacity = 0.62 * f * (1 - clamp(a.y * 3)); }
-  paintSheet(sheet, a, t, false, t < C.floor + 0.3);
-  if (out || wasOut || fly.room.visible) room.R.shadowMap.needsUpdate = true; api.count++; api.last = a;
+  { const s = seeing(); pack.set(t, X0, (q) => cub(Math.max(q, 0), [27, 3], s), [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], s); } const a = stand(t); fly.set(t, X0); flecks.uni.t.value = t; flecks.set(t, X0, (q) => { const s = cub(q); return [s.x, s.y + lift(q), s.z]; }); skinOfWall(t, a); loft.set(t, t - HER, X0, [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], t < 0 ? clamp((t + PRE - 0.7) / 3.4) * 1.3 : 9, clamp((t + 0.75) / 0.25)); paintHall(); things(t, a);
+  const out = isOut(t), mb = pack.by.mother; A.body.visible = out; mb.A.body.visible = (mb.out?.out || 0) > 0; const wasOut = spot.visible; spot.visible = t > C.pop && t < C.visit + V.pull + 0.6; if (out) { const f = ss(C.pop + 0.2, C.floor + 0.05, t); spot.position.set(X0 + a.x + 0.02, 0.004, a.z - 0.02); spot.material.opacity = 0.62 * f * (1 - clamp(a.y * 3)) * (1 - ss(C.visit + V.pull, C.visit + V.pull + 0.5, t)); spot.rotation.z = ((a.yaw + 90) * Math.PI) / 180; }
+  paintSheet(sheet, a, t, false, inWall(t));
+  if (out || wasOut || fly.room.visible || football.visible) room.R.shadowMap.needsUpdate = true; api.count++; api.last = a;
 }
 
 // ---------------- the page ----------------
 const slow = (q) => 0.5 - Math.sin(Math.asin(1 - 2 * q) / 3);
 function when(S, len, t, u) { const n = S.n, r = rng(5), sc = new Float32Array(n), id = [...Array(n).keys()]; for (let i = 0; i < n; i++) { const x = S.p(i, 0), y = S.p(i, 1); sc[i] = Math.hypot(x - 1.3, (y - 0.95) * 1.2) / 1.7 + [0, 0.14, 0.3, 0.44, 0.7][S.l(i)] + (r() - 0.5) * 0.12; u[i] = clamp(len[i] / (0.6 + S.r(i) * 34), 0.08, 0.5); } id.sort((a, b) => sc[a] - sc[b]).forEach((i, j) => (t[i] = 5.0 * slow(j / n))); }
 function hang(done) { const s = 0.80; snow = tiles.painting('snow', X0 - 1.0, 2.30, s, when); snow.wait0 = 0.35; tiles.hang([snow]); tiles.U.load.value = 1.0; tiles.start(done); }
-const HER = 47; const CH = [['paint', -PRE, 'Painted'], ['look', 0, 'Wakes up'], ['shake', 6.75, 'Shakes'], ['run', 9.9, 'Runs'], ['glass', 16.9, 'The glass'], ['out', 20.7, 'Comes out'], ['life', 27.4, 'On the floor'], ['macaw', HER - 0.9, 'The macaw'], ['leaves', HER + M.away - 0.2, 'Leaves'], ['back', HER + M.back - 0.3, 'Returns']], END = 73;
+const HER = C.her; const CH = [['paint', -PRE, 'Painted'], ['look', 0, 'Wakes up'], ['shake', 6.75, 'Shakes'], ['run', 9.9, 'Runs'], ['glass', 16.9, 'The glass'], ['out', 20.7, 'Comes out'], ['books', C.visit + 0.2, 'The books'], ['shirt', C.visit + 6.4, 'The shirt'], ['ball', C.visit + 11.7, 'The football'], ['you', C.visit + 21.2, 'You'], ['howl', C.visit + 31, 'The howl'], ['home', C.visit + 37.4, 'Home'], ['macaw', HER - 0.9, 'The macaw'], ['leaves', HER + M.away - 0.2, 'Leaves'], ['back', HER + M.back - 0.3, 'Returns']], END = HER + 26;
 function jump(t, go = play) { now = t; drawn = null; play = go; if (t <= -PRE + 0.01) { tiles.hang([]); hang(false); } else if (snow.on || !snow.now) tiles.finish(); strip(); room.wake(1e6); }
 function strip() {
   $('#go').textContent = play ? 'Pause' : 'Play'; $('#time').max = END; const i = CH.findLastIndex((c) => now >= c[1] - 0.01); $$('#parts button').forEach((b, j) => b.setAttribute('aria-current', j == i));
@@ -104,10 +133,10 @@ $('#parts').innerHTML = CH.map(([k, , n], i) => `<button data-c="${i}">${n}</but
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !tiles) return; if (b.dataset.c) jump(CH[b.dataset.c][1], true); else if (b.id == 'go') { play = !play; if (play && now >= END + 200) jump(0, true); strip(); } else if (b.id == 'again') jump(-PRE, true); });
 $('#time').addEventListener('input', (e) => jump(+e.target.value, false));
 /** Where to look. Left alone, it rests on the whole room, leans in as the eyes are painted, and steps back once the cub has settled. */
-const LEAN = [-5.4, 71.6]; let mode = 'auto';
-function focus() { high = now > HER - 1.6 && now < 71.6; const n = tall() || mode == 'near' || (mode == 'auto' && now > LEAN[0] && now < LEAN[1]); if (n != near) { near = n; stage.classList.toggle('room', !near); } }
+const LEAN = [-5.4, HER + 24.6]; let mode = 'auto';
+function focus() { low = (tall() || mode != 'room') && now > C.visit - 0.4 && now < C.visit + 47.6 && follow_(now - C.visit + 0.35); high = now > HER - 1.6 && now < HER + 24.6; const n = tall() || mode == 'near' || (mode == 'auto' && now > LEAN[0] && now < LEAN[1]); if (n != near) { near = n; stage.classList.toggle('room', !near); } }
 $('#views').addEventListener('change', (e) => { mode = e.target.value; focus(); room.wake(1e6); });
-const names = (v) => (v < 18 ? 'Afternoon' : v < 45 ? 'Golden hour' : v < 62 ? 'Dusk' : 'Lamplight'), hour = (v) => { room.setT(v / 100); $('#light output').textContent = names(v); stage.classList.toggle('night', v > 50); room.wake(3000); };
+const names = (v) => (v < 18 ? 'Afternoon' : v < 45 ? 'Golden hour' : v < 62 ? 'Dusk' : 'Lamplight'), hour = (v) => { room.setT((hourNow = v / 100)); $('#light output').textContent = names(v); stage.classList.toggle('night', v > 50); room.wake(3000); };
 $('#hour').addEventListener('input', (e) => hour(+e.target.value));
 stage.addEventListener('pointermove', (e) => { if (!room) return; const r = stage.getBoundingClientRect(); pointer.on = true; pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
 stage.addEventListener('pointerleave', () => (pointer.on = false));
@@ -117,7 +146,10 @@ function fit() {
   const a = stage.clientWidth, b = stage.clientHeight; if (!room || !a || !b || (a == W && b == H && tiles)) return; W = a; H = b; if (cam?.view?.enabled) cam.clearViewOffset(); view.x = view.y = 0.5; view.z = 0; room.S.inset = { l: 0, r: 0, t: 0, b: 0 }; room.size(W, H); room.snap(); settled = false;
   if (tiles) sheets();
 }
-const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn = null; settled = false; if (t > -3) tiles.finish(); return new Promise((r) => { api.fresh = 1; api.want = r; }); }, get now() { return now; }, C, view, seek(t) { now = t; play = false; drawn = null; }, set hold(v) { play = !v; }, get X0() { return X0; }, stand, draw, pointer, LIFT, get pack() { return pack; }, get loft() { return loft; }, get hall() { return hall; }, HER, get near() { return near; } });
+const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn = null; settled = false; if (t > -3) tiles.finish(); return new Promise((r) => { api.fresh = 1; api.want = r; }); }, get now() { return now; }, C, view, seek(t) { now = t; play = false; drawn = null; }, set hold(v) { play = !v; }, get X0() { return X0; }, stand, draw, pointer, LIFT, get pack() { return pack; }, get loft() { return loft; }, V, get marks() { return marks; }, traced, get hall() { return hall; }, HER, get near() { return near; },
+  low(t) { { const s = seeing(); pack.set(t, X0, (q) => cub(Math.max(q, 0), [27, 3], s), [0, 0], s); } const a = stand(t), P = (b) => point(A, A.body, [b, A.J[A.ix[b]].toArray()], v1).toArray(); const T_ = point(pack.by.mother.A, pack.by.mother.A.group, TEETH, v1).toArray(), S_ = point(A, A.group, SCRUFF, v1).toArray(); return { T_, S_, y: lowest(A, A.body), head: P('head'), hip: P('pelvis'), FL: P('handL'), a: [a.x, a.y, a.z, a.yaw] }; },
+  /** how far each side of the cub is inside the picture, as shares of the picture: negative means cut */
+  frame(t, m) { mode = m; now = t; focus(); const r = target(), f = 2 ** -r[2]; stand(t); const p = A.geometry.attributes.position, K = A.geometry.attributes.k, w = A.geometry.attributes.w; let a = 9, b = -9, c = 9, d = -9; for (let i = 0; i < p.count; i += 23) { v2.set(0, 0, 0); for (let k = 0; k < 4; k++) { const q = w.getComponent(i, k); if (q) v2.addScaledVector(v1.fromBufferAttribute(p, i).applyMatrix4(A.bones[K.getComponent(i, k)].m), q); } v2.applyMatrix4(A.body.matrixWorld); const [x, y] = flat(v2.x, v2.y, v2.z); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { l: (a - r[0]) / f + 0.5, r: 0.5 - (b - r[0]) / f, t: (c - r[1]) / f + 0.5, b: 0.5 - (d - r[1]) / f }; } });
 
 (async () => {
   try {
@@ -127,10 +159,12 @@ const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn =
     const render = room.R.render.bind(room.R); room.R.render = (s, c) => { if (!cam && c.isPerspectiveCamera && s == room.sleeves[0].parent) cam = c; render(s, c); };
     fit(); await room.prepare(); const scene = room.sleeves[0].parent; bin = b1;
     tiles = createTiles(room, bank, bin, { x: X0 - 1.06, y: 0.0, w: 2.0, h: 2.35, ppm: 1000 });
-    A = createActor(b2, meta); pose = createRig(A); A.uni.ink.value = 1.42; shade = createShade(); fly = createFly(); flecks = createFlecks(); under = new T.Scene(); under.add(shade.m); pack = createPack({ cub: [b2, meta], wolf: [b3, meta3] }); loft = createLoft({ macaw: [b4, meta4], limb: [b5, meta5] }); pack.bird = () => loft.seen; breath = [createBreath(), createBreath()]; shades = pack.all.map(() => { const s = createShade(), scene = new T.Scene(); scene.add(s.m); return { ...s, scene }; });
+    A = createActor(b2, meta, { lids: [0.34, 0.02, 0.10, 1], mouth: [0.2915, 0.351, 0.030, 0.021, 0.024] }); pose = createRig(A); A.uni.ink.value = 1.42; shade = createShade(); fly = createFly(); flecks = createFlecks(); under = new T.Scene(); under.add(shade.m); pack = createPack({ cub: [b2, meta], wolf: [b3, meta3] }); loft = createLoft({ macaw: [b4, meta4], limb: [b5, meta5] }); pack.bird = () => loft.seen; breath = [createBreath(), createBreath()]; shades = pack.all.map(() => { const s = createShade(), scene = new T.Scene(); scene.add(s.m); return { ...s, scene }; });
     // a body in the room also takes the light away from the floor just under it
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#999'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     spot = new T.Mesh(new T.PlaneGeometry(0.46, 0.62), new T.MeshBasicMaterial({ color: 0, alphaMap: new T.CanvasTexture(cv), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); spot.rotation.x = -Math.PI / 2; spot.visible = false;
+    football = new T.Mesh(room.keep.ball.geometry, (inked = markBall(room.keep.ball.material)).m); football.castShadow = football.receiveShadow = true; football.visible = false; under2 = new T.Mesh(new T.PlaneGeometry(0.30, 0.26), spot.material.clone()); under2.rotation.x = -Math.PI / 2; under2.visible = false;
+    tracks = createTracks(); pane = createPane(); pane.touch = touch; const mother = pack.by.mother.A.body; mother.visible = false; scene.add(football, under2, pane.m, mother); await room.keep.ready; marks = createMarks({ scene, X0, skip: [A.body, mother, football, under2, pane.m, fly.room, flecks.room, spot], shirt: room.keep.soak }); scene.add(marks.mesh);
     A.body.visible = false; fly.room.visible = flecks.room.visible = false; scene.add(A.body, fly.room, flecks.room, spot); await room.R.compileAsync?.(scene, cam ?? eye ?? new T.PerspectiveCamera()).catch(() => {});
     sheets(); mode = $('#views input:checked').value; focus(); stage.classList.toggle('room', !near); hang(calm.matches); if (calm.matches) { play = false; now = STILL; }
     new ResizeObserver(fit).observe(stage); hour(+$('#hour').value); let was = performance.now(), said = 0; Object.assign(api, { room, tiles, A, fly, get sheet() { return sheet; } });

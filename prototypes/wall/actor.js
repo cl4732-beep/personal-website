@@ -65,10 +65,13 @@ void what(){float x=U.x,y=U.y,sd=U.z*71.;bool hair=U.w<.11;
  float wd,a;if(hair){wd=mix(smoothstep(0.,.16,x),1.,.35)*(1.-pow(x,2.4)*.92);a=1.-smoothstep(wd-.22,wd+.02,abs(y)+(b-.5)*.36);}
  else{wd=.90*smoothstep(-.03,.13,x)*(1.-.20*x*x);a=1.-smoothstep(wd-.10,wd+.02,abs(y)+(vn(vec2(x*5.+sd,sd))-.5)*.16);a*=1.-smoothstep(0.,.10,x-(.58+.44*b-.10*y*y));a*=smoothstep(-.02,.05,x-.09*fi);}
  if(a<.08)discard;vec3 n=normalize(N);float t=C.x*(hair?1.:.86+.28*b)+(hair?0.:(b-.5)*.05);put(pig(t,C.y,C.z,C.w,n,normalize(E),U.z),W,n,sun,a);}`, { side: 2, alphaToCoverage: true });
+  // ---- the inside of the mouth, which is only there when it opens
+  const mo = look.mouth && { ...uni, M: { value: new T.Matrix4() }, gape: { value: 0 }, at_: { value: new T.Vector3(look.mouth[0], look.mouth[1], 0) }, size: { value: new T.Vector3(...look.mouth.slice(2)) } };
+  if (mo) both(new T.SphereGeometry(1, 20, 14), mo, `${BONES(1)}uniform mat4 M;uniform vec3 at_,size;uniform float gape;varying vec3 u,W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position;lost=gape<.02;float f=.45+.55*smoothstep(-1.,.8,position.x);vec3 p=at_+vec3(position.x*size.x-.10*size.x*gape,(position.y-.55)*size.y*gape*f,position.z*size.z);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(.5,-.8,0.)));W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float ink,gape;uniform vec3 sun;varying vec3 u,W,N;${OUT}void what(){float tongue=smoothstep(.62,.48,length(vec2((u.x-.25)*.9,u.z*1.5)))*step(u.y,-.25);vec3 c=mix(vec3(1.12,.30,1.15),vec3(.52,.10,.62),tongue);put(c*mix(1.,ink,.4),W,normalize(N),sun,1.);}`, { side: 2, roughness: 1, envMapIntensity: 0.12 });
   // ---- the eyes: the last thing painted
   const eg = new T.PlaneGeometry(2, 2, 10, 10), eyes = [-1, 1].map((z) => {
-    const u = { ...uni, open: { value: 1 }, gaze: { value: new T.Vector2() }, alive: { value: 1 }, cross_: { value: 0 }, flip: { value: z }, wide: { value: 0.7 }, iris: { value: new T.Vector3(...(look.iris || [0.5, 0, 0])) }, deep: { value: new T.Vector3(...(look.deep || [0.98, 0.05, 0.6])) }, size: { value: new T.Vector3(...(meta.eyeS || [0.0158, 0.0146, 0.0068])).multiply(new T.Vector3(look.big || 1, look.big || 1, 1)) }, slant: { value: meta.slant ?? 0.16 }, bird: { value: meta.bird || 0 }, pin: { value: 0 }, M: { value: new T.Matrix4() } };
-    const m = both(eg, u, `${BONES(1)}uniform mat4 M;uniform vec3 size;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(size.xy,1.);p.z=size.z*(1.-dot(u,u)*.70);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,deep,sun;uniform float slant,bird,pin;varying vec2 u;varying vec3 W,N;${OUT}
+    const u = { ...uni, open: { value: 1 }, gaze: { value: new T.Vector2() }, alive: { value: 1 }, cross_: { value: 0 }, flip: { value: z }, wide: { value: 0.7 }, iris: { value: new T.Vector3(...(look.iris || [0.5, 0, 0])) }, deep: { value: new T.Vector3(...(look.deep || [0.98, 0.05, 0.6])) }, size: { value: new T.Vector3(...(meta.eyeS || [0.0158, 0.0146, 0.0068])).multiply(new T.Vector3(look.big || 1, look.big || 1, 1)) }, slant: { value: meta.slant ?? 0.16 }, bird: { value: meta.bird || 0 }, lids: { value: new T.Vector4(...(look.lids || [0, 0, 0, 0])) }, pin: { value: 0 }, M: { value: new T.Matrix4() } };
+    const m = both(eg, u, `${BONES(1)}uniform mat4 M;uniform vec3 size;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(size.xy,1.);p.z=size.z*(1.-dot(u,u)*.70);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,deep,sun;uniform float slant,bird,pin;uniform vec4 lids;varying vec2 u;varying vec3 W,N;${OUT}
 void what(){if(bird>.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x),out_=.80+.20*exp(-pow((an-.55)/.38,2.))+.10*exp(-pow((an+2.6)/.4,2.));if(r>out_)discard;
   // bare yellow skin, wrinkled; a dark eye that can close its pupil at will
   vec3 c=vec3(.02+.13*smoothstep(out_-.10,out_,r)+.09*smoothstep(.55,1.,sin(an*13.+r*7.))*step(.60,r),1.30,.10);float e=.47;
@@ -90,6 +93,7 @@ void what(){if(bird>.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x),o
    vec2 g=(p-vec2(-.16,.30)-gaze*.04)*mat2(.94,.34,-.34,.94);if(length(g*vec2(.72,1.25))<.125&&p.y<lid-.02)c=vec3(0.);
    if(length(p-vec2(.26,-.34)-gaze*.05)<.05)c=vec3(.10,0.,.02);}
   if(open<.96&&abs(p.y-lid)<.08)c=vec3(1.2,.3,1.3);}
+ if(lids.w>0.){float q=lids.w*(1.-smoothstep(.12,.5,open)),e=smoothstep(.13,.07,abs(p.y-lid+.02));c=mix(c,mix(lids.rgb+.07*sin(p.x*11.+p.y*17.)*vec3(1.,0.,.2),vec3(1.2,.3,1.3),e),q);} // shut, an eye is a line in the fur
  if(alive<1.){float r=length(p-vec2(0.,.05));if(p.y<up&&p.y>lo&&r>alive*1.1-.0)c=vec3(0.);}                                         // not painted yet
  put(c*mix(1.,ink,.5),W,normalize(N),sun,1.);}`, { side: 2, alphaToCoverage: true, roughness: 0.62, envMapIntensity: 0.5 });
     return { m, u, z };
@@ -98,10 +102,11 @@ void what(){if(bird>.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x),o
   const m1 = new T.Matrix4(), m2 = new T.Matrix4(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), ix = Object.fromEntries(meta.names.map((k, i) => [k, i]));
   const E0 = eyes.map((e) => { const N = meta.bird ? new T.Vector3(meta.eyen[0], meta.eyen[1], meta.eyen[2] * e.z).normalize() : new T.Vector3(meta.eyen[0] + 0.28, meta.eyen[1] * 0.5, (meta.eyen[2] + 0.12) * e.z).normalize(), up = new T.Vector3(0, 1, 0), X = up.clone().cross(N).normalize(), Y = N.clone().cross(X); return new T.Matrix4().makeBasis(X, Y, N).setPosition(ex[0] + N.x * 0.0004, ex[1] + N.y * 0.0004, ex[2] * e.z + N.z * 0.0004); });
   return {
-    group, body, roomClip, uni, eyes, OUT, geometry: g, bonesGLSL: BONES(n), bones, ix, J, base, hair, parent: meta.parent, n: ns,
+    group, body, roomClip, gape: mo ? mo.gape : { value: 0 }, uni, eyes, OUT, geometry: g, bonesGLSL: BONES(n), bones, ix, J, base, hair, parent: meta.parent, n: ns,
     /** Hand the bones to the graphics card. */
     upload() {
       bones.forEach((b, i) => { const e = b.m.elements, u = uni.bone.value; for (let r = 0; r < 3; r++) u[i * 3 + r].set(e[r], e[4 + r], e[8 + r], e[12 + r]); });
+      if (mo) mo.M.value.copy(bones[ix.head].m);
       if (ix.head != null) eyes.forEach((e, i) => e.u.M.value.multiplyMatrices(bones[ix.head].m, E0[i]));
     },
   };
