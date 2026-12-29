@@ -198,6 +198,8 @@ for (const [width, height] of [
   test(`nothing spills over or is too small to press at ${width}px`, async ({
     page,
   }) => {
+    // six rooms one after another, about 12 seconds each without a graphics card
+    test.setTimeout(180_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height });
     for (const path of pages) {

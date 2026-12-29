@@ -36,11 +36,11 @@ test('closer and back again, by keyboard, and nothing is left behind', async ({
   await page.keyboard.press('Enter');
   await expect(page.locator('#back')).toBeFocused();
   expect((await wall(page)).lean).toBe(true);
-  await expect(page.locator('#signs')).toBeHidden();
+  await expect(page.locator('#signs a').first()).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('#closer')).toBeFocused();
   await expect(page.locator('#back')).toBeHidden();
-  await expect(page.locator('#signs')).toBeVisible();
+  await expect(page.locator('#signs a').first()).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
 });
 

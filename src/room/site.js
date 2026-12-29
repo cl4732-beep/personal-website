@@ -1172,6 +1172,8 @@ const pace = {
 /** It comes after everything else: the room is up and nothing is moving. */
 async function wakeWall() {
   if (waking || !tiles || navigator.connection?.saveData) return;
+  // not a byte of it before the page has opened: the opening needs the whole computer
+  if (!root.classList.contains('ready')) return;
   waking = true;
   const answer = fetch('/room/wall.pack', { priority: 'low' });
   answer.catch(() => {});
@@ -1287,8 +1289,11 @@ function hang() {
     a.style.transform = `translate(${clamp(px - w / 2, 12, W - w - 8)}px,${clamp(py - h / 2, 60, H - h - 66)}px)`;
   });
   const hello = $('#hello'),
-    [x, y] = room.spot(p ? -2.08 : 0.98, p ? 3.98 : 3.3, 0.01),
-    [x2] = room.spot(p ? 2.02 : 2.4, 3.3, 0.01),
+    left = p ? -2.08 : 0.98,
+    // as far as the poster on a large screen, over the top of it where room is scarce
+    right = p ? 2.02 : (W / 6.5) * 1.42 < 300 ? 2.8 : 2.4,
+    [x, y] = room.spot(left, p ? 3.98 : 3.3, 0.01),
+    [x2] = room.spot(right, 3.3, 0.01),
     // The lines are set once, for the camera at rest; until then they grow with the wall.
     wide =
       room.S.view != 'room' && hang.w
@@ -1296,15 +1301,17 @@ function hang() {
         : Math.round(
             Math.max(
               190,
-              room.rest(p ? 2.02 : 2.4, 3.3, 0.01) -
-                room.rest(p ? -2.08 : 0.98, 3.3, 0.01),
+              room.rest(right, 3.3, 0.01) - room.rest(left, 3.3, 0.01),
             ),
           ),
     grow = p || x2 - x < 190 ? 1 : (x2 - x) / wide,
     size = Math.abs(grow - 1) < 0.004 ? 1 : grow;
   hang.w = wide;
   if (hello.style.width != wide + 'px') hello.style.width = wide + 'px';
-  hello.style.transform = `translate(${x}px,${y - (p ? 0 : Math.max(0, hello.offsetHeight - 88 * Math.min(1, W / 1100)))}px) scale(${size})`;
+  // the last line ends above the painted sky, which begins 2.95 m up
+  const tall = hello.offsetHeight * size,
+    top = p ? y : Math.min(y, room.spot(0, 2.95)[1] - tall - 8);
+  hello.style.transform = `translate(${x}px,${top}px) scale(${size})`;
   hello.style.visibility = !p && x2 - x < 200 ? 'hidden' : '';
 }
 

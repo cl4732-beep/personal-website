@@ -59,8 +59,12 @@ try {
     await page.waitForSelector('html.ready', { timeout: 60_000 });
     await page.addStyleTag({
       content:
-        '#back, #light, #signs, .skip { visibility: hidden !important } * { outline: 0 !important; scrollbar-width: none !important }',
+        '#back, #light, #signs, #wall, .skip { visibility: hidden !important } * { outline: 0 !important; scrollbar-width: none !important }',
     });
+    if (name === 'home')
+      await page.waitForFunction(() => window.__room?.wall?.ready, null, {
+        timeout: 60_000,
+      });
     await page.waitForTimeout(2500);
     await page.screenshot({
       ...(name === 'home'
