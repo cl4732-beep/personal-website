@@ -50,12 +50,12 @@
 }
 
 :root {
-  --paper: #fbe9df;
-  --ink: #0d3033;
-  --soft: #48605f;
+  --paper: #fffaf2;
+  --ink: #14285a;
+  --soft: #4d5a7c;
   --acc: #a83817;
-  --on: #fff4ec;
-  --wall: #fde3d3;
+  --on: #fffaf2;
+  --wall: #14316b; /* words painted straight on to the tiles */
   --line: color-mix(in srgb, var(--ink) 22%, var(--paper));
   --tint: color-mix(in srgb, var(--ink) 10%, var(--paper));
   --r: 14px;
@@ -86,11 +86,12 @@
 }
 
 :root.night {
-  --paper: #0f2f33;
-  --ink: #fbe4d6;
-  --soft: #b3c2bb;
+  --paper: #182140;
+  --ink: #f6ecdf;
+  --soft: #b4bdd6;
   --acc: #ff9b73;
-  --on: #0f2f33;
+  --on: #182140;
+  --wall: #ffffff;
   --shadow: 0 8px 30px #0008;
 }
 
@@ -183,7 +184,7 @@ main:focus {
 /* ---------------- plain pages ---------------- */
 .three .only-plain,
 html:not(.three) #poster,
-html:not(.three) :is(#room, #light, #tip, .only-3d) {
+html:not(.three) :is(#room, #light, #wall, #tip, .only-3d) {
   display: none;
 }
 html:not(.three) body {
@@ -250,10 +251,10 @@ html:not(.three) #signs .pill {
   inset: 0;
   height: 100dvh;
   overflow: clip;
-  background: #1f5f5b;
+  background: #e9e5dd;
 }
 .three.night body {
-  background: #0c2427;
+  background: #2a2c40;
 }
 /* A first visit starts on the painting, already drawing back. The camera takes over from
    it at the same size and speed, so there is one movement from the first moment. */
@@ -461,6 +462,60 @@ html:not(.three) #signs .pill {
 }
 #tip:empty {
   opacity: 0;
+}
+
+/* the painted wall: what can be pressed on it, and the way up to it */
+.three.night #hello {
+  text-shadow: 0 1px 6px #1a1420aa;
+}
+#wall > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#wall :is(#eye, #cub) {
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+#wall #cub {
+  width: 72px;
+  height: 84px;
+  border-radius: 40%;
+}
+#hand {
+  z-index: 2;
+  transform-origin: 0 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.brush :is(#room, #eye) {
+  cursor:
+    url('/room/brush.svg') 4 60,
+    crosshair;
+}
+#closer {
+  z-index: 3;
+  padding: 0;
+  border-radius: var(--r);
+}
+#closer:hover .pill {
+  background: var(--ink);
+  color: var(--paper);
+}
+#sleep {
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: -8px;
+}
+#sleep:hover {
+  background: var(--tint);
+}
+.closer :is(#hello, #signs, #closer) {
+  visibility: hidden;
 }
 
 /* lists on a panel */
@@ -1083,6 +1138,16 @@ html:not(.three) .prose {
     flex: 1;
     width: auto;
   }
+  .three #light {
+    gap: 10px;
+  }
+  #light:has(#sleep:not([hidden])) output {
+    min-width: 6.2em;
+  }
+  #sleep {
+    padding: 0 8px;
+    font-size: 15px;
+  }
   .three :is(#records, #about) {
     left: 0;
     right: 0;
@@ -1178,6 +1243,14 @@ html:not(.three) .prose {
     width: 130px;
   }
 }
+/* evening falls on the labels as it falls on the room */
+.three .pill,
+.three #light output {
+  transition:
+    background-color 0.4s,
+    color 0.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1202,4 +1275,138 @@ html:not(.three) .prose {
     width: auto;
     box-shadow: none;
   }
+}
+
+/* ---------------- what is kept in the room ---------------- */
+html:not(.three) #keeps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+html:not(.three) #keeps h3 {
+  margin: 24px 0 4px;
+  font-size: 1.125rem;
+}
+html:not(.three) #keeps p {
+  margin: 0;
+}
+.three #keeps :is(h2, .fact) {
+  display: none;
+}
+/* the pointer picks things up in the room itself; the keyboard gets a button for each */
+.three #keeps button {
+  position: absolute;
+  z-index: 6;
+  left: 16px;
+  top: -80px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--paper);
+  font:
+    600 16px/1.2 Figtree,
+    system-ui,
+    sans-serif;
+}
+.three #keeps button:focus {
+  top: 16px;
+}
+.three #card {
+  position: absolute;
+  z-index: 4;
+  right: 4%;
+  top: 50%;
+  width: min(32%, 420px);
+  translate: 0 -50%;
+  color: #fff6ef;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px);
+  transition:
+    opacity 0.12s,
+    transform 0.12s,
+    visibility 0s 0.12s;
+}
+.three #card[hidden] {
+  display: none;
+}
+.three.holding #card {
+  visibility: visible;
+  transition:
+    opacity 0.4s,
+    transform 0.6s var(--soft-land),
+    visibility 0s;
+}
+/* the caption waits until the piece has flown past it */
+.three.holding.landed #card {
+  opacity: 1;
+  transform: none;
+}
+#card h3 {
+  font:
+    400 clamp(26px, 3vw, 42px) / 1.08 Gloock,
+    serif;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+#card p {
+  margin: 0 0 8px;
+  text-wrap: pretty;
+}
+#putback {
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    600 16px/1.2 Figtree,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.tall #card {
+  left: 24px;
+  right: 24px;
+  top: auto;
+  bottom: 24px;
+  width: auto;
+  translate: none;
+}
+.holding #room {
+  cursor: grab;
+}
+.holding #room:active {
+  cursor: grabbing;
+}
+/* the words step back while something is in the hand, and return as it lands */
+.three :is(#hello, #signs) {
+  transition:
+    opacity 0.35s 0.25s,
+    visibility 0s;
+}
+.three.holding :is(#hello, #signs) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s;
+}
+.three.tall #light {
+  transition:
+    background-color 0.7s,
+    color 0.7s,
+    opacity 0.35s 0.25s,
+    visibility 0s;
+}
+.three.tall.holding #light {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s;
 }

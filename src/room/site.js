@@ -272,7 +272,7 @@ function setLight(t) {
   T = clamp(t);
   room?.setT(T);
   root.classList.toggle('night', T > 0.5);
-  $('meta[name=theme-color]').content = T > 0.5 ? '#0d1b25' : '#17494b';
+  $('meta[name=theme-color]').content = T > 0.5 ? '#171a2b' : '#e9e5dd';
   ticks();
 }
 function lightSlider() {
@@ -332,6 +332,7 @@ function fit() {
     h = root.clientHeight;
   if (!w || !h) return;
   room.size(w, h);
+  wall?.size(w, h);
   inset();
   ticks();
 }
@@ -592,6 +593,7 @@ function arrive({ first, from, late = 0 } = {}) {
     m = main();
   inset();
   tip(null);
+  wallAway(v != 'room');
   marks();
   over = -1;
   if (v == 'books') {
@@ -682,7 +684,7 @@ function marks() {
     up = v == 'play' ? '/writings/' : '/',
     text = v == 'play' ? 'Back to the records' : 'Whole room',
     was = b.hidden;
-  b.hidden = v == 'room';
+  b.hidden = v == 'room' && !wall?.lean;
   b.href = up;
   b.textContent = text;
   if (was && !b.hidden && room)
@@ -743,6 +745,9 @@ async function visit(url, { push = true, label } = {}) {
       '',
     );
   if (finding) find(false, false);
+  asked = null;
+  putBack();
+  if (want != 'room') wallAway(true);
   // the camera leaves at once; the page catches up while it travels
   const gone = leave(was, label);
   if (want && want != 'play' && want != was) {
@@ -831,6 +836,12 @@ document.addEventListener('click', (e) => {
     return marks();
   }
   if (!el) return;
+  if (el.id == 'closer') return closer(true);
+  if (el.id == 'sleep') return sleep(!asleep);
+  if (el.id == 'back' && wall?.lean) {
+    e.preventDefault();
+    return closer(false);
+  }
   const d = el.dataset;
   if (d.book && !(e.metaKey || e.ctrlKey || e.shiftKey)) {
     e.preventDefault();
@@ -851,6 +862,8 @@ document.addEventListener('click', (e) => {
     );
     return results();
   }
+  if (d.keep) return pickUp(d.keep, el);
+  if (el.id == 'putback') return void putBack();
   if (el.id == 'nearer') return step(-1);
   if (el.id == 'further') return step(1);
   if (el.id == 'find') return find(!finding);
@@ -888,6 +901,54 @@ const warm = (e) => {
 document.addEventListener('pointerover', warm);
 document.addEventListener('focusin', warm);
 
+// ---------------- things that can be picked up ----------------
+let asked = null; // the button that asked for it, when it was not the pointer
+const factOf = (id) =>
+  $(`[data-keep="${id}"]`)?.closest('li').querySelector('.fact');
+function pickUp(id, by) {
+  const fact = factOf(id);
+  if (!fact || view() != 'room' || room.flying || wall?.lean) return;
+  asked = by ?? null;
+  const box = $('#card > div');
+  box.innerHTML = fact.innerHTML;
+  box.querySelector('h3').id = 'card-name';
+  room.S.hover = null;
+  tip(null);
+  room.par.x = room.par.y = 0;
+  canvas.classList.remove('hit');
+  $('#card').hidden = false;
+  $('#card').offsetWidth; // so that it comes in, rather than being there
+  root.classList.add('holding');
+  room.keep.hold(id);
+  $('#putback').focus({ preventScroll: true });
+}
+function putBack() {
+  if (!room?.keep.held) return false;
+  room.keep.drop();
+  root.classList.remove('holding', 'landed');
+  asked?.focus({ preventScroll: true });
+  asked = null;
+  return true;
+}
+/** The air moves with the pointer: where it is on the wall, and how fast it crosses it. */
+let last = null;
+function stir(x, y, t) {
+  const dt = t - (last?.t ?? 0),
+    [x0, y0] = room.spot(0, 0),
+    [x1, y1] = room.spot(1, 1),
+    m = x1 - x0, // pixels in a metre
+    dx = last ? x - last.x : 0,
+    dy = last ? y - last.y : 0;
+  last = { x, y, t };
+  if (dt > 0 && dt < 200)
+    room.keep.brush(
+      (x - x0) / m,
+      (y0 - y) / (y0 - y1),
+      dx / m,
+      Math.hypot(dx, dy) / m / (Math.max(8, dt) / 1000),
+    );
+}
+
 // ---------------- pointing at the room itself ----------------
 const canvas = $('#room');
 let seen = 0,
@@ -897,8 +958,20 @@ let seen = 0,
 function tip(u, x, y) {
   const t = $('#tip');
   if (!u || u.kind == 'window') return void (t.textContent = '');
-  const s = u.kind == 'sleeve' ? data.essays[u.i] : data.books[u.i],
+  const s =
+      u.kind == 'wall'
+        ? { t: 'The wall is awake', a: 'Look closer' }
+        : u.kind == 'keep'
+          ? {
+              t: factOf(u.id)?.querySelector('h3').textContent,
+              a: 'Pick it up',
+            }
+          : u.kind == 'sleeve'
+            ? data.essays[u.i]
+            : data.books[u.i],
     b = document.createElement('b');
+  if (u.id == 'shirt')
+    Object.assign(s, { t: 'Brazil, 2002', a: 'Take a shot' });
   b.textContent = s.title ?? s.t;
   t.replaceChildren(
     b,
@@ -909,19 +982,28 @@ function tip(u, x, y) {
 const at = (x, y) =>
   view() == 'books'
     ? room.deep.pick(x, y)
-    : view() == 'play' || view() == 'lost'
+    : view() == 'play' || view() == 'lost' || wall?.lean
       ? null
-      : room.pick(x, y);
+      : (room.pick(x, y) ?? painted(x, y));
 canvas.addEventListener('pointermove', (e) => {
   if (!room) return;
   const x = e.clientX,
     y = e.clientY,
     v = view();
-  if (e.pointerType == 'mouse') {
+  if (e.pointerType == 'mouse' && !wall?.lean) {
     room.par.x = (x / room.W) * 2 - 1;
     room.par.y = 1 - (y / room.H) * 2;
     room.wake(500);
   }
+  if (room.keep.held) {
+    if (down) {
+      room.keep.turn(x - down.at.x, y - down.at.y, e.timeStamp);
+      down.at = { x, y };
+      if (Math.hypot(x - down.x, y - down.y) > 8) down.m = true;
+    }
+    return;
+  }
+  if (v == 'room' && !room.flying) stir(x, y, e.timeStamp);
   if (down) {
     if (v == 'books') {
       const s = Math.trunc((down.x - x) / 26);
@@ -936,8 +1018,12 @@ canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType != 'mouse' || e.timeStamp - seen < 40) return;
   seen = e.timeStamp;
   const u = room.flying ? null : at(x, y),
-    live = u && v != 'window' && !(v == 'records' && u.kind != 'sleeve');
-  room.S.hover = u;
+    live =
+      u &&
+      v != 'window' &&
+      !(v == 'records' && u.kind != 'sleeve') &&
+      !(v != 'room' && u.kind == 'keep');
+  room.S.hover = live || u?.kind != 'keep' ? u : null;
   canvas.classList.toggle('hit', !!live);
   tip(live && !(v == 'books' && u.i == cur) ? u : null, x, y);
   room.view.wind = u?.kind == 'window' ? 1 : 0;
@@ -956,16 +1042,24 @@ canvas.addEventListener('pointerleave', () => {
 canvas.addEventListener('pointerdown', (e) => {
   if (!room) return;
   down = { x: e.clientX, y: e.clientY, s: 0, m: false, c: cur };
+  down.at = { x: down.x, y: down.y };
+  if (room.keep.held) room.keep.grip(true, e.timeStamp);
   canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener('pointercancel', () => (down = null));
+canvas.addEventListener('pointercancel', () => {
+  down = null;
+  room?.keep.grip(false);
+});
 canvas.addEventListener('pointerup', (e) => {
   const d = down,
     v = view();
   down = null;
+  room?.keep.grip(false, e.timeStamp);
   if (!room || !d || d.m) return;
+  if (putBack()) return;
   const u = at(e.clientX, e.clientY);
   tip(null);
+  if (u?.kind == 'wall') return closer(true);
   if (u?.kind == 'book') {
     if (v == 'books') return book(u.i);
     return visit(`/books/#${data.books[u.i].id}`);
@@ -974,6 +1068,12 @@ canvas.addEventListener('pointerup', (e) => {
     return visit(
       v == 'records' ? `/writings/${data.essays[u.i].id}/` : '/writings/',
     );
+  if (u?.kind == 'keep') {
+    if (v != 'room') return;
+    if (u.id != 'shirt') return pickUp(u.id);
+    // while the cub is out it has the shirt, and one ball is enough for it
+    return wall?.loose ? undefined : void room.keep.goal();
+  }
   if (u?.kind == 'window' && v != 'window') return visit('/about/');
   if (!u && (v == 'records' || v == 'window')) visit('/');
 });
@@ -1036,6 +1136,8 @@ document.addEventListener('pointercancel', release);
 addEventListener('keydown', (e) => {
   if (!room || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key == 'Escape') {
+    if (putBack()) return;
+    if (wall?.lean) return closer(false);
     if (finding) return find(false);
     if (view() != 'room') visit($('#back').href);
     return;
@@ -1054,14 +1156,131 @@ addEventListener('keydown', (e) => {
   else if (line && e.key == 'End') book(data.books.length - 1);
 });
 
+// ---------------- the painted wall, where everything is alive ----------------
+let wall = null,
+  tiles = null,
+  asleep = mem.get('wall-sleeps') == '1',
+  waking = false,
+  told = false;
+// how long a picture takes, on average; `off` once it has been judged, or overruled
+const pace = {
+  n: 0,
+  ms: 16,
+  last: 0,
+  off: new URLSearchParams(location.search).has('scale'),
+};
+/** It comes after everything else: the room is up and nothing is moving. */
+async function wakeWall() {
+  if (waking || !tiles || navigator.connection?.saveData) return;
+  // not a byte of it before the page has opened: the opening needs the whole computer
+  if (!root.classList.contains('ready')) return;
+  waking = true;
+  const still = async () => {
+    while (!room.still) await new Promise((r) => setTimeout(r, 200));
+  };
+  try {
+    await still();
+    const answer = fetch('/room/wall.pack', { priority: 'low' });
+    answer.catch(() => {});
+    await room.hands(); // first what a visitor may want to pick up
+    const { createWall } = await import('./wall/index.js');
+    const w = createWall({
+      room,
+      tiles,
+      calm,
+      ui: { stage: root, eye: $('#eye'), cub: $('#cub'), hand: $('#hand') },
+    });
+    await w.load(answer);
+    await still();
+    wall = w;
+    try {
+      told = !!sessionStorage.getItem('wall');
+    } catch {}
+    wall.begin(told);
+    wallAway(view() != 'room');
+    window.__room.wall = wall;
+    room.wake(900);
+  } catch (e) {
+    console.warn('The wall stays blank.', e);
+  }
+}
+function wallAway(away) {
+  if (!away) wakeWall();
+  if (away) root.classList.remove('closer');
+  if (wall) wall.away = away;
+  $('#wall').hidden = away || !wall;
+  $('#sleep').hidden = away || !wall || calm.matches;
+  $('#sleep').textContent = asleep ? 'Wake the wall' : 'Rest the wall';
+}
+/** Once for every picture. Time passes on the wall only while somebody can look at it. */
+function wallFrame() {
+  if (!wall) return;
+  // A computer that cannot keep up gets a painting that rests, and a room that moves.
+  // It has had time to lower its sharpness first; waking the wall by hand overrules this.
+  const n = performance.now(),
+    ms = n - (pace.last || n);
+  pace.last = n;
+  if (view() == 'room' && !asleep && !pace.off && ms > 0 && ms < 2000) {
+    pace.n++;
+    pace.ms += (ms - pace.ms) * 0.04;
+    if (pace.n > 250 && pace.ms > 50) {
+      asleep = pace.off = true;
+      wall.rest();
+      wallAway(false);
+    }
+  }
+  wall.frame(view() == 'room' && !asleep && !room.keep.held && !room.flying);
+  if (told || !wall.told) return;
+  told = true;
+  try {
+    sessionStorage.setItem('wall', 'told');
+  } catch {}
+}
+function closer(on) {
+  if (!wall || view() != 'room' || on == wall.lean || room.keep.held) return;
+  wall.lean = on;
+  room.par.x = room.par.y = 0;
+  room.S.hover = null;
+  tip(null);
+  canvas.classList.remove('hit');
+  root.classList.toggle('closer', on);
+  marks();
+  if (!on) signs(260);
+  $(on ? '#back' : '#closer').focus({ preventScroll: true });
+  room.wake(2000);
+}
+function sleep(on) {
+  asleep = on;
+  pace.off = true;
+  mem.set('wall-sleeps', on ? '1' : '0');
+  wallAway(view() != 'room');
+}
+/** Is this the painted part of the wall, with nothing in front of it? */
+function painted(x, y) {
+  if (!wall || view() != 'room') return null;
+  const [x0, y0] = room.spot(room.portrait ? 2.05 : 2.5, 3.4),
+    [, y1] = room.spot(0, 0);
+  return x > x0 && y > y0 && y < y1 ? { kind: 'wall' } : null;
+}
+document.addEventListener('pointermove', (e) =>
+  wall?.point(e.clientX, e.clientY, e.pointerType != 'touch'),
+);
+document.addEventListener('pointerleave', () => wall?.point(null));
+
 // ---------------- the labels and the introduction hang in the room ----------------
 function hang() {
   if (view() != 'room') return;
   const p = room.portrait,
     { W, H } = room;
+  if (wall && !wall.lean) {
+    const c = $('#closer'),
+      [x, y] = room.spot(3.42, p ? -0.3 : 0.02, 0.01);
+    c.style.transform = `translate(${clamp(x - c.offsetWidth / 2, 12, W - c.offsetWidth - 12)}px,${clamp(y - c.offsetHeight / 2, 60, H - c.offsetHeight - 66)}px)`;
+  }
   $$('#signs a').forEach((a, i) => {
     const [x, y, z] = [
-        [1.02, p ? 2.7 : 2.6, 0.08],
+        // on the ledge between the covers; the sky above them belongs to the dragon
+        [1.02, p ? 2.7 : 1.93, 0.08],
         [0, 0.62, 0.38],
         [W0.x, W0.y - 0.5, 0.08],
       ][i],
@@ -1071,8 +1290,11 @@ function hang() {
     a.style.transform = `translate(${clamp(px - w / 2, 12, W - w - 8)}px,${clamp(py - h / 2, 60, H - h - 66)}px)`;
   });
   const hello = $('#hello'),
-    [x, y] = room.spot(p ? -2.08 : 0.98, p ? 3.98 : 3.3, 0.01),
-    [x2] = room.spot(p ? 2.02 : 2.4, 3.3, 0.01),
+    left = p ? -2.08 : 0.98,
+    // as far as the poster on a large screen, over the top of it where room is scarce
+    right = p ? 2.02 : (W / 6.5) * 1.42 < 300 ? 2.8 : 2.4,
+    [x, y] = room.spot(left, p ? 3.98 : 3.3, 0.01),
+    [x2] = room.spot(right, 3.3, 0.01),
     // The lines are set once, for the camera at rest; until then they grow with the wall.
     wide =
       room.S.view != 'room' && hang.w
@@ -1080,16 +1302,51 @@ function hang() {
         : Math.round(
             Math.max(
               190,
-              room.rest(p ? 2.02 : 2.4, 3.3, 0.01) -
-                room.rest(p ? -2.08 : 0.98, 3.3, 0.01),
+              room.rest(right, 3.3, 0.01) - room.rest(left, 3.3, 0.01),
             ),
           ),
     grow = p || x2 - x < 190 ? 1 : (x2 - x) / wide,
     size = Math.abs(grow - 1) < 0.004 ? 1 : grow;
   hang.w = wide;
   if (hello.style.width != wide + 'px') hello.style.width = wide + 'px';
-  hello.style.transform = `translate(${x}px,${y - (p ? 0 : Math.max(0, hello.offsetHeight - 88 * Math.min(1, W / 1100)))}px) scale(${size})`;
+  // the last line ends above the painted sky, which begins 2.95 m up
+  const tall = hello.offsetHeight * size,
+    top = p ? y : Math.min(y, room.spot(0, 2.95)[1] - tall - 8);
+  hello.style.transform = `translate(${x}px,${top}px) scale(${size})`;
   hello.style.visibility = !p && x2 - x < 200 ? 'hidden' : '';
+}
+
+// ---------------- ?speed : how smooth is it on this device? ----------------
+const meter = new URLSearchParams(location.search).has('speed') && speed();
+function speed() {
+  const out = document.createElement('output'),
+    t = [];
+  out.style.cssText =
+    'position:fixed;right:12px;top:12px;z-index:99;padding:8px 12px;border-radius:8px;background:#14285a;color:#fffaf2;font:600 14px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none';
+  document.body.append(out);
+  let opening = '';
+  const sum = () => {
+    const gaps = t.slice(1).map((n, i) => n - t[i]),
+      mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    return `${Math.round(1000 / mean)} a second, longest wait ${Math.round(Math.max(...gaps))} ms`;
+  };
+  let shown = 0,
+    ready = 0;
+  return () => {
+    const n = performance.now();
+    ready ||= n;
+    t.push(n);
+    if (t.length < 3) return;
+    if (!opening && !room.flying) {
+      opening = `opening   ${sum()}\nstarted after ${(ready / 1000).toFixed(1)} s`;
+      t.length = 0;
+      return;
+    }
+    if (opening) while (n - t[0] > 3000) t.shift();
+    if (n - shown < 500 || t.length < 3) return;
+    shown = n;
+    out.textContent = `${opening && opening + '\n'}now       ${sum()}\nsharpness ${room.R.getPixelRatio().toFixed(2)} of ${Math.min(devicePixelRatio, 2)}, wall ${wall ? (asleep ? 'resting' : 'awake') : 'not here yet'}`;
+  };
 }
 
 // ---------------- start ----------------
@@ -1118,13 +1375,15 @@ async function start() {
         '600 40px "Archivo Narrow"',
         '500 40px Figtree',
         '700 40px Figtree',
+        '800 40px Figtree',
       ].map((f) => document.fonts.load(f).catch(() => {})),
     );
     // A stalled connection gets the plain page rather than an endless wait.
-    const [lib, deep, json] = await Promise.race([
+    const [lib, deep, { createTiles }, json] = await Promise.race([
       Promise.all([
         import('./room.js'),
         import('./deep.js'),
+        import('./wall/tiles.js'),
         fetch('/room.json').then((r) => r.json()),
         face,
       ]),
@@ -1143,7 +1402,9 @@ async function start() {
     room.deep = deep.createDeep(room, data);
     room.S.deep = true;
     room.S.shelf = false;
-    room.setLook('teal');
+    room.setLook('azul');
+    tiles = createTiles(room);
+    tiles.start();
   } catch (e) {
     console.warn('The room could not be built, showing the plain page.', e);
     room = null;
@@ -1160,7 +1421,12 @@ async function start() {
   new ResizeObserver(fit).observe(root);
   addEventListener('resize', fit);
   await room.prepare();
-  room.onframe = hang;
+  room.onframe = () => {
+    wallFrame();
+    hang();
+    if (meter) meter();
+    if (room.keep.held && room.keep.out > 0.9) root.classList.add('landed');
+  };
   const opening =
     v == 'room' && !calm.matches && !sessionStorage.getItem('seen');
   try {
@@ -1176,13 +1442,13 @@ async function start() {
   if (opening) {
     if (visit.n == 0) {
       room.open(posterNow());
-      signs(1850);
-      rise($('#hello p'), 1600, 36);
+      signs(2050);
+      rise($('#hello p'), 1800, 36);
       move(
         $('#light'),
         [{ transform: 'translateY(200%)' }, { transform: 'none' }],
         900,
-        { delay: 2150 },
+        { delay: 2300 },
       );
     }
   }
@@ -1192,6 +1458,7 @@ async function start() {
     await new Promise((r) => requestAnimationFrame(r));
   hang();
   root.classList.add('ready');
-  window.__room = { room, visit, book, find, data };
+  window.__room = { room, visit, book, find, data, closer };
+  if (view() == 'room') wakeWall();
 }
 start();

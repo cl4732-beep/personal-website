@@ -1,0 +1,7 @@
+import * as T from 'three';import {createDragon,LEN,HEAD} from './dragon.js';import {createOmen} from './omen.js';
+const q=new URLSearchParams(location.search),W=+q.get('w')||1500,H=+q.get('h')||700,cv=document.querySelector('#c');const R=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);
+const s=new T.Scene(),cam=new T.PerspectiveCamera(20,W/H,.1,50);
+const m=new T.ShaderMaterial({vertexShader:'varying vec2 w;void main(){w=(modelMatrix*vec4(position,1.)).xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 w;void main(){vec2 f=fract(w/.15),e=min(f,1.-f)*.15;float g=1.-smoothstep(.001,.0026,min(e.x,e.y));gl_FragColor=vec4(mix(vec3(.80,.82,.85),vec3(.55),g),1.);\n#include <colorspace_fragment>\n}'});s.add(new T.Mesh(new T.PlaneGeometry(20,20),m));
+const D=createDragon();s.add(D.group);window.D=D;
+window.go=(o)=>{const cx=o.cx??0,cy=o.cy??0,wide=o.wide||2.2;cam.position.set(cx,cy,wide/2/Math.tan(10*Math.PI/180)/(W/H));cam.lookAt(cx,cy,0);cam.updateMatrixWorld();D.pose({t:0,...o,along:o.along||((s)=>{const x=1.0-s*.62-(s<0?s*.38:0);return[x,.13*Math.sin(s*5.6+(o.ph||0)),(o.roll||0)+.35*Math.sin(s*2.4)]})});R.render(s,cam)};
+const Om=createOmen();s.add(Om.group);Om.group.visible=false;window.Om=Om;window.go2=(o)=>{D.group.visible=false;cam.position.set(o.cx,o.cy,o.wide/2/Math.tan(10*Math.PI/180)/(W/H));cam.lookAt(o.cx,o.cy,0);cam.updateMatrixWorld();Om.at=10;const a=performance.now();Om.set(10+o.u,{});R.render(s,cam);};go({});document.title='ready';

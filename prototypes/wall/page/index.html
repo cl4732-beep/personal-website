@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Night, and the quiet life</title><meta name="claude:search" content="A test page for a painted wolf cub on a tiled wall in a 3D room. The cub wakes, looks at you, chases a butterfly and climbs out onto the floor. Has a play button, a slider, moment buttons, a choice of drawings a second and measurements against a reference animation.">
+<meta name="claude:search" content="Test page: a painted wolf cub on the tile wall of a personal website's 3D room. It is painted stroke by stroke, wakes when its eyes are painted, looks at you, shakes, chases a butterfly, bumps into the glaze and climbs out on to the floor. Compared with a reference animation of a blue jay.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Gloock;src:url(fonts/gloock.woff2)}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2);font-weight:300 900}
+@font-face{font-family:Oswald;src:url(fonts/oswald.woff2);font-weight:200 700}
+@font-face{font-family:"Archivo Narrow";src:url(fonts/archivo-narrow.woff2);font-weight:400 700}
+@font-face{font-family:"Libre Caslon Text";src:url(fonts/libre-caslon-text.woff2)}
+@font-face{font-family:"Libre Caslon Text";font-style:italic;src:url(fonts/libre-caslon-text-italic.woff2)}
+:root{color-scheme:light;--ink:#14316b;--soft:#4a5d86;--paper:#fff;--tint:#e4ebf7;--och:#8a5a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600}
+:focus-visible{outline:3px solid var(--och);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stage{position:relative;height:calc(100dvh - 148px);min-height:340px;overflow:hidden;background:#efece6;user-select:none;-webkit-user-select:none}
+#room{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hello{position:absolute;left:0;top:0;margin:0;font-weight:500;line-height:1.45;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .3s}
+#stage.room #hello{opacity:1}#stage.night #hello{color:#fff;text-shadow:0 1px 6px #1a1420aa}
+#eye{position:absolute;left:0;top:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;z-index:2;cursor:inherit}#eye[hidden],#hand[hidden]{display:none}#hand{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;overflow:visible;z-index:2}
+#stage.brush{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='-4 -60 64 64'%3E%3Cg transform='rotate(45)'%3E%3Cpath d='M0 0C-2.500-5-5-10-4-18C-3-23 3-23 4-18C5-10 2.500-5 0 0Z' fill='%230b1c4e'/%3E%3Cpath d='M-4-18L-3-29H3L4-18Z' fill='%23c9b48a'/%3E%3Cpath d='M-3-29L-2.300-76H2.300L3-29Z' fill='%237a3b22'/%3E%3C/g%3E%3C/svg%3E") 4 60,crosshair}
+#load{position:absolute;inset:0;margin:0;display:grid;place-items:center;background:#f4f1ea;transition:opacity .4s;pointer-events:none;padding:24px;text-align:center;z-index:3}
+.ready #load{opacity:0}
+#bar{padding:8px 16px 12px;display:grid;gap:4px}
+.row{display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap}
+#parts{display:flex;gap:2px;overflow-x:auto}#parts button{flex:none;font-weight:500}#parts [aria-current=true]{background:var(--tint);font-weight:600}
+#again{background:var(--ink);color:#fff}#go{box-shadow:inset 0 0 0 1.5px var(--ink);min-width:80px}
+#time{flex:1 1 180px;height:44px;accent-color:var(--ink);margin:0}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:0 16px}legend{float:left;font-weight:600;padding:0;margin-right:16px}
+fieldset label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}fieldset input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+#light{display:flex;align-items:center;gap:12px}#light input{width:120px;height:44px;accent-color:var(--ink)}#light output{min-width:92px;font-weight:600}
+main{max-width:760px;margin:0 auto;padding:40px 20px 72px}main p{max-width:66ch;margin:0 0 16px}h2{font:400 30px/1.2 Gloock,serif;margin:0 0 14px;text-wrap:balance}h2:not(:first-child){margin-top:40px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid #cfd9ec}thead th{font-weight:600}tbody th{font-weight:500}
+.wide{overflow-x:auto}a{color:inherit;text-underline-offset:3px;display:inline-block;padding:3px 0}
+input[type=radio]{flex:none}
+ul{padding-left:20px;max-width:68ch}li{margin:4px 0}
+@media(max-aspect-ratio:9/10){#views{display:none}}
+@media(max-width:700px){fieldset{flex-wrap:wrap}fieldset legend{width:100%}#stage{height:calc(100dvh - 96px)}#bar{padding:8px 12px 12px}th,td{padding-right:10px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<h1 class="sr">Night, and the quiet life</h1>
+<div id="stage">
+<canvas id="room" role="img" aria-label="A tree in flower above a snowy clearing, painted in blue on a white tile wall. The flowers open white and turn purple, one becomes a butterfly, and the falling petals turn to snow over a family of wolves. A cub shakes the snow off, chases the butterfly and climbs out of the wall. It explores the room, pulls a football shirt, chases the ball, comes up to the glass, howls, and is carried home by its mother. Above it, a blue macaw on a limb looks at you, flies into the distance and returns. A long cloud turns into a dragon when its eye is painted, and he flies along the wall and out of the window. A toucan comes out bill first from behind a poster, leaves a cover crooked, and drops a berry that bounces down to the turntable. At night the flowers close, the birds and cubs sleep, a pearl rises as the moon and the father wolf sings to it."></canvas>
+<p id="hello">Brazilian. Based in New York. Finishing my second year at Columbia Business School. Building AI projects on the side.</p>
+<button id="eye" aria-label="Paint the dragon's eye" hidden></button>
+<svg id="hand" aria-hidden="true" width="150" height="150" viewBox="0 0 150 150" hidden><g transform="rotate(45 0 0)"><path d="M0 0C-3-6-7-15-6-26C-5-34 5-34 6-26C7-15 3-6 0 0Z" fill="#0b1c4e"/><path d="M-6-26C-5.500-31-5-36-4.500-42L4.500-42C5-36 5.500-31 6-26Z" fill="#c9b48a"/><path d="M-4.600-42L-3.600-150C-3-156 3-156 3.600-150L4.600-42Z" fill="#7a3b22"/><path d="M-1.800-46L-1.200-148L.8-148L1-46Z" fill="#a8623c"/></g></svg>
+<p id="load" role="status">Setting the tiles</p>
+</div>
+<div id="bar">
+<div class="row"><button id="again">From the first stroke</button><button id="go">Pause</button><input id="time" type="range" min="-11.2" max="73" step="0.0833" value="-9.2" aria-label="Moment"><nav id="parts" aria-label="Moments"></nav></div>
+<div class="row">
+<fieldset id="views"><legend>See it</legend><label><input type="radio" name="v" value="auto" checked>Lean in by itself</label><label><input type="radio" name="v" value="room">Stay on the room</label><label><input type="radio" name="v" value="near">Up close</label></fieldset>
+<div id="light"><output for="hour">Afternoon</output><input id="hour" type="range" min="0" max="100" value="14" aria-label="Time of day"></div>
+</div>
+</div>
+<main>
+<h2>What to judge</h2>
+<p>Press Bedtime and watch the whole wall for 12 seconds. Everybody goes to bed in their own way, and the pearl travels behind your poster and comes up as the moon.</p>
+<p>Then press The record, The speaker and The curtain. These are what happens after the big scenes: one small thing, about every half minute, on your own furniture. Is it the right amount, or too much while somebody reads?</p>
+<p>On a phone, hold it upright. The wall now has its own picture there.</p>
+<h2>New in this version</h2>
+<ul><li>At night the flowers close, the macaw sleeps on one leg with her head turned back, and the toucan becomes a ball with his bill along his back.</li>
+<li>The father turns to face the moon and his eyes catch the light. The cubs trot over and sleep in a heap. Sometimes he sings and the others join in.</li>
+<li>By day the black cub walks behind your amplifier to look at the record, then goes on until only his feet show under the window.</li>
+<li>The toucan's bill comes out from behind the speaker. The macaw climbs up behind the curtain, sits on the rod and looks into the window.</li>
+<li>Drag the light back and they all get up again.</li></ul>
+<h2>What each contact leaves behind</h2>
+<div class="wide"><table>
+<thead><tr><th scope="col">What happens</th><th scope="col">What it leaves</th></tr></thead>
+<tbody>
+<tr><th scope="row">It drops out of the wall, wet</th><td>A ring of splashes and a wet patch where it sat</td></tr>
+<tr><th scope="row">It shakes</th><td>Drops on the floor, the skirting, the tiles, the cabinet and the shirt</td></tr>
+<tr><th scope="row">It walks and runs</th><td>Prints from each foot, fainter as the paint runs out</td></tr>
+<tr><th scope="row">It sneezes</th><td>Specks on the spines in front of it</td></tr>
+<tr><th scope="row">It bites the shirt</th><td>A wet mark on the hem, and the cloth keeps swinging</td></tr>
+<tr><th scope="row">It overruns the ball</th><td>Four skid marks</td></tr>
+<tr><th scope="row">It pounces on the ball</th><td>Two paw marks on the ball, which stamp the floor as it rolls</td></tr>
+<tr><th scope="row">It rolls on its back</th><td>A broad, dry smear</td></tr>
+<tr><th scope="row">It leans on your glass</th><td>Two paws that slide as it gets down, a nose mark and breath</td></tr>
+<tr><th scope="row">Its mother lifts it</th><td>A few drips under its feet</td></tr>
+<tr><th scope="row">A petal lands</th><td>Most have turned to snow. A few stay purple on the white for half a minute</td></tr>
+<tr><th scope="row">A flake lands on a wolf</th><td>A white fleck that rides on the fur and melts, longest on the father</td></tr>
+<tr><th scope="row">The macaw takes off or lands</th><td>Two leaves and a few petals fall, and the butterflies move</td></tr>
+<tr><th scope="row">The toucan lands or hops</th><td>The branch dips and springs back, and its leaves follow a little later</td></tr>
+<tr><th scope="row">He pulls his bill from behind the cover</th><td>The cover stays 3.4 degrees off</td></tr>
+<tr><th scope="row">The berry bounces</th><td>Four purple marks, each smaller than the last, and one of them turns with the turntable</td></tr>
+<tr><th scope="row">He picks a berry</th><td>A bare stem</td></tr>
+<tr><th scope="row">The dragon passes under a tile</th><td>The tile tips, catches the light and settles after he has gone</td></tr>
+<tr><th scope="row">He takes off</th><td>Your covers rattle one after another, and the one the toucan left crooked falls straight</td></tr>
+<tr><th scope="row">He goes out of the window</th><td>The curtains swing, and petals come off the tree</td></tr>
+<tr><th scope="row">He brushes past the speaker</th><td>One real scale falls and stays on the cabinet</td></tr>
+<tr><th scope="row">The toucan misses a berry, one in four</th><td>It goes down behind the cover, and the cover knocks</td></tr>
+<tr><th scope="row">The macaw climbs the curtain</th><td>The curtain moves when she arrives, sits and leaves</td></tr>
+<tr><th scope="row">The moon comes up</th><td>The tiles around it turn silver, and the wolves turn to it</td></tr>
+<tr><th scope="row">Paws in the painted snow</th><td>Small blue hollows that fill slowly</td></tr>
+</tbody></table></div>
+<h2>Measured against the jay</h2>
+<div class="wide"><table>
+<thead><tr><th scope="col">While sitting</th><th scope="col">Your jay</th><th scope="col">Cub, in the wall</th><th scope="col">Cub, on the floor</th><th scope="col">Macaw</th></tr></thead>
+<tbody>
+<tr><th scope="row">New drawings a second</th><td>about 12</td><td>12</td><td>12</td><td>12</td></tr>
+<tr><th scope="row">Drawings where the head is almost still</th><td>21%</td><td>29%</td><td>29%</td><td>28%</td></tr>
+<tr><th scope="row">Drawings where the body is almost still</th><td>44%</td><td>46%</td><td>38%</td><td>68%</td></tr>
+<tr><th scope="row">Share of a head turn done in one drawing</th><td>39 to 61%</td><td>52 to 78%</td><td>up to 78%</td><td>not measured</td></tr>
+<tr><th scope="row">Body follows the head</th><td>about 0.2 s later</td><td>about 0.15 s later</td><td>about 0.17 s later</td><td>about 0.17 s later</td></tr>
+<tr><th scope="row">A blink</th><td>1 to 3 drawings</td><td>1 to 2 drawings</td><td>2 drawings</td><td>2 drawings</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px">Almost still means moving less than 0.15% of the animal's height. The jay is measured from your screen recordings, the cub and the macaw from their own joints, so treat small differences as noise.</p>
+<h2>Not known yet</h2>
+<p>How smoothly it runs on real machines. I can only test without a graphics card. On this device it is running at <strong id="fps">... frames a second</strong>. Around 60 is what we want.</p>
+<p>Whether one small thing every half minute is right for people who came to read. That is for you to feel. If a record is already playing, the berry does not yet turn at the record's speed. In the full room, on windows close to 16:10, the tip of her right wing leaves the frame for about a second as she lands. The view that leans in shows all of it.</p>
+<h2>Looked at while modelling</h2>
+<p><a href="https://tile.loc.gov/storage-services/service/pnp/cai/2a11000/2a11800/2a11898r.jpg">Two wolf pups and bird</a>, Library of Congress. Two wolf photographs from iNaturalist, <a href="https://www.inaturalist.org/observations/168328453">168328453</a> and <a href="https://www.inaturalist.org/observations/329315621">329315621</a>, CC BY. For the parents, four more under the same licence: <a href="https://www.inaturalist.org/observations/193157871">193157871</a>, <a href="https://www.inaturalist.org/observations/98095443">98095443</a>, <a href="https://www.inaturalist.org/observations/233808797">233808797</a>, <a href="https://www.inaturalist.org/observations/192189871">192189871</a>. For the macaw, seven of the hyacinth macaw (CC0 or CC BY): <a href="https://www.inaturalist.org/observations/137320276">137320276</a>, <a href="https://www.inaturalist.org/observations/187190483">187190483</a>, <a href="https://www.inaturalist.org/observations/36257824">36257824</a>, <a href="https://www.inaturalist.org/observations/375784665">375784665</a>, <a href="https://www.inaturalist.org/observations/135575414">135575414</a>, <a href="https://www.inaturalist.org/observations/146125415">146125415</a>, <a href="https://www.inaturalist.org/observations/334778098">334778098</a>. For the toucan, eight of the Rio form of the channel-billed toucan (<em>Ramphastos vitellinus ariel</em>, CC0 or CC BY): <a href="https://www.inaturalist.org/observations/135379259">135379259</a>, <a href="https://www.inaturalist.org/observations/325777551">325777551</a>, <a href="https://www.inaturalist.org/observations/77385185">77385185</a>, <a href="https://www.inaturalist.org/observations/324951928">324951928</a>, <a href="https://www.inaturalist.org/observations/49031195">49031195</a>, <a href="https://www.inaturalist.org/observations/383960961">383960961</a>, <a href="https://www.inaturalist.org/observations/410602985">410602985</a>, <a href="https://www.inaturalist.org/observations/323646303">323646303</a>. For the flowers, twelve of the manacá (<em>Pleroma mutabile</em>, CC0 or CC BY), among them <a href="https://www.inaturalist.org/observations/256116635">256116635</a>, <a href="https://www.inaturalist.org/observations/411037695">411037695</a>, <a href="https://www.inaturalist.org/observations/340179258">340179258</a>, <a href="https://www.inaturalist.org/observations/281554977">281554977</a> and <a href="https://www.inaturalist.org/observations/244588258">244588258</a>. No photograph is used in the picture itself.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>

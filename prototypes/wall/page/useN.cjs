@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');(async()=>{const[w,h,rm]=process.argv.slice(2);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:+w,height:+h},reducedMotion:rm?'reduce':'no-preference'});const out=[];p.on('pageerror',e=>out.push('ERR '+e.message));p.on('console',m=>/error/i.test(m.type())&&!/404|GPU/.test(m.text())&&out.push(m.text().slice(0,160)));
+await p.goto('http://localhost:4501/page/out/?scale=.25');await p.waitForSelector('body.ready',{timeout:50000});
+const who=()=>p.evaluate(()=>[+__lab.now.toFixed(1),__lab.quiet?.kind,...Object.values(__lab.N.who).map(v=>+v.toFixed(2))]);
+if(rm){await p.evaluate(()=>{const e=document.querySelector('#hour');e.value=88;e.dispatchEvent(new Event('input'))});await p.waitForTimeout(3000);out.push('still, night '+JSON.stringify(await who()));require('fs').writeFileSync('../still_night.png',await p.screenshot());}
+else{const c=n=>p.evaluate(n=>[...document.querySelectorAll('#parts button')].find(b=>b.textContent==n).click(),n);
+await c('Bedtime');await p.waitForTimeout(700);await p.evaluate(()=>__lab.live(4));out.push('bed '+JSON.stringify(await who()));out.push(JSON.stringify(await p.evaluate(()=>__lab.live(160))));out.push('later '+JSON.stringify(await who()));
+await c('The song');await p.waitForTimeout(2500);out.push('song '+JSON.stringify(await who())+' eye hidden '+await p.evaluate(()=>document.querySelector('#eye').hidden));
+await c('The record');await p.waitForTimeout(700);await p.evaluate(()=>__lab.live(4));out.push('record '+JSON.stringify(await who())+' '+await p.textContent('#parts [aria-current=true]'));
+// night falls in the middle of his walk: he finishes it
+await p.evaluate(()=>{const e=document.querySelector('#hour');e.value=88;e.dispatchEvent(new Event('input'))});await p.evaluate(()=>__lab.live(10));out.push('dark mid-walk '+JSON.stringify(await who()));out.push(JSON.stringify(await p.evaluate(()=>__lab.live(26)))+JSON.stringify(await who()));await p.evaluate(()=>{const e=document.querySelector('#hour');e.value=14;e.dispatchEvent(new Event('input'))});out.push('light '+JSON.stringify(await p.evaluate(()=>__lab.live(400)))+JSON.stringify(await who()));}
+out.push('scroll x '+await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
+console.log(w+(rm||'')+'\n '+out.join('\n '));await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,300));process.exit(1)})

@@ -1,0 +1,1 @@
+import {build} from '/home/user/personal-website/node_modules/esbuild/lib/main.js';await build({entryPoints:['geo2.src.js'],bundle:true,platform:'node',format:'cjs',outfile:'geo2.cjs',alias:{three:'/home/user/personal-website/node_modules/three/build/three.module.js'}});
