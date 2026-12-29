@@ -11,14 +11,14 @@ export function createTiles(room, bank, bin, RECT) {
   const v4 = (r) => new T.Vector4(r.x, r.y, r.w, r.h);
   const U = { ink: { value: ink.texture }, wet: { value: wet.texture }, rect: { value: v4(RECT) }, sheet: { value: ink.texture }, nrect: { value: new T.Vector4(0, 0, 1, 1) }, nk: { value: 0 }, hue: { value: 1 }, lift: { value: 0.85 }, load: { value: 1.42 }, grain: { value: 0.0026 },
     // the living layer: whoever is moving in the wall, redrawn twelve times a second
-    actor: { value: null }, loft: { value: null }, lrect: { value: new T.Vector4(0, 0, 1, 1) }, arect: { value: new T.Vector4(0, 0, 1, 1) }, ghost: { value: null }, gone: { value: 0 }, veil: { value: 0 }, edge: { value: 1 }, hole: { value: new T.Vector4(0, 0, 0, 0) }, fog: { value: new T.Vector4(0, 0, .1, 0) }, knock: { value: new T.Vector4(0, 0, 0, 0) } };
+    actor: { value: null }, loft: { value: null }, lrect: { value: new T.Vector4(0, 0, 1, 1) }, prect: { value: new T.Vector4(0, 0, 1, 1) }, atlas: { value: new T.Vector4(1, 1, 0, 9) }, arect: { value: new T.Vector4(0, 0, 1, 1) }, ghost: { value: null }, gone: { value: 0 }, veil: { value: 0 }, edge: { value: 1 }, hole: { value: new T.Vector4(0, 0, 0, 0) }, fog: { value: new T.Vector4(0, 0, .1, 0) }, knock: { value: new T.Vector4(0, 0, 0, 0) } };
   const M = new T.MeshStandardMaterial({ color: '#fff', roughness: 0.16 });
   M.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xy;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec2 vW;uniform sampler2D ink,wet,sheet;uniform vec4 rect,nrect;uniform float nk,hue,grain,load,gone,lift,veil,edge;uniform sampler2D actor,ghost;uniform vec4 arect,hole,fog,knock,lrect;uniform sampler2D loft;
+varying vec2 vW;uniform sampler2D ink,wet,sheet;uniform vec4 rect,nrect;uniform float nk,hue,grain,load,gone,lift,veil,edge;uniform sampler2D actor,ghost;uniform vec4 arect,hole,fog,knock,lrect,prect,atlas;uniform sampler2D loft;
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float inside(vec2 q){vec2 a=abs(q-.5);return smoothstep(.5,.485,max(a.x,a.y));}
@@ -35,7 +35,7 @@ const float size=.15;vec2 lean;float opened;vec2 sW=skinned(vW,lean,opened);vec2
 float ed=min(e.x,e.y),px=max(fwidth(vW.x),1e-5),line=.0017;
 gGrout=(1.-smoothstep(line-px*.6,line+px*.6,ed))*(1.-opened);
 // each tile was painted on the bench and set by hand: under a millimetre off, here and there
-vec2 q=sW+(rs-.5)*.0016;vec4 c=paintAt(q);{vec2 a=(vW-arect.xy)/arect.zw;float g=inside(a);vec4 A=texture2D(actor,a)*g;if(gone>0.){vec2 b=(q-arect.xy)/arect.zw;A*=1.-smoothstep(.1,.5,texture2D(ghost,b).a*inside(b))*gone*veil;}float halo=textureLod(actor,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.8;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;c.r+=opened*.10;}{vec2 a=(vW-lrect.xy)/lrect.zw;float g=inside(a)*smoothstep(1.,.90,a.x+.05*vn(vW*vec2(9.,60.)));vec4 A=texture2D(loft,a)*g;float halo=textureLod(loft,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.7;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;}vec2 wq=(q-rect.xy)/rect.zw;gWet=texture2D(wet,wq).r*inside(wq);
+vec2 q=sW+(rs-.5)*.0016;vec4 c=paintAt(q);{vec2 a=(vW-arect.xy)/arect.zw;float g=inside(a);vec4 A=texture2D(actor,a)*g;if(gone>0.){vec2 b=(q-arect.xy)/arect.zw;A*=1.-smoothstep(.1,.5,texture2D(ghost,b).a*inside(b))*gone*veil;}float halo=textureLod(actor,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.8;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;c.r+=opened*.10;}{bool pq=vW.x<atlas.w;vec4 qr=pq?prect:lrect;vec2 a=(vW-qr.xy)/qr.zw;float g=inside(a)*(pq?1.:smoothstep(1.,.90,a.x+.05*vn(vW*vec2(9.,60.))));a=pq?vec2(a.x*atlas.z,atlas.y+a.y*(1.-atlas.y)):vec2(a.x,a.y*atlas.x);vec4 A=texture2D(loft,a)*g;float halo=textureLod(loft,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.7;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;}vec2 wq=(q-rect.xy)/rect.zw;gWet=texture2D(wet,wq).r*inside(wq);
 vec2 bev=smoothstep(vec2(.0085),vec2(.001),e)*sign(f-.5);
 gTilt=lean+bev*.8*(1.-opened)+(rs-.5)*.034+(vec2(vn(vW*34.),vn(vW*34.+9.))-.5)*.02;
 // up close the paint has a body: each stroke is a low ridge that catches the light

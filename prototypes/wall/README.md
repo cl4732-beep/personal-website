@@ -12,6 +12,11 @@ Working files for the painted wolf cub. Not part of the site: nothing in `src/` 
 - `rig.js` places the skeleton, `acts.js` is the timing sheet, `actor.js` draws the strokes as glaze or as a lit body.
 - `bloom.js` is the manacá: every flower's own calendar (opens, colours, lets go, buds again), the petals, the leaves that come off, and the snow with the hair each flake lands on. `limb.py` makes the wood and the places where flowers sit.
 - `flutter.js` says where the butterflies are. The first is the one the cub chases; two live in the tree, and one of those comes to a cursor that is held still.
+- `toucan.py` builds the toucan and `bough.py` his branch, each into a `.bin` and `.json`. He uses the macaw's skeleton, so `bird.js` poses both.
+- `tuc.js` is his timing sheet, the branch under his weight, the berries, the butterfly that gets in his way, and the whole path of the one he drops. `plan()` works out once how far he leans for each berry.
+- `page/fruit.js` is that berry as a real object: its marks, the turntable it lands on, and the cover he leaves crooked. **When the wall moves in, the berry has to follow the record's own speed if one is playing.**
+- Both trees are painted on one sheet (`atlas` in `page/tiles.js`): hers below, his above, so the wall reads no extra texture. On a tall screen, where the poster is not beside him, he comes out of a grout line (`door`).
+- `page/tuc.cjs` measures his stillness and jumps and whether the berry passes through anything; `page/smooth.cjs W H` checks that the moving camera never loses it.
 - `acts.js` keeps the cub's own clock and puts the 17 seconds of flowers in before its shake; use `at()` for any time after that.
 - `page/air.cjs` looks for jumps in everything that flies, `page/guest.cjs` tests the butterfly and the cursor, `page/looks.cjs` takes pictures in one setting, `page/ride.cjs` takes them while it really plays, so the camera's own moves show.
 - `visit.js` is the cub's time in the room: timing sheet, planted walking, the ball, the hem, its mother, the camera it is followed with, and every paw print.

@@ -8,14 +8,14 @@ uniform vec4 bone[${n * 3}];
 mat4 at(float i){int k=int(i+.5)*3;vec4 a=bone[k],b=bone[k+1],c=bone[k+2];return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
 mat4 skin(vec4 k,vec4 w){return at(k.x)*w.x+at(k.y)*w.y+at(k.z)*w.z+at(k.w)*w.w;}`;
 // tone, ochre, violet and light become amounts of three pigments: cobalt, antimony yellow, manganese
-const MIX = `uniform vec3 sun;uniform float ink,form;
+const MIX = `uniform vec3 sun;uniform float ink,form,wine;
 vec3 pig(float t,float o,float v,float ao,vec3 n,vec3 view,float r){
  float l=dot(n,sun)*.5+.5,edge=1.-abs(dot(n,view));
  float s=(1.-l)*.30+(1.-ao)*.34+pow(edge,3.)*.16;s*=form*.8;       // form: turned away, tucked in, drawn round the edge
  float d=t*(.60+.80*(1.-l))+s*(.30+1.0*t);
- d=min(d*ink,1.12);float bare=smoothstep(.98,1.12,o);d*=1.-.72*bare;     // bare yellow skin stays clean
+ d=min(d*ink,1.12);float bare=smoothstep(.98,1.12,o);d*=1.-.72*max(bare,smoothstep(.4,.7,o)*step(.3,wine));     // bare yellow skin stays clean
  float k=smoothstep(.98,1.20,t);                                   // the darkest patches: cobalt over manganese, almost black
- return vec3(d*1.04+o*.04*(1.-bare),bare*(.62+.35*(1.-l))+o*(.36+.3*(1.-l))+.026*(1.-t)*l*l*form+k*.34,v*.17+max(0.,d-.62)*.50+k*.95+(1.-l)*.04);}`;
+ return vec3(d*1.04+o*.04*(1.-bare),bare*(.62+.35*(1.-l))+o*(.36+.3*(1.-l))+.026*(1.-t)*l*l*form+k*.34,v*wine+max(0.,d-.62)*.50+k*.95+(1.-l)*.04);}`;
 export function createActor(buf, meta, look = {}) { // look: coat (0 or 1), iris, deep (the dark half of the iris), tone (gain, lift)
   const [nv, nf, ns] = new Uint32Array(buf, 0, 3), n = meta.names.length; let at0 = 16;
   const take = (C, k) => { const q = new C(buf.slice(at0, at0 + k * C.BYTES_PER_ELEMENT)); at0 += k * C.BYTES_PER_ELEMENT; return q; };
@@ -24,7 +24,7 @@ export function createActor(buf, meta, look = {}) { // look: coat (0 or 1), iris
   const V = new Float32Array(nv * 18), Q = new Float32Array(ns * 26);
   for (let i = 0; i < nv; i++) { const o = i * 18; for (let k = 0; k < 3; k++) { V[o + k] = vp[i * 3 + k] / 32000; V[o + 3 + k] = vn[i * 3 + k] / 127; } const w = vw[i * 4] + vw[i * 4 + 1] + vw[i * 4 + 2] + vw[i * 4 + 3]; for (let k = 0; k < 4; k++) { V[o + 6 + k] = tone((vc[i * 4 + k] / 255) * 1.3, k, vp, i); V[o + 10 + k] = vk[i * 4 + k]; V[o + 14 + k] = vw[i * 4 + k] / w; } }
   for (let i = 0; i < ns; i++) { const o = i * 26; for (let k = 0; k < 3; k++) Q[o + k] = sp[i * 3 + k] / 32000; for (let k = 0; k < 6; k++) Q[o + 3 + k] = sd[i * 6 + k] / 127; Q[o + 9] = (sz[i * 3] / 1e6) * mk; Q[o + 10] = (sz[i * 3 + 1] / 8e6) * mk; Q[o + 11] = sz[i * 3 + 2] / 3e4; Q[o + 16] = (sl[i] / 255) * 2.4; Q[o + 17] = sr[i] / 255; const w = sw[i * 4] + sw[i * 4 + 1] + sw[i * 4 + 2] + sw[i * 4 + 3]; for (let k = 0; k < 4; k++) { Q[o + 12 + k] = tone((cc[i * 4 + k] / 255) * 1.3, k, sp, i); Q[o + 18 + k] = sk[i * 4 + k]; Q[o + 22 + k] = sw[i * 4 + k] / w; } }
-  const uni = { lift: LIFT, bone: { value: Array.from({ length: n * 3 }, (_, i) => new T.Vector4(i % 3 == 0 ? 1 : 0, i % 3 == 1 ? 1 : 0, i % 3 == 2 ? 1 : 0, 0)) }, sun: { value: new T.Vector3(-0.35, 0.8, 0.5).normalize() }, ink: { value: 1 }, form: { value: 1 }, clip: { value: 0 }, wind: { value: 0 }, made: { value: 9 }, speed: { value: new T.Vector3() }, glass: { value: new T.Vector4() } };
+  const uni = { lift: LIFT, bone: { value: Array.from({ length: n * 3 }, (_, i) => new T.Vector4(i % 3 == 0 ? 1 : 0, i % 3 == 1 ? 1 : 0, i % 3 == 2 ? 1 : 0, 0)) }, sun: { value: new T.Vector3(-0.35, 0.8, 0.5).normalize() }, ink: { value: 1 }, form: { value: 1 }, wine: { value: look.wine || 0.17 }, clip: { value: 0 }, wind: { value: 0 }, made: { value: 9 }, speed: { value: new T.Vector3() }, glass: { value: new T.Vector4() } };
   // clip: +1 keeps only what stands in front of the wall (z > 0), -1 only what is behind it
   const OUT = `uniform float clip;${PAINT}
 vec4 got;void put(vec3 c,vec3 w,vec3 n,vec3 s,float a){if(clip!=0.&&w.z*clip<0.)discard;got=vec4(c,a);}`;
@@ -72,7 +72,13 @@ void what(){float x=U.x,y=U.y,sd=U.z*71.;bool hair=U.w<.11;
   const eg = new T.PlaneGeometry(2, 2, 10, 10), eyes = [-1, 1].map((z) => {
     const u = { ...uni, open: { value: 1 }, gaze: { value: new T.Vector2() }, alive: { value: 1 }, cross_: { value: 0 }, flip: { value: z }, wide: { value: 0.7 }, iris: { value: new T.Vector3(...(look.iris || [0.5, 0, 0])) }, deep: { value: new T.Vector3(...(look.deep || [0.98, 0.05, 0.6])) }, size: { value: new T.Vector3(...(meta.eyeS || [0.0158, 0.0146, 0.0068])).multiply(new T.Vector3(look.big || 1, look.big || 1, 1)) }, slant: { value: meta.slant ?? 0.16 }, bird: { value: meta.bird || 0 }, lids: { value: new T.Vector4(...(look.lids || [0, 0, 0, 0])) }, pin: { value: 0 }, M: { value: new T.Matrix4() } };
     const m = both(eg, u, `${BONES(1)}uniform mat4 M;uniform vec3 size;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(size.xy,1.);p.z=size.z*(1.-dot(u,u)*.70);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,deep,sun;uniform float slant,bird,pin;uniform vec4 lids;varying vec2 u;varying vec3 W,N;${OUT}
-void what(){if(bird>.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x),out_=.80+.20*exp(-pow((an-.55)/.38,2.))+.10*exp(-pow((an+2.6)/.4,2.));if(r>out_)discard;
+void what(){if(bird>1.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x);if(r>.98+.05*sin(an*5.+1.))discard;
+  // the toucan's: wine-red skin in fine wrinkles, a sky-blue ring, a black pupil
+  float e=.60;vec3 c=vec3(.06+.08*step(.72,sin(r*34.+sin(an*3.))),.42+.10*sin(an*9.),.60);if(r<e+.10)c=vec3(1.0,.3,1.1);
+  if(r<e){c=mix(vec3(.66,.0,.08),vec3(.22,.0,.0),smoothstep(.28,-.44,p.y+p.x*.25));c.r+=.10*sin(an*15.);if(r<mix(.39,.26,pin))c=vec3(1.2,.36,1.5);if(length(u-vec2(-.15,.20))<.125)c=vec3(0.);if(length(u-vec2(.19,-.20))<.045)c=vec3(.12,0.,0.);}
+  float lid=mix(-.05,.66,open),lo=mix(-.09,-.66,open);if(r<e+.06&&(p.y>lid||p.y<lo)){c=vec3(.10+.07*sin(p.y*40.),.44,.62);if(open<.3&&abs(p.y+.07)<.065)c=vec3(1.1,.3,1.1);}
+  if(alive<1.&&r<e+.05&&r>alive*.7)c=vec3(0.);put(c*mix(1.,ink,.5),W,normalize(N),sun,1.);return;}
+ if(bird>.5){vec2 p=u;p.x*=flip;float r=length(p),an=atan(p.y,-p.x),out_=.80+.20*exp(-pow((an-.55)/.38,2.))+.10*exp(-pow((an+2.6)/.4,2.));if(r>out_)discard;
   // bare yellow skin, wrinkled; a dark eye that can close its pupil at will
   vec3 c=vec3(.02+.13*smoothstep(out_-.10,out_,r)+.09*smoothstep(.55,1.,sin(an*13.+r*7.))*step(.60,r),1.30,.10);float e=.47;
   if(r<e+.055)c=vec3(1.1,.4,1.2);if(r<e){c=mix(vec3(.90,.50,1.1),vec3(.50,.80,.7),smoothstep(.05,-.42,p.y));if(r<mix(.33,.15,pin))c=vec3(1.2,.36,1.5);if(length(u-vec2(-.13,.17))<.092)c=vec3(0.);if(length(u-vec2(.17,-.19))<.04)c=vec3(.2,.1,.1);}
