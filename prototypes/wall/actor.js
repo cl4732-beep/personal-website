@@ -7,13 +7,14 @@ uniform vec4 bone[${n * 3}];
 mat4 at(float i){int k=int(i+.5)*3;vec4 a=bone[k],b=bone[k+1],c=bone[k+2];return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
 mat4 skin(vec4 k,vec4 w){return at(k.x)*w.x+at(k.y)*w.y+at(k.z)*w.z+at(k.w)*w.w;}`;
 // tone, ochre, violet and light become amounts of three pigments: cobalt, antimony yellow, manganese
-const MIX = `uniform vec3 sun;uniform float ink;
+const MIX = `uniform vec3 sun;uniform float ink,form;
 vec3 pig(float t,float o,float v,float ao,vec3 n,vec3 view,float r){
  float l=dot(n,sun)*.5+.5,edge=1.-abs(dot(n,view));
- float s=(1.-l)*.30+(1.-ao)*.34+pow(edge,3.)*.16;          // form: turned away, tucked in, drawn round the edge
+ float s=(1.-l)*.30+(1.-ao)*.34+pow(edge,3.)*.16;s*=form*.8;       // form: turned away, tucked in, drawn round the edge
  float d=t*(.60+.80*(1.-l))+s*(.30+1.0*t);
- d*=ink;
- return vec3(d*1.04+o*.04,o*(.36+.3*(1.-l))+.040*(1.-t)*l*l,v*.17+max(0.,d-.46)*.72+(1.-l)*.05);}`;
+ d=min(d*ink,1.12);
+ float k=smoothstep(.98,1.20,t);                                   // the darkest patches: cobalt over manganese, almost black
+ return vec3(d*1.04+o*.04,o*(.36+.3*(1.-l))+.026*(1.-t)*l*l*form+k*.34,v*.17+max(0.,d-.62)*.50+k*.95+(1.-l)*.04);}`;
 export function createActor(buf, meta) {
   const [nv, nf, ns] = new Uint32Array(buf, 0, 3), n = meta.names.length; let at0 = 16;
   const take = (C, k) => { const q = new C(buf.slice(at0, at0 + k * C.BYTES_PER_ELEMENT)); at0 += k * C.BYTES_PER_ELEMENT; return q; };
@@ -21,15 +22,15 @@ export function createActor(buf, meta) {
   const V = new Float32Array(nv * 18), Q = new Float32Array(ns * 26);
   for (let i = 0; i < nv; i++) { const o = i * 18; for (let k = 0; k < 3; k++) { V[o + k] = vp[i * 3 + k] / 32000; V[o + 3 + k] = vn[i * 3 + k] / 127; } const w = vw[i * 4] + vw[i * 4 + 1] + vw[i * 4 + 2] + vw[i * 4 + 3]; for (let k = 0; k < 4; k++) { V[o + 6 + k] = (vl[i * 4 + k] / 255) * 1.3; V[o + 10 + k] = vk[i * 4 + k]; V[o + 14 + k] = vw[i * 4 + k] / w; } }
   for (let i = 0; i < ns; i++) { const o = i * 26; for (let k = 0; k < 3; k++) Q[o + k] = sp[i * 3 + k] / 32000; for (let k = 0; k < 6; k++) Q[o + 3 + k] = sd[i * 6 + k] / 127; Q[o + 9] = sz[i * 3] / 1e6; Q[o + 10] = sz[i * 3 + 1] / 8e6; Q[o + 11] = sz[i * 3 + 2] / 3e4; Q[o + 16] = (sl[i] / 255) * 2.4; Q[o + 17] = sr[i] / 255; const w = sw[i * 4] + sw[i * 4 + 1] + sw[i * 4 + 2] + sw[i * 4 + 3]; for (let k = 0; k < 4; k++) { Q[o + 12 + k] = (sc[i * 4 + k] / 255) * 1.3; Q[o + 18 + k] = sk[i * 4 + k]; Q[o + 22 + k] = sw[i * 4 + k] / w; } }
-  const uni = { bone: { value: Array.from({ length: n * 3 }, (_, i) => new T.Vector4(i % 3 == 0 ? 1 : 0, i % 3 == 1 ? 1 : 0, i % 3 == 2 ? 1 : 0, 0)) }, sun: { value: new T.Vector3(-0.35, 0.8, 0.5).normalize() }, ink: { value: 1 }, clip: { value: 0 }, wind: { value: 0 }, made: { value: 9 }, speed: { value: new T.Vector3() }, glass: { value: new T.Vector4() } };
+  const uni = { bone: { value: Array.from({ length: n * 3 }, (_, i) => new T.Vector4(i % 3 == 0 ? 1 : 0, i % 3 == 1 ? 1 : 0, i % 3 == 2 ? 1 : 0, 0)) }, sun: { value: new T.Vector3(-0.35, 0.8, 0.5).normalize() }, ink: { value: 1 }, form: { value: 1 }, clip: { value: 0 }, wind: { value: 0 }, made: { value: 9 }, speed: { value: new T.Vector3() }, glass: { value: new T.Vector4() } };
   // clip: +1 keeps only what stands in front of the wall (z > 0), -1 only what is behind it
   const OUT = `uniform float clip;${PAINT}
 vec4 got;void put(vec3 c,vec3 w,vec3 n,vec3 s,float a){if(clip!=0.&&w.z*clip<0.)discard;got=vec4(c,a);}`;
   const group = new T.Group(), body = new T.Group(), roomClip = { value: 1 };
-  const inWall = (uniforms, vs, fs, o = {}) => new T.ShaderMaterial({ uniforms, side: o.side ?? 0, alphaToCoverage: !!o.alphaToCoverage, vertexShader: vs + 'void main(){vec3 q,n;where(q,n);gl_Position=lost?vec4(3.,3.,3.,1.):projectionMatrix*viewMatrix*vec4(q,1.);}', fragmentShader: fs + 'void main(){what();gl_FragColor=vec4(got.rgb*.5,got.a);}' });
+  const inWall = (uniforms, vs, fs, o = {}) => new T.ShaderMaterial({ uniforms, side: o.side ?? 0, alphaToCoverage: !!o.alphaToCoverage, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendEquationAlpha: T.MaxEquation, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor, vertexShader: vs + 'void main(){vec3 q,n;where(q,n);gl_Position=lost?vec4(3.,3.,3.,1.):projectionMatrix*viewMatrix*vec4(q,1.);}', fragmentShader: fs + 'void main(){what();gl_FragColor=vec4(got.rgb*.5,got.a);}' });
   const inRoom = (uniforms, vs, fs, o = {}) => {
     const m = new T.MeshStandardMaterial({ roughness: 0.82, envMapIntensity: 1, ...o }); m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, uniforms, { clip: roomClip });
+      Object.assign(s.uniforms, uniforms, { clip: roomClip, form: { value: 0.5 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vs.replace('varying vec3 N,W,E;', 'varying vec3 N,W,E;')).replace('#include <beginnormal_vertex>', 'vec3 qW,nW;where(qW,nW);vec3 objectNormal=normal;').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalize((viewMatrix*vec4(nW,0.)).xyz);').replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(qW,1.);gl_Position=lost?vec4(3.,3.,3.,1.):projectionMatrix*mvPosition;').replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(qW,1.);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + fs).replace('#include <map_fragment>', 'what();diffuseColor=vec4(vec3(1.04,1.08,1.14)*paintOf(got.rgb),got.a);').replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection=1.;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
     }; m.customProgramCacheKey = () => vs.length + '-' + fs.length; return m;
@@ -48,7 +49,7 @@ vec4 got;void put(vec3 c,vec3 w,vec3 n,vec3 s,float a){if(clip!=0.&&w.z*clip<0.)
   sg.setAttribute('P', sa(3, 0)); sg.setAttribute('M', sa(3, 3)); sg.setAttribute('D', sa(3, 6)); sg.setAttribute('s', sa(3, 9)); sg.setAttribute('c', sa(4, 12)); sg.setAttribute('r', sa(2, 16)); sg.setAttribute('k', sa(4, 18)); sg.setAttribute('w', sa(4, 22));
   const hair = both(sg, uni, `${BONES(n)}uniform vec3 speed;uniform float wind,made;attribute vec3 P,M,D;attribute vec3 s;attribute vec4 c,k,w;attribute vec2 r;varying vec4 C;varying vec4 U;varying vec3 N,W,E;bool lost=false;
 void where(out vec3 qo,out vec3 no){mat4 m=skin(k,w),mm=modelMatrix;float turn=r.x/2.4*.20+r.y*.22+.55*smoothstep(-.36,.33,P.x)*step(r.x,2.2)+.80*step(2.2,r.x),grow=clamp((made-turn)/.09,0.,1.);if(grow<=0.){lost=true;qo=vec3(0.);no=vec3(0.,1.,0.);return;}
- vec3 p=(mm*(m*vec4(P,1.))).xyz,n=normalize(mat3(mm)*(mat3(m)*M)),d=normalize(mat3(mm)*(mat3(m)*D));float sc=length(mm[0].xyz),L=s.x*sc*mix(.25,1.,grow),R=s.y*sc,x=position.x,lay=r.x;
+ vec3 p=(mm*(m*vec4(P,1.))).xyz,n=normalize(mat3(mm)*(mat3(m)*M)),d=normalize(mat3(mm)*(mat3(m)*D));if(r.x>2.2&&r.x<2.36&&n.z<.25){lost=true;qo=vec3(0.);no=vec3(0.,1.,0.);return;}float sc=length(mm[0].xyz),L=s.x*sc*mix(.25,1.,grow),R=s.y*sc,x=position.x,lay=r.x;
  E=normalize(cameraPosition-p);
  vec3 drag=(-speed+vec3(wind,0.,0.))*L*.45;                                  // fur trails behind a fast body
  vec3 q=p+n*(.0006+.0010*lay)*sc+d*L*(x-.12)+n*L*s.z*(x*x*.9)+vec3(0.,-.10*L*x*x,0.)+drag*x*x;
@@ -56,34 +57,38 @@ void where(out vec3 qo,out vec3 no){mat4 m=skin(k,w),mm=modelMatrix;float turn=r
  q+=E*(.0012+.0008*lay)*sc;float sk=skinOf(p.xy);q.z=press(q.z,sk);
  N=n;W=q;C=c;U=vec4(x,position.y,r.y,s.y/s.x);qo=q;no=n;}`, `varying vec4 C;varying vec4 U;varying vec3 N,W,E;${MIX}${OUT}
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-void what(){float x=U.x,y=U.y,b=vn(vec2(x*2.2+U.z*40.,y*3.4+U.z*71.));
- float wd=mix(smoothstep(0.,.16,x),1.,.35)*(1.-pow(x,2.4)*.92);float a=1.-smoothstep(wd-.22,wd+.02,abs(y)+(b-.5)*.36);a*=1.-smoothstep(.55,1.,x)*step(.44,b)*.9;
- if(a<.08)discard;vec3 n=normalize(N);float t=C.x*(.88+.26*b);put(pig(t,C.y,C.z,C.w,n,normalize(E),U.z),W,n,sun,a);}`, { side: 2, alphaToCoverage: true });
+void what(){float x=U.x,y=U.y,sd=U.z*71.;bool hair=U.w<.11;
+ // bristles: fine tracks that run the whole length and give out one after another at the end
+ float br=vn(vec2(x*1.3+sd,y*7.+sd*3.)),fi=vn(vec2(x*2.6+sd*2.,y*19.+sd)),b=br*.62+fi*.38;
+ float wd,a;if(hair){wd=mix(smoothstep(0.,.16,x),1.,.35)*(1.-pow(x,2.4)*.92);a=1.-smoothstep(wd-.22,wd+.02,abs(y)+(b-.5)*.36);}
+ else{wd=.90*smoothstep(-.03,.13,x)*(1.-.20*x*x);a=1.-smoothstep(wd-.10,wd+.02,abs(y)+(vn(vec2(x*5.+sd,sd))-.5)*.16);a*=1.-smoothstep(0.,.10,x-(.58+.44*b-.10*y*y));a*=smoothstep(-.02,.05,x-.09*fi);}
+ if(a<.08)discard;vec3 n=normalize(N);float t=C.x*(hair?1.:.86+.28*b)+(hair?0.:(b-.5)*.05);put(pig(t,C.y,C.z,C.w,n,normalize(E),U.z),W,n,sun,a);}`, { side: 2, alphaToCoverage: true });
   // ---- the eyes: the last thing painted
   const eg = new T.PlaneGeometry(2, 2, 10, 10), eyes = [-1, 1].map((z) => {
     const u = { ...uni, open: { value: 1 }, gaze: { value: new T.Vector2() }, alive: { value: 1 }, cross_: { value: 0 }, flip: { value: z }, wide: { value: 0.7 }, iris: { value: new T.Vector3(0.5, 0, 0) }, M: { value: new T.Matrix4() } };
-    const m = both(eg, u, `${BONES(1)}uniform mat4 M;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(.0152,.0150,1.);p.z=.0062*(1.-dot(u,u)*.62);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,sun;varying vec2 u;varying vec3 W,N;${OUT}
-void what(){vec2 p=u;p.y+=p.x*flip*.16;                                        // the inner corner sits a little lower
- float k=1.-p.x*p.x*1.12;if(k<0.)discard;k=pow(k,.72);float up=.66*k,lo=-.60*k,lid=mix(lo+.05,up*(.58+.42*wide)-.05,open);
- float d=min(up+.30-p.y,p.y-lo+.15);if(d<0.)discard;                            // the dark rim around it
- vec3 c=vec3(1.05,.0,.42);
+    const m = both(eg, u, `${BONES(1)}uniform mat4 M;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(.0158,.0146,1.);p.z=.0068*(1.-dot(u,u)*.70);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,sun;varying vec2 u;varying vec3 W,N;${OUT}
+void what(){vec2 p=u;p.y+=p.x*flip*.16;p.y-=.02;
+ float k=1.-p.x*p.x*1.04;if(k<0.)discard;float up=.80*pow(k,.52),lo=-.72*pow(k,.60),lid=mix(lo+.05,up*(.66+.34*wide),open);
+ float d=min(up+.16-p.y,p.y-lo+.14);if(d<0.)discard;
+ vec3 c=vec3(1.18,.34,1.3);                                                       // the lids are black
+ if(p.y<lo+.0&&p.y>lo-.075&&abs(p.x)<.72)c=vec3(.30,.02,.12);                     // a wet edge below
  if(p.y<up&&p.y>lo){
-  if(p.y>lid)c=vec3(.50,.03,.10)+.10*sin(p.x*9.+p.y*14.)*vec3(1.,0.,.2);          // the lid
-  else{vec2 q=p-gaze*vec2(.24,.17)-vec2(cross_*flip*.26,-abs(cross_)*.12)-vec2(0.,.05);float r=length(q*vec2(1.,.96));
-   c=vec3(.34,.0,.16);                                                          // white, barely seen
-   if(r<.70){float f=smoothstep(.20,.60,r);c=mix(iris*.62,iris*1.45+vec3(.12,0.,.05),f);c+=.10*sin(atan(q.y,q.x)*17.)*iris;c=mix(c,c*.45,smoothstep(.1,-.55,q.y)*.75);if(r>.55)c+=vec3(.5,0.,.2);}
-   if(r<.33)c=vec3(1.5,.1,.9);
-   c+=vec3(.55,0.,.22)*smoothstep(lid-.26,lid,p.y);                              // the shadow the lid throws
-   if(length(p-vec2(-.17,.27)-gaze*.05)<.150&&p.y<lid-.03)c=vec3(0.);              // the light in it
-   if(length(p-vec2(.20,-.20))<.075)c*=.25;}
-  if(open<.96&&abs(p.y-lid)<.07)c=vec3(1.2,0.,.5);}
+  if(p.y>lid)c=vec3(.86,.05,.35)+.12*sin(p.x*9.+p.y*14.)*vec3(1.,0.,.2);
+  else{vec2 q=p-gaze*vec2(.20,.13)-vec2(cross_*flip*.26,-abs(cross_)*.12)-vec2(0.,.02);float r=length(q),an=atan(q.y,q.x);
+   c=vec3(.95,.05,.7);                                                            // hardly any white, and that in shadow
+   if(r<.82){float low=smoothstep(.42,-.45,q.y+.10*q.x);c=mix(vec3(.98,.05,.6),iris*.46,low*smoothstep(.36,.60,r));c+=.10*sin(an*17.+r*5.)*iris*low;c=mix(c,vec3(1.1,.12,.9),smoothstep(.70,.82,r));}
+   if(r<.43)c=vec3(1.2,.36,1.5);
+   c=mix(c,vec3(1.15,.2,1.1),smoothstep(lid-.30,lid,p.y)*.8);                    // the lid's shadow
+   vec2 g=(p-vec2(-.16,.30)-gaze*.04)*mat2(.94,.34,-.34,.94);if(length(g*vec2(.72,1.25))<.125&&p.y<lid-.02)c=vec3(0.);
+   if(length(p-vec2(.26,-.34)-gaze*.05)<.05)c=vec3(.10,0.,.02);}
+  if(open<.96&&abs(p.y-lid)<.08)c=vec3(1.2,.3,1.3);}
  if(alive<1.){float r=length(p-vec2(0.,.05));if(p.y<up&&p.y>lo&&r>alive*1.1-.0)c=vec3(0.);}                                         // not painted yet
- put(c*mix(1.,ink,.5),W,normalize(N),sun,1.);}`, { side: 2, alphaToCoverage: true, roughness: 0.25 });
+ put(c*mix(1.,ink,.5),W,normalize(N),sun,1.);}`, { side: 2, alphaToCoverage: true, roughness: 0.62, envMapIntensity: 0.5 });
     return { m, u, z };
   });
   const ex = meta.eye, J = meta.joint.map((j) => new T.Vector3(...j)), bones = meta.names.map(() => ({ q: new T.Quaternion(), p: new T.Vector3(), s: 1, m: new T.Matrix4() }));
   const m1 = new T.Matrix4(), m2 = new T.Matrix4(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), ix = Object.fromEntries(meta.names.map((k, i) => [k, i]));
-  const E0 = eyes.map((e) => { const N = new T.Vector3(meta.eyen[0] + 0.5, meta.eyen[1] * 0.6, (meta.eyen[2] + 0.12) * e.z).normalize(), up = new T.Vector3(0, 1, 0), X = up.clone().cross(N).normalize(), Y = N.clone().cross(X); return new T.Matrix4().makeBasis(X, Y, N).setPosition(ex[0] + N.x * 0.0004, ex[1] + N.y * 0.0004, ex[2] * e.z + N.z * 0.0004); });
+  const E0 = eyes.map((e) => { const N = new T.Vector3(meta.eyen[0] + 0.28, meta.eyen[1] * 0.5, (meta.eyen[2] + 0.12) * e.z).normalize(), up = new T.Vector3(0, 1, 0), X = up.clone().cross(N).normalize(), Y = N.clone().cross(X); return new T.Matrix4().makeBasis(X, Y, N).setPosition(ex[0] + N.x * 0.0004, ex[1] + N.y * 0.0004, ex[2] * e.z + N.z * 0.0004); });
   return {
     group, body, roomClip, uni, eyes, OUT, geometry: g, bonesGLSL: BONES(n), bones, ix, J, base, hair, parent: meta.parent, n: ns,
     /** Hand the bones to the graphics card. */

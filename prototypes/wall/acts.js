@@ -11,18 +11,43 @@ function bound(p, big = 1) {
 }
 export const CUES = { wake: 0, look: 1.0, you: 2.2, tilt: 3.1, shake: 6.9, see: 8.6, bow: 10.0, go: 11.35, turn: 12.75, back: 13.45, bonk: 14.75, sit: 15.2, up: 17.0, paw: 18.35, head: 19.3, stuck: 20.0, pop: 20.95, floor: 21.6, dry: 22.7, end: 27.0 };
 const C = CUES;
+/** the moments too quick for twelve drawings a second to say everything */
+export const quick = (t) => [[C.shake, C.shake + 1.35], [C.go, C.bonk + .15], [C.pop, C.floor + .5], [C.dry, C.dry + 1.3]].some(([a, b]) => t >= a && t < b);
 // ---- the head, first at everything
 const HY = [[0, -6], [.95, -6], [1.0, -34, 'hold'], [1.45, -31, 'snap'], [2.2, -31], [2.62, 27, 'snap'], [5.0, 27], [5.4, 24, 'snap'], [6.8, 24], [8.6, 6], [8.95, -22, 'snap'], [9.35, -14, 'snap'], [9.7, -2, 'snap'], [10.0, 6]];
 const HP = [[0, -9], [.12, -9], [.5, 1, 'snap'], [1.0, 1], [1.4, 6, 'snap'], [2.2, 5], [2.6, 3, 'snap'], [6.8, 2], [6.9, -8, 'snap'], [8.2, 0], [8.6, 1], [8.95, 13, 'snap'], [9.35, 7, 'snap'], [9.7, 11, 'snap'], [10.0, 12]];
 const HR = [[0, 0], [2.6, 0], [3.1, 0], [3.52, 25, 'snap'], [4.75, 23], [5.15, -21, 'snap'], [6.3, -20], [6.6, 0, 'snap'], [8.6, 0], [8.95, -9, 'snap'], [9.7, 5, 'snap'], [10, 0]];
 const OPEN = [[0, 0], [.42, 0], [.5, .35, 'hold'], [.58, 1, 'hold'], [1.18, 1], [1.2, 0, 'hold'], [1.28, 0], [1.36, 1, 'hold'], [2.24, 1], [2.25, .15, 'hold'], [2.33, .6, 'hold'], [2.42, 1, 'hold'], [4.2, 1], [4.21, 0, 'hold'], [4.36, 1, 'hold'], [5.05, 1], [5.06, .1, 'hold'], [5.2, 1, 'hold'], [6.05, 1], [6.06, 0, 'hold'], [6.2, 1, 'hold'], [6.85, 1], [6.9, .05, 'hold'], [8.15, .05], [8.2, .7, 'hold'], [8.3, 1, 'hold']];
 const FOLD = [[0, 78], [1.0, 78], [1.2, 18, 'snap'], [2.2, 14], [2.75, 84, 'snap'], [3.1, 84], [3.5, 70, 'soft'], [5.15, 70], [5.6, 96, 'snap'], [8.6, 88], [8.85, 6, 'snap'], [10, 10]];
-/** Then nothing much, for as long as you like: it breathes, blinks when it wants to, and now and then changes its mind about its head. */
 const h = (n) => { const q = Math.sin(n * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
-function rest(P, t, from) {
-  if (t < from) return; const k = t - from, n = Math.floor(k / 3.4), u = k - n * 3.4, at = .4 + 2.2 * h(n), b = u - at; if (b >= 0 && b < (h(n + 50) > .7 ? .25 : .16)) P.open = 0;
-  const m = Math.floor(k / 7), q = (m) => (m < 0 ? -24 : [-24, 0, 21, 4, -14][Math.floor(h(m + 9) * 5)]), w = k - m * 7 - 1.5 - 2 * h(m); P.hr = track([[0, q(m - 1)], [.42, q(m), 'snap']], w); P.foldR = track([[0, q(m - 1) < -5 ? 92 : 24], [.6, q(m) < -5 ? 92 : 24, 'snap']], w - .05);
-  const e = k % 9.1 - 5; P.flL = e > 0 && e < .5 ? 26 * sin(e * 40) * Math.exp(-e * 6) : 0; const g = k % 11.3 - 8; if (g > 0 && g < 1.3) { P.gx = g < 1.2 ? -.7 : 0; }
+/** On the floor it has a life of its own. Each act: how long, where the head goes [turn, pitch, tilt], the eyes, how the soft ear hangs,
+ *  how far the body goes along [pitch, side]. `me` means it is looking at the visitor. */
+const ACTS = {
+  fly: { d: 4.2, head: [-54, 17, 8], eye: [-.35, .4], ear: 8, lean: [6, 9] }, // that butterfly, up on the shirt
+  you: { d: 3.4, me: 1, head: [0, 10, 0], eye: [0, 0], ear: 30, lean: [0, 0] },
+  sniff: { d: 4.0, head: [14, -27, -4], eye: [0, -.5], ear: 74, lean: [-13, -3] }, // the floor smells of something
+  tilt: { d: 4.4, me: 1, head: [0, 9, 23], eye: [0, 0], ear: 94, lean: [-6, -9] },
+  back: { d: 3.6, head: [56, 6, 5], eye: [.8, .1], ear: 40, lean: [3, -8] }, // the hole it came out of
+  paw: { d: 4.4, me: 1, head: [0, 12, -9], eye: [0, 0], ear: 16, lean: [-2, 5] },
+  low: { d: 4.6, me: 1, head: [-4, 1, -13], eye: [.05, .25], ear: 96, lean: [-9, 6] },
+}, FIRST = ['fly', 'you', 'sniff', 'tilt', 'back', 'paw', 'low'], AWAY = ['fly', 'sniff', 'back'], HOME = ['you', 'tilt', 'paw', 'low'];
+const PLAN = [['tilt', 0]]; { let T = 0, was = ''; for (let n = 0; n < 400; n++) { let k = FIRST[n]; if (!k) { const L = n % 2 ? AWAY : HOME; k = L[Math.floor(h(n) * L.length)]; if (k == was) k = L[(L.indexOf(k) + 1) % L.length]; } PLAN.push([k, T]); was = k; T += ACTS[k].d * (.66 + .34 * h(n + 70)); } }
+function life(P, t, you) {
+  let i = PLAN.findLastIndex((q) => q[1] <= t); if (i < 1) i = 1; const [k, T] = PLAN[i], A = ACTS[k], B = ACTS[PLAN[i - 1][0]], u = t - T, put = (Q) => (Q.me ? [Q.head[0] + you[0] - 27, Q.head[1] + you[1] - 3, Q.head[2]] : Q.head);
+  const go = (a, b, at, d, how) => track([[at, a], [at + d, b, how]], u), [y, p, r] = go(put(B), put(A), .25, .42, 'snap'), [f, s] = go(B.lean, A.lean, .42, .66, 'soft');
+  P.hy = y; P.hp = p; P.hr = r; P.foldR = go(B.ear, A.ear, .32, .55, 'snap'); P.bend = go(put(B)[0], put(A)[0], .44, .7, 'soft') * .32; [P.gx, P.gy] = u < .25 ? (u > .16 ? A.eye.map((v, j) => v || (B.eye[j] ? -B.eye[j] * .5 : 0)) : B.eye) : A.eye;
+  P.pel += f * .45; P.spi += f * .8; P.che += f * .9; P.nec += f * .9; P.rollP += s * .5; P.rollC += s * .55; P.rz += s * .0011; P.rx -= f * .0006;
+  // it is never quite finished looking: two small corrections in every act, and the weight always on its way somewhere
+  { const a = 5 + 6 * h(i + 21), q = h(i + 33) > .5 ? 1 : -1, w1 = 1.05 + .35 * h(i + 5), w2 = w1 + .7 + .5 * h(i + 6), k1 = track([[w1, 0], [w1 + .42, 1, 'snap'], [w2, 1], [w2 + .42, -.35, 'snap']], u); P.hy += q * a * k1; P.hp += (h(i + 8) - .5) * 9 * k1; P.hr += q * 3.5 * k1; P.bend += q * a * .3 * track([[w1 + .17, 0], [w1 + .8, 1, 'soft'], [w2 + .17, 1], [w2 + .8, -.35, 'soft']], u); P.eR += 7 * k1;
+    const v = sin(t * .83) + .6 * sin(t * 1.37 + 2); P.rollC += 1.7 * v; P.rollP += .9 * v; P.hr += .5 * v; P.rz += .0011 * v; const br = sin(t * 2 * PI / 1.9); P.breath = 1.9 * br; P.hp += .55 * br; P.ry += .0011 * br; P.tw += 5 * sin(t * 1.9) + (k == 'you' ? 9 * sin(t * 11) * ss(.8, 1, u) * (1 - ss(1.5, 1.9, u)) : 0); }
+  // a turn of the head hides a blink; so does nothing at all
+  const w = 1.5 + 1.6 * h(i), wink = (a, d) => u >= a && u < a + d; P.open = wink(.33, .16) && Math.abs(put(A)[0] - put(B)[0]) > 12 ? 0 : wink(w, .16) ? 0 : 1; P.wide = .85;
+  const e = u - 2.1 - h(i + 9), flick = e > 0 && e < .5 ? 28 * sin(e * 40) * Math.exp(-e * 6) : 0; if (h(i + 3) > .5) P.flL = flick; else P.flR = flick;
+  P.eL = P.eR = go(B.me ? 0 : -8, A.me ? 0 : -8, .3, .4, 'snap');
+  if (k == 'fly') { const a = ss(.7, .9, u) * (1 - ss(2.3, 2.6, u)); P.tw += 15 * sin(2 * PI * 2 * (u - .7)) * a; P.wide = 1.1; P.hp += 3 * ss(2.4, 2.8, u); P.ry += .006 * ss(.5, 1, u) * (1 - ss(3, 3.6, u)); }
+  if (k == 'sniff') { const a = ss(.8, 1, u) * (1 - ss(2.7, 3, u)), n = Math.max(0, sin(2 * PI * 2.4 * (u - .8))) * a; P.hp -= 5 * n; P.nec -= 4 * n; P.hy += 11 * sin(2 * PI * .5 * (u - .8)) * a; if (u > 1 && u < 2.6) P.open = Math.min(P.open, .6); }
+  if (k == 'paw') { const a = ss(.9, 1.1, u) * (1 - ss(2.0, 2.2, u)), tap = Math.max(0, sin(2 * PI * 1.8 * (u - 1.1))) * (u > 1.1 && u < 2 ? 1 : 0); P.FR = [P.FR[0] + .030 * a, P.FR[1] + .058 * a - .018 * tap, P.FR[2], -34 * a - 10 * tap]; P.rollC -= 5 * a; }
+  if (k == 'low') { const a = ss(1, 1.6, u) * (1 - ss(3.6, 3.9, u)); P.open = Math.min(P.open, 1 - .55 * a); P.ry -= .004 * a; }
 }
 // the body follows the head about a sixth of a second later, in one slow lean: [towards what it looks at, sideways]
 const LEAN = [[0, [0, 0]], [1.12, [0, 0]], [1.72, [5, 8]], [2.36, [5, 8]], [2.98, [-5, -5]], [3.24, [-5, -5]], [3.9, [-13, 9]], [5.2, [-12, 8]], [5.82, [-7, -10]], [6.66, [-6, -8]], [7.0, [0, 0]], [8.76, [0, 0]], [9.34, [7, 8]], [9.6, [2, 2]]];
@@ -76,7 +101,8 @@ export function cub(t, you = [27, 3]) {
       P = blend(P, D, ss(0, .35, f)); y = .05 * (1 - f) * ss(0, .25, f) + .10 * sin(f * PI) * (1 - f); hole = [-.10, .50, .26 + 1.6 * k]; glass = t < C.floor ? 1 : 0;
       if (t > C.floor - .06) { P = blend(P, L, ss(C.floor - .06, C.floor + .08, t)); y = 0; } if (t > C.floor + .3) { P = blend(L, SIT, ss(C.floor + .3, C.floor + .75, t)); P.foldR = 90; P.open = t > C.floor + .65 ? 1 : 0; P.hp = track([[C.floor + .3, -16], [C.floor + .85, 6, 'snap']], t); }
       if (t > C.dry) { const s = ss(C.dry, C.dry + .2, t) * (1 - ss(C.dry + .8, C.dry + 1.25, t)), w = 2 * PI * 4 * (t - C.dry), q = (d) => sin(w - d) * s; P.hp = 6 - 12 * s; P.hr = 40 * q(0); P.hy = 15 * q(.6); P.rollN = 26 * q(.5); P.rollC = 15 * q(1.1); P.rollP = 9 * q(1.9); P.tw = 24 + 26 * q(2.6); P.foldL = 50 * Math.max(0, q(1.2)); P.foldR = 80 + 40 * q(1.8); P.flL = 34 * q(1); P.flR = 34 * q(1.4); P.open = s > .1 ? .05 : 1; g = s;
-        if (t > C.dry + 1.25) { P.hy = track([[C.dry + 1.3, 0], [C.dry + 1.7, you[0] - 27, 'snap']], t); P.hp = track([[C.dry + 1.3, 6], [C.dry + 1.7, 10 + you[1] - 3, 'snap']], t); P.hr = track([[C.dry + 2.3, 0], [C.dry + 2.7, -24, 'snap']], t); P.foldR = track([[C.dry + 1.3, 90], [C.dry + 1.5, 20, 'snap'], [C.dry + 2.35, 16], [C.dry + 2.9, 92, 'snap']], t); P.wide = .95; P.breath = br; P.open = track([[C.dry + 1.3, 1], [C.dry + 1.35, .1, 'hold'], [C.dry + 1.5, 1, 'hold'], [C.dry + 3.4, 1], [C.dry + 3.41, 0, 'hold'], [C.dry + 3.55, 1, 'hold']], t); rest(P, t, C.dry + 4.8); } }
+        if (t > C.dry + 1.25) { P.hy = track([[C.dry + 1.3, 0], [C.dry + 1.7, you[0] - 27, 'snap']], t); P.hp = track([[C.dry + 1.3, 6], [C.dry + 1.7, 10 + you[1] - 3, 'snap'], [C.dry + 2.7, 9 + you[1] - 3]], t); P.hr = track([[C.dry + 2.3, 0], [C.dry + 2.7, 23, 'snap']], t); P.foldR = track([[C.dry + 1.3, 90], [C.dry + 1.5, 20, 'snap'], [C.dry + 2.35, 16], [C.dry + 2.9, 94, 'snap']], t); P.wide = .95; P.breath = br; P.open = track([[C.dry + 1.3, 1], [C.dry + 1.35, .1, 'hold'], [C.dry + 1.5, 1, 'hold'], [C.dry + 3.4, 1], [C.dry + 3.41, 0, 'hold'], [C.dry + 3.55, 1, 'hold']], t); { const [f, q] = track([[C.dry + 2.45, [0, 0]], [C.dry + 3.1, ACTS.tilt.lean]], t); P.pel += f * .45; P.spi += f * .8; P.che += f * .9; P.nec += f * .9; P.rollP += q * .5; P.rollC += q * .55; P.rz += q * .0011; P.rx -= f * .0006; }
+          if (t >= C.dry + 4.8) { P = { ...SIT, breath: br }; life(P, t - C.dry - 4.8, you); } } }
     }
   }
   return { P, x, y, z, yaw, glass, hole, shake: g };

@@ -4,7 +4,7 @@ import * as T from 'three';
 import { createTiles } from './tiles.js';
 import { createActor } from '../actor.js';
 import { createRig, track } from '../rig.js';
-import { cub, CUES as C } from '../acts.js';
+import { cub, quick, CUES as C } from '../acts.js';
 import { createShade, createFly, createFlecks } from './bits.js';
 import bank from './snow.json';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion:reduce)'), stage = $('#stage');
@@ -64,14 +64,14 @@ function skinOfWall(t, a) {
   U.gone.value = ss(C.floor - 0.35, C.floor + 0.1, t) * 0.96;
 }
 function paintSheet(rt, a, t, only) {
-  const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(rt); A.uni.clip.value = t > C.bonk ? -1 : 0;
+  const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(rt); A.uni.clip.value = t > C.bonk && !only ? -1 : 0;
   if (!only) { shade.uni.at.value.set(X0 + a.x, 0.07, a.z, 0); shade.uni.k.value = (t < 0 ? ss(-PRE + 5.4, -PRE + 7, t) : 1) * (1 - clamp(a.y * 5)) * (t > C.up ? 1 - ss(C.up, C.up + 0.5, t) : 1); R.render(under, eye); }
   R.render(A.group, eye); if (!only) { if (fly.wall.visible) R.render(fly.wall, eye); if (flecks.wall.visible) R.render(flecks.wall, eye); }
   R.setRenderTarget(null); R.autoClear = auto;
 }
 /** One drawing. */
 function draw(t) {
-  if (t >= C.pop && ghostAt == null) { const g = stand(C.pop - 0.02); paintSheet(ghost, g, C.pop - 0.02, true); ghostAt = 1; } else if (t < C.pop) ghostAt = null;
+  if (t >= C.pop && ghostAt == null) { const g = stand(C.sit + 1.02); paintSheet(ghost, g, C.sit + 1.02, true); ghostAt = 1; } else if (t < C.pop) ghostAt = null;
   const a = stand(t); fly.set(t, X0); flecks.uni.t.value = t; flecks.set(t, X0, (q) => { const s = cub(q); return [s.x, s.y + lift(q), s.z]; }); skinOfWall(t, a);
   const out = t > C.paw; A.body.visible = out; const wasOut = spot.visible; spot.visible = t > C.pop; if (out) { const f = ss(C.pop + 0.2, C.floor + 0.05, t); spot.position.set(X0 + a.x + 0.02, 0.004, a.z - 0.02); spot.material.opacity = 0.62 * f * (1 - clamp(a.y * 3)); }
   if (t < C.floor + 0.3) paintSheet(sheet, a, t); else if (sheet.used !== 'clean') { wipe(sheet); room.R.render(none, eye); room.R.setRenderTarget(null); } sheet.used = t < C.floor + 0.3 ? 'on' : 'clean';
@@ -82,7 +82,7 @@ function draw(t) {
 const slow = (q) => 0.5 - Math.sin(Math.asin(1 - 2 * q) / 3);
 function when(S, len, t, u) { const n = S.n, r = rng(5), sc = new Float32Array(n), id = [...Array(n).keys()]; for (let i = 0; i < n; i++) { const x = S.p(i, 0), y = S.p(i, 1); sc[i] = Math.hypot(x - 1.3, (y - 0.95) * 1.2) / 1.7 + [0, 0.14, 0.3, 0.44, 0.7][S.l(i)] + (r() - 0.5) * 0.12; u[i] = clamp(len[i] / (0.6 + S.r(i) * 34), 0.08, 0.5); } id.sort((a, b) => sc[a] - sc[b]).forEach((i, j) => (t[i] = 5.0 * slow(j / n))); }
 function hang(done) { const s = 0.74; snow = tiles.painting('snow', X0 - 1.0, 1.55, s, when); snow.wait0 = 0.35; tiles.hang([snow]); tiles.U.load.value = 1.0; tiles.start(done); }
-const CH = [['paint', -PRE, 'Painted'], ['look', 0, 'Wakes up'], ['shake', 6.75, 'Shakes'], ['run', 9.9, 'Runs'], ['glass', 16.9, 'The glass'], ['out', 20.7, 'Comes out']], END = 40;
+const CH = [['paint', -PRE, 'Painted'], ['look', 0, 'Wakes up'], ['shake', 6.75, 'Shakes'], ['run', 9.9, 'Runs'], ['glass', 16.9, 'The glass'], ['out', 20.7, 'Comes out'], ['life', 27.4, 'On the floor']], END = 56;
 function jump(t, go = play) { now = t; drawn = null; play = go; if (t <= -PRE + 0.01) { tiles.hang([]); hang(false); } else if (snow.on || !snow.now) tiles.finish(); strip(); room.wake(1e6); }
 function strip() {
   $('#go').textContent = play ? 'Pause' : 'Play'; $('#time').max = END; const i = CH.findLastIndex((c) => now >= c[1] - 0.01); $$('#parts button').forEach((b, j) => b.setAttribute('aria-current', j == i));
@@ -92,7 +92,7 @@ $('#parts').innerHTML = CH.map(([k, , n], i) => `<button data-c="${i}">${n}</but
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !tiles) return; if (b.dataset.c) jump(CH[b.dataset.c][1], true); else if (b.id == 'go') { play = !play; if (play && now >= END + 200) jump(0, true); strip(); } else if (b.id == 'again') jump(-PRE, true); });
 $('#time').addEventListener('input', (e) => jump(+e.target.value, false));
 $('#views').addEventListener('change', (e) => { near = e.target.value == 'near'; stage.classList.toggle('room', !near); room.wake(1e6); });
-$('#rate').addEventListener('change', (e) => { fps = +e.target.value; drawn = null; });
+$('#rate').addEventListener('change', (e) => { fps = e.target.value; drawn = null; });
 const names = (v) => (v < 18 ? 'Afternoon' : v < 45 ? 'Golden hour' : v < 62 ? 'Dusk' : 'Lamplight'), hour = (v) => { room.setT(v / 100); $('#light output').textContent = names(v); stage.classList.toggle('night', v > 50); room.wake(3000); };
 $('#hour').addEventListener('input', (e) => hour(+e.target.value));
 stage.addEventListener('pointermove', (e) => { if (!room) return; const r = stage.getBoundingClientRect(); pointer.on = true; pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
@@ -118,13 +118,13 @@ const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn =
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#999'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     spot = new T.Mesh(new T.PlaneGeometry(0.46, 0.62), new T.MeshBasicMaterial({ color: 0, alphaMap: new T.CanvasTexture(cv), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); spot.rotation.x = -Math.PI / 2; spot.visible = false;
     A.body.visible = false; fly.room.visible = flecks.room.visible = false; scene.add(A.body, fly.room, flecks.room, spot); await room.R.compileAsync?.(scene, cam ?? eye ?? new T.PerspectiveCamera()).catch(() => {});
-    sheets(); near = $('#views input:checked').value == 'near'; fps = +$('#rate input:checked').value; stage.classList.toggle('room', !near); hang(calm.matches); if (calm.matches) { play = false; now = STILL; }
+    sheets(); near = $('#views input:checked').value == 'near'; fps = $('#rate input:checked').value; stage.classList.toggle('room', !near); hang(calm.matches); if (calm.matches) { play = false; now = STILL; }
     new ResizeObserver(fit).observe(stage); hour(+$('#hour').value); let was = performance.now(), said = 0; Object.assign(api, { room, tiles, A, fly, get sheet() { return sheet; } });
     let tick = [], lastF = 0; room.onframe = () => {
       { const n = performance.now(); if (lastF) tick.push(n - lastF); lastF = n; if (tick.length >= 90) { const m = [...tick].sort((a, b) => a - b)[45]; $('#fps').textContent = Math.round(1000 / m) + ' frames a second'; tick = []; } }
       if (api.want && api.fresh-- <= 0) { api.want($('#room').toDataURL('image/jpeg', 0.93)); api.want = null; }
       const n = performance.now(), dt = Math.min(0.1, (n - was) / 1000); was = n; if (window.__hold) { lens(1); } else { if (play) now += dt; if (play || snow.on) tiles.frame(play ? dt : 0); lens(dt); } follow(dt);
-      const f = now > C.pop ? fps : 12, q = Math.floor(now * f + 1e-6) / f; if (q !== drawn || (!play && pointer.on && n - said > 83)) { drawn = q; draw(q); said = n; strip(); } hello(); room.wake(2000);
+      const f = fps == 'mix' ? (quick(now) ? 24 : 12) : +fps, q = Math.floor(now * f + 1e-6) / f; if (q !== drawn || (!play && pointer.on && n - said > 83)) { drawn = q; draw(q); said = n; strip(); } hello(); room.wake(2000);
     };
     room.snap(); room.wake(1e6); strip(); document.body.classList.add('ready');
   } catch (e) { console.error(e); $('#load').textContent = 'This page needs 3D graphics (WebGL), and this browser could not start them.'; }

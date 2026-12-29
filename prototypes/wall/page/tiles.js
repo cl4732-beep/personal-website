@@ -23,7 +23,7 @@ float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float inside(vec2 q){vec2 a=abs(q-.5);return smoothstep(.5,.485,max(a.x,a.y));}
 vec4 paintAt(vec2 p){vec2 q=(p-rect.xy)/rect.zw,n=(p-nrect.xy)/nrect.zw;vec4 c=texture2D(ink,q)*inside(q);float k=nk*inside(n);if(k>0.)c=mix(c,texture2D(sheet,n),k);
- vec2 a=(p-arect.xy)/arect.zw;float g=inside(a);if(gone>0.){float s=texture2D(ghost,a).a*g,e=textureLod(ghost,a,3.).a*g;c*=1.-smoothstep(.1,.5,s)*gone;c.r+=gone*.34*smoothstep(.12,.5,e)*(1.-smoothstep(.5,.88,e));}
+ vec2 a=(p-arect.xy)/arect.zw;float g=inside(a);if(gone>0.){float s=texture2D(ghost,a).a*g,e=textureLod(ghost,a,2.3).a*g;c*=1.-smoothstep(.1,.5,s)*gone;c.r+=gone*.62*smoothstep(.12,.5,e)*(1.-smoothstep(.5,.88,e));}
  return c;}
 // the skin of the wall: where something pushes through, the tiles stretch away from it like wet clay
 vec2 skinned(vec2 p,out vec2 lean,out float open){lean=vec2(0.);open=0.;if(hole.z>0.){vec2 v=(p-hole.xy)*vec2(1.,.85);float th=atan(v.y,v.x),d=length(v)*(1.+.055*sin(th*3.+hole.z*9.)+.035*sin(th*5.-hole.z*17.+1.))+1e-5,o=max(d-hole.z,0.),f=exp(-o/(.045+hole.z*.35));vec2 n=v/length(v+1e-6);open=1.-smoothstep(hole.z-.012,hole.z+.002,d);lean+=n*f*.95*(1.-open);p-=n*min(hole.z*f,d)*.92;}

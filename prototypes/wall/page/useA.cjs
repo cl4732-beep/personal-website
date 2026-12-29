@@ -8,5 +8,4 @@ await p.focus('#go');await p.keyboard.press('Enter');const a=await p.evaluate(()
 await p.click('[data-c="4"]');await p.waitForTimeout(900);out.push('jump '+(await p.evaluate(()=>__lab.now)).toFixed(1)+' '+await p.textContent('#parts [aria-current=true]'));
 await p.focus('#time');await p.keyboard.press('ArrowRight');out.push('slider '+await p.getAttribute('#time','aria-valuetext')+' '+await p.textContent('#go'));
 await p.click('#again');await p.waitForTimeout(900);out.push('again '+(await p.evaluate(()=>__lab.now)).toFixed(1)+' errors so far '+out.filter(x=>/ERR/.test(x)).length);
-await p.evaluate(()=>{__lab.tiles.finish();__lab.seek(4)});await p.waitForTimeout(1500);await p.screenshot({path:'../shots/use'+tag+'.png'});
 console.log(tag+'\n '+out.join('\n '));await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,400));process.exit(1)})
