@@ -72,6 +72,8 @@ export function createLoft({ macaw, limb }) {
   const seat = new T.Vector3();
   return {
     A, B, group, M, uni: A.uni, get at() { return at; },
+    /** where she appears in the picture, brought forward: the pack looks up at her without turning its faces away from you */
+    get seen() { const k = EYE[2] / (EYE[2] - at[2]); return [EYE[0] + (at[0] - EYE[0]) * k, clamp(EYE[1] + (at[1] - EYE[1]) * k, 2.0, 2.5), 1.7]; },
     set(t, w, x0, you, made, alive) { // t: the clock of the picture, w: her own clock
       X0 = x0; const p0 = place(PU, PV, PD); B.group.position.set(X0 + p0[0] - SEAT.x * 1, p0[1] - SEAT.y - 0.030, p0[2] - SEAT.z); B.group.scale.setScalar(1.0); bough(t, w); B.group.updateMatrixWorld(true); seat.copy(SEAT).applyMatrix4(B.bones[3].m).applyMatrix4(B.group.matrixWorld);
       const P = act(w, you); if (t < 0) { Object.assign(P, HOME, { open: 1 }); }
