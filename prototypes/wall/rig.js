@@ -11,6 +11,9 @@ export const REST = {
   FL: [0.074, 0.052, 0.052, 0], FR: [0.074, 0.052, 0.052, 0], HL: [-0.158, 0.04, 0.054, 0], HR: [-0.158, 0.04, 0.054, 0], hkL: 0, hkR: 0, plant: 1,
 };
 export const SIT = { ...REST, rx: 0.035, ry: -0.150, pel: 45, spi: 42, che: 32, nec: 24, hp: 2, FL: [0.108, 0.052, 0.042, 0], FR: [0.098, 0.052, 0.042, 0], HL: [0.002, 0.038, 0.088, 0, 14], HR: [-0.002, 0.038, 0.088, 0, 14], hkL: 64, hkR: 64, ta: 36, tc: -16, tw: 24 };
+// the grown wolves: the same skeleton, longer in the leg
+export const STAND = { ...REST, FL: [0.132, 0.082, 0.066, 0], FR: [0.132, 0.082, 0.066, 0], HL: [-0.330, 0.056, 0.066, 0], HR: [-0.330, 0.056, 0.066, 0] };
+export const LIE = { ...STAND, plant: 0, ry: -0.355, pel: 4, spi: 3, che: 6, nec: 14, FL: [0.350, 0.040, 0.075, 0, -4], FR: [0.330, 0.040, 0.075, 0, 6], HL: [-0.13, 0.045, 0.135, 0, 12], HR: [-0.11, 0.045, 0.135, 0, 12], hkL: 84, hkR: 84, ta: 62, tc: 2, tw: 30 };
 export function createRig(A) {
   const { ix, J, bones } = A, B = (n) => bones[ix[n]], par = A.parent;
   const set = (n, q, pos) => { const b = B(n), i = ix[n], p = par[i]; b.R = q; b.pos = pos || J[i].clone().applyMatrix4(bones[p].m); b.m.compose(b.pos, q, one).multiply(m1.makeTranslation(-J[i].x, -J[i].y, -J[i].z)); return b; };

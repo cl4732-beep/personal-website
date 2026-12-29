@@ -1,3 +1,3 @@
 import {build} from '/home/user/personal-website/node_modules/esbuild/lib/main.js';import fs from 'fs';
 await build({entryPoints:['app.js'],bundle:true,format:'esm',minifyWhitespace:true,minifySyntax:true,outfile:'out/app.js',logLevel:'error',nodePaths:['/home/user/personal-website/node_modules'],plugins:[{name:'rel',setup(b){b.onLoad({filter:/src\/room\/(view|keepsakes)\.js$/},a=>({contents:fs.readFileSync(a.path,'utf8').replace(/([`'])\/room\//g,'$1room/'),loader:'js'}))}}]});
-fs.copyFileSync('index.html','out/index.html');fs.copyFileSync('snow.bin','out/snow.bin');for(const f of['cub.bin','cub.json'])fs.copyFileSync('../'+f,'out/'+f);
+fs.copyFileSync('index.html','out/index.html');fs.copyFileSync('snow.bin','out/snow.bin');for(const f of['cub.bin','cub.json','wolf.bin','wolf.json'])fs.copyFileSync('../'+f,'out/'+f);

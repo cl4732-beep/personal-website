@@ -35,7 +35,7 @@ const float size=.15;vec2 lean;float opened;vec2 sW=skinned(vW,lean,opened);vec2
 float ed=min(e.x,e.y),px=max(fwidth(vW.x),1e-5),line=.0017;
 gGrout=(1.-smoothstep(line-px*.6,line+px*.6,ed))*(1.-opened);
 // each tile was painted on the bench and set by hand: under a millimetre off, here and there
-vec2 q=sW+(rs-.5)*.0016;vec4 c=paintAt(q);{vec2 a=(vW-arect.xy)/arect.zw;float g=inside(a);vec4 A=texture2D(actor,a)*g;float halo=textureLod(actor,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.8;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;c.r+=opened*.10;}vec2 wq=(q-rect.xy)/rect.zw;gWet=texture2D(wet,wq).r*inside(wq);
+vec2 q=sW+(rs-.5)*.0016;vec4 c=paintAt(q);{vec2 a=(vW-arect.xy)/arect.zw;float g=inside(a);vec4 A=texture2D(actor,a)*g;if(gone>0.){vec2 b=(q-arect.xy)/arect.zw;A*=1.-smoothstep(.1,.5,texture2D(ghost,b).a*inside(b))*gone;}float halo=textureLod(actor,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.8;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;c.r+=opened*.10;}vec2 wq=(q-rect.xy)/rect.zw;gWet=texture2D(wet,wq).r*inside(wq);
 vec2 bev=smoothstep(vec2(.0085),vec2(.001),e)*sign(f-.5);
 gTilt=lean+bev*.8*(1.-opened)+(rs-.5)*.034+(vec2(vn(vW*34.),vn(vW*34.+9.))-.5)*.02;
 // up close the paint has a body: each stroke is a low ridge that catches the light

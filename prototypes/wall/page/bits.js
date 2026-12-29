@@ -14,7 +14,7 @@ function pair(geo, v, f, uni, opt = {}) {
 const NOISE = 'float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}';
 
 export function createShade() { // a few wet strokes of blue under the cub: the only thing that says "ground"
-  const uni = { t: { value: 0 }, at: { value: new T.Vector4() }, k: { value: 1 } }, g = new T.PlaneGeometry(2, 2), m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'uniform vec4 at;varying vec2 u;void main(){u=position.xy;vec3 p=vec3(at.x+position.x*.44+.10-position.y*.03,at.y,at.z+position.y*.46-.05);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 u;uniform float k;${NOISE}void main(){float r=length(u*vec2(1.,1.05)-vec2(.12*u.y,0.)),n=vn(vec2(u.x*3.+7.,u.y*17.)),m=smoothstep(1.,.30,r+(n-.5)*.75);gl_FragColor=vec4(vec3(.62,.0,.10)*.5*m*(.7+.5*n)*k,0.);}` })); m.frustumCulled = false; return { m, uni };
+  const uni = { t: { value: 0 }, at: { value: new T.Vector4() }, size: { value: new T.Vector2(1, 1) }, k: { value: 1 } }, g = new T.PlaneGeometry(2, 2), m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'uniform vec4 at;uniform vec2 size;varying vec2 u;void main(){u=position.xy;vec3 p=vec3(at.x+(position.x*.44+.10-position.y*.03)*size.x,at.y,at.z+(position.y*.46-.05)*size.y);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: `varying vec2 u;uniform float k;${NOISE}void main(){float r=length(u*vec2(1.,1.05)-vec2(.12*u.y,0.)),n=vn(vec2(u.x*3.+7.,u.y*17.)),m=smoothstep(1.,.30,r+(n-.5)*.75);gl_FragColor=vec4(vec3(.62,.0,.10)*.5*m*(.7+.5*n)*k,0.);}` })); m.frustumCulled = false; return { m, uni };
 }
 
 // the shoulder seam of the number 9, measured on the cloth itself (its highest point there), and half a body's thickness
@@ -35,6 +35,12 @@ export function createFly() {
     const on = t > 8.3; two.wall.visible = on && t < 14.95; two.room.visible = on && t > 14.6; if (!on) return; const still = ss(18, 18.3, t), beat = still < .5 ? sin(t * 2 * Math.PI * 5.1) * .95 + .35 : .55 + .75 * Math.max(0, sin(t * 1.3)) ** 3, wob = (1 - still);
     uni.p.value.set(X0 + track(X, t) + wob * .018 * sin(t * 13), track(Y, t) + wob * (.022 * sin(t * 2 * Math.PI * 5.1 + 1.2) + .012 * sin(t * 7)), track(Z, t)); uni.flap.value = beat; uni.turn.value = still > .5 ? .5 : .7 * sin(t * 2.1) - .3;
   }, at: (t) => [track(X, t), track(Y, t), track(Z, t)] };
+}
+
+/** Breath in the cold: a pale curl that leaves the nose, opens and is gone. */
+export function createBreath() {
+  const uni = { at: { value: new T.Vector4() }, age: { value: 0 }, k: { value: 0 }, seed: { value: 0 } }, m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'uniform vec4 at;varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(at.xyz+vec3(position.xy*at.w,0.),1.);}', fragmentShader: `varying vec2 u;uniform float age,k,seed;${NOISE}void main(){float r=length(u),an=atan(u.y,u.x);vec2 q=vec2(an*1.3+r*3.-age*1.6,r*3.4-age*1.2)+seed;float n=vn(q)*.6+vn(q*2.3)*.4,m=smoothstep(1.,.35,r+(n-.5)*1.1)*(.35+.65*smoothstep(.35,.62,n));gl_FragColor=vec4(vec3(.30,.0,.09)*m*k*.5,m*k*.55);}` })); m.frustumCulled = false; m.visible = false;
+  return { m, uni, set(t, from, dir, beat, size) { const n = Math.floor(t / beat), a = (t / beat - n) * beat, on = a < 1.7; m.visible = on; if (!on) return; const g = 1 - Math.exp(-a * 1.7); uni.at.value.set(from.x + dir * (.03 + .16 * g) * size, from.y + (.05 * a + .04 * g - .02) * size, from.z + .1, (.035 + .13 * g) * size); uni.age.value = a; uni.k.value = ss(0, .18, a) * (1 - ss(.35, 1.7, a)); uni.seed.value = (n % 17) * 3.1; } };
 }
 
 /** Snow kicked up in the wall; paint shaken off in the room. Each fleck knows its own whole flight. */

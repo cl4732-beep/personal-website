@@ -11,8 +11,6 @@ function bound(p, big = 1) {
 }
 export const CUES = { wake: 0, look: 1.0, you: 2.2, tilt: 3.1, shake: 6.9, see: 8.6, bow: 10.0, go: 11.35, turn: 12.75, back: 13.45, bonk: 14.75, sit: 15.2, up: 17.0, paw: 18.35, head: 19.3, stuck: 20.0, pop: 20.95, floor: 21.6, dry: 22.7, end: 27.0 };
 const C = CUES;
-/** the moments too quick for twelve drawings a second to say everything */
-export const quick = (t) => [[C.shake, C.shake + 1.35], [C.go, C.bonk + .15], [C.pop, C.floor + .5], [C.dry, C.dry + 1.3]].some(([a, b]) => t >= a && t < b);
 // ---- the head, first at everything
 const HY = [[0, -6], [.95, -6], [1.0, -34, 'hold'], [1.45, -31, 'snap'], [2.2, -31], [2.62, 27, 'snap'], [5.0, 27], [5.4, 24, 'snap'], [6.8, 24], [8.6, 6], [8.95, -22, 'snap'], [9.35, -14, 'snap'], [9.7, -2, 'snap'], [10.0, 6]];
 const HP = [[0, -9], [.12, -9], [.5, 1, 'snap'], [1.0, 1], [1.4, 6, 'snap'], [2.2, 5], [2.6, 3, 'snap'], [6.8, 2], [6.9, -8, 'snap'], [8.2, 0], [8.6, 1], [8.95, 13, 'snap'], [9.35, 7, 'snap'], [9.7, 11, 'snap'], [10.0, 12]];

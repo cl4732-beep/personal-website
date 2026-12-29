@@ -15,13 +15,14 @@ vec3 pig(float t,float o,float v,float ao,vec3 n,vec3 view,float r){
  d=min(d*ink,1.12);
  float k=smoothstep(.98,1.20,t);                                   // the darkest patches: cobalt over manganese, almost black
  return vec3(d*1.04+o*.04,o*(.36+.3*(1.-l))+.026*(1.-t)*l*l*form+k*.34,v*.17+max(0.,d-.62)*.50+k*.95+(1.-l)*.04);}`;
-export function createActor(buf, meta) {
+export function createActor(buf, meta, look = {}) { // look: coat (0 or 1), iris, deep (the dark half of the iris), tone (gain, lift)
   const [nv, nf, ns] = new Uint32Array(buf, 0, 3), n = meta.names.length; let at0 = 16;
   const take = (C, k) => { const q = new C(buf.slice(at0, at0 + k * C.BYTES_PER_ELEMENT)); at0 += k * C.BYTES_PER_ELEMENT; return q; };
-  const vp = take(Int16Array, nv * 3), F = take(Uint16Array, nf * 3), sp = take(Int16Array, ns * 3), sz = take(Uint16Array, ns * 3), vn = take(Int8Array, nv * 3), vl = take(Uint8Array, nv * 4), vk = take(Uint8Array, nv * 4), vw = take(Uint8Array, nv * 4), sd = take(Int8Array, ns * 6), sc = take(Uint8Array, ns * 4), sl = take(Uint8Array, ns), sr = take(Uint8Array, ns), sk = take(Uint8Array, ns * 4), sw = take(Uint8Array, ns * 4);
+  const vp = take(Int16Array, nv * 3), F = take(Uint16Array, nf * 3), sp = take(Int16Array, ns * 3), sz = take(Uint16Array, ns * 3), vn = take(Int8Array, nv * 3), vl = take(Uint8Array, nv * 4), vk = take(Uint8Array, nv * 4), vw = take(Uint8Array, nv * 4), sd = take(Int8Array, ns * 6), sc = take(Uint8Array, ns * 4), sl = take(Uint8Array, ns), sr = take(Uint8Array, ns), sk = take(Uint8Array, ns * 4), sw = take(Uint8Array, ns * 4), mk = meta.k || 1;
+  let vc = vl, cc = sc; if (look.coat) { vc = take(Uint8Array, nv * 4); cc = take(Uint8Array, ns * 4); } const [gain, up] = Array.isArray(look.tone) ? look.tone : [1, 0], tone = (v, k, p, i) => (k || (i !== undefined && i < 0) ? v : typeof look.tone == 'function' ? look.tone(v, [p[i * 3] / 32000, p[i * 3 + 1] / 32000, p[i * 3 + 2] / 32000]) : Math.min(1.3, v * gain + up));
   const V = new Float32Array(nv * 18), Q = new Float32Array(ns * 26);
-  for (let i = 0; i < nv; i++) { const o = i * 18; for (let k = 0; k < 3; k++) { V[o + k] = vp[i * 3 + k] / 32000; V[o + 3 + k] = vn[i * 3 + k] / 127; } const w = vw[i * 4] + vw[i * 4 + 1] + vw[i * 4 + 2] + vw[i * 4 + 3]; for (let k = 0; k < 4; k++) { V[o + 6 + k] = (vl[i * 4 + k] / 255) * 1.3; V[o + 10 + k] = vk[i * 4 + k]; V[o + 14 + k] = vw[i * 4 + k] / w; } }
-  for (let i = 0; i < ns; i++) { const o = i * 26; for (let k = 0; k < 3; k++) Q[o + k] = sp[i * 3 + k] / 32000; for (let k = 0; k < 6; k++) Q[o + 3 + k] = sd[i * 6 + k] / 127; Q[o + 9] = sz[i * 3] / 1e6; Q[o + 10] = sz[i * 3 + 1] / 8e6; Q[o + 11] = sz[i * 3 + 2] / 3e4; Q[o + 16] = (sl[i] / 255) * 2.4; Q[o + 17] = sr[i] / 255; const w = sw[i * 4] + sw[i * 4 + 1] + sw[i * 4 + 2] + sw[i * 4 + 3]; for (let k = 0; k < 4; k++) { Q[o + 12 + k] = (sc[i * 4 + k] / 255) * 1.3; Q[o + 18 + k] = sk[i * 4 + k]; Q[o + 22 + k] = sw[i * 4 + k] / w; } }
+  for (let i = 0; i < nv; i++) { const o = i * 18; for (let k = 0; k < 3; k++) { V[o + k] = vp[i * 3 + k] / 32000; V[o + 3 + k] = vn[i * 3 + k] / 127; } const w = vw[i * 4] + vw[i * 4 + 1] + vw[i * 4 + 2] + vw[i * 4 + 3]; for (let k = 0; k < 4; k++) { V[o + 6 + k] = tone((vc[i * 4 + k] / 255) * 1.3, k, vp, i); V[o + 10 + k] = vk[i * 4 + k]; V[o + 14 + k] = vw[i * 4 + k] / w; } }
+  for (let i = 0; i < ns; i++) { const o = i * 26; for (let k = 0; k < 3; k++) Q[o + k] = sp[i * 3 + k] / 32000; for (let k = 0; k < 6; k++) Q[o + 3 + k] = sd[i * 6 + k] / 127; Q[o + 9] = (sz[i * 3] / 1e6) * mk; Q[o + 10] = (sz[i * 3 + 1] / 8e6) * mk; Q[o + 11] = sz[i * 3 + 2] / 3e4; Q[o + 16] = (sl[i] / 255) * 2.4; Q[o + 17] = sr[i] / 255; const w = sw[i * 4] + sw[i * 4 + 1] + sw[i * 4 + 2] + sw[i * 4 + 3]; for (let k = 0; k < 4; k++) { Q[o + 12 + k] = tone((cc[i * 4 + k] / 255) * 1.3, k, sp, i); Q[o + 18 + k] = sk[i * 4 + k]; Q[o + 22 + k] = sw[i * 4 + k] / w; } }
   const uni = { bone: { value: Array.from({ length: n * 3 }, (_, i) => new T.Vector4(i % 3 == 0 ? 1 : 0, i % 3 == 1 ? 1 : 0, i % 3 == 2 ? 1 : 0, 0)) }, sun: { value: new T.Vector3(-0.35, 0.8, 0.5).normalize() }, ink: { value: 1 }, form: { value: 1 }, clip: { value: 0 }, wind: { value: 0 }, made: { value: 9 }, speed: { value: new T.Vector3() }, glass: { value: new T.Vector4() } };
   // clip: +1 keeps only what stands in front of the wall (z > 0), -1 only what is behind it
   const OUT = `uniform float clip;${PAINT}
@@ -65,9 +66,9 @@ void what(){float x=U.x,y=U.y,sd=U.z*71.;bool hair=U.w<.11;
  if(a<.08)discard;vec3 n=normalize(N);float t=C.x*(hair?1.:.86+.28*b)+(hair?0.:(b-.5)*.05);put(pig(t,C.y,C.z,C.w,n,normalize(E),U.z),W,n,sun,a);}`, { side: 2, alphaToCoverage: true });
   // ---- the eyes: the last thing painted
   const eg = new T.PlaneGeometry(2, 2, 10, 10), eyes = [-1, 1].map((z) => {
-    const u = { ...uni, open: { value: 1 }, gaze: { value: new T.Vector2() }, alive: { value: 1 }, cross_: { value: 0 }, flip: { value: z }, wide: { value: 0.7 }, iris: { value: new T.Vector3(0.5, 0, 0) }, M: { value: new T.Matrix4() } };
-    const m = both(eg, u, `${BONES(1)}uniform mat4 M;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(.0158,.0146,1.);p.z=.0068*(1.-dot(u,u)*.70);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,sun;varying vec2 u;varying vec3 W,N;${OUT}
-void what(){vec2 p=u;p.y+=p.x*flip*.16;p.y-=.02;
+    const u = { ...uni, open: { value: 1 }, gaze: { value: new T.Vector2() }, alive: { value: 1 }, cross_: { value: 0 }, flip: { value: z }, wide: { value: 0.7 }, iris: { value: new T.Vector3(...(look.iris || [0.5, 0, 0])) }, deep: { value: new T.Vector3(...(look.deep || [0.98, 0.05, 0.6])) }, size: { value: new T.Vector3(...(meta.eyeS || [0.0158, 0.0146, 0.0068])).multiply(new T.Vector3(look.big || 1, look.big || 1, 1)) }, slant: { value: meta.slant ?? 0.16 }, M: { value: new T.Matrix4() } };
+    const m = both(eg, u, `${BONES(1)}uniform mat4 M;uniform vec3 size;varying vec2 u;varying vec3 W,N;bool lost=false;void where(out vec3 qo,out vec3 no){u=position.xy;vec3 p=position*vec3(size.xy,1.);p.z=size.z*(1.-dot(u,u)*.70);vec4 w=modelMatrix*(M*vec4(p,1.));W=w.xyz;N=normalize(mat3(modelMatrix)*(mat3(M)*vec3(u*.4,1.)));W+=normalize(cameraPosition-W)*.004;W.z=press(W.z,skinOf(W.xy));qo=W;no=N;}`, `uniform float cross_,open,alive,flip,wide,ink;uniform vec2 gaze;uniform vec3 iris,deep,sun;uniform float slant;varying vec2 u;varying vec3 W,N;${OUT}
+void what(){vec2 p=u;p.y+=p.x*flip*slant;p.y-=.02;
  float k=1.-p.x*p.x*1.04;if(k<0.)discard;float up=.80*pow(k,.52),lo=-.72*pow(k,.60),lid=mix(lo+.05,up*(.66+.34*wide),open);
  float d=min(up+.16-p.y,p.y-lo+.14);if(d<0.)discard;
  vec3 c=vec3(1.18,.34,1.3);                                                       // the lids are black
@@ -76,7 +77,7 @@ void what(){vec2 p=u;p.y+=p.x*flip*.16;p.y-=.02;
   if(p.y>lid)c=vec3(.86,.05,.35)+.12*sin(p.x*9.+p.y*14.)*vec3(1.,0.,.2);
   else{vec2 q=p-gaze*vec2(.20,.13)-vec2(cross_*flip*.26,-abs(cross_)*.12)-vec2(0.,.02);float r=length(q),an=atan(q.y,q.x);
    c=vec3(.95,.05,.7);                                                            // hardly any white, and that in shadow
-   if(r<.82){float low=smoothstep(.42,-.45,q.y+.10*q.x);c=mix(vec3(.98,.05,.6),iris*.46,low*smoothstep(.36,.60,r));c+=.10*sin(an*17.+r*5.)*iris*low;c=mix(c,vec3(1.1,.12,.9),smoothstep(.70,.82,r));}
+   if(r<.82){float low=smoothstep(.42,-.45,q.y+.10*q.x);c=mix(deep,iris*.46,low*smoothstep(.36,.60,r));c+=.10*sin(an*17.+r*5.)*iris*low;c=mix(c,vec3(1.1,.12,.9),smoothstep(.70,.82,r));}
    if(r<.43)c=vec3(1.2,.36,1.5);
    c=mix(c,vec3(1.15,.2,1.1),smoothstep(lid-.30,lid,p.y)*.8);                    // the lid's shadow
    vec2 g=(p-vec2(-.16,.30)-gaze*.04)*mat2(.94,.34,-.34,.94);if(length(g*vec2(.72,1.25))<.125&&p.y<lid-.02)c=vec3(0.);
