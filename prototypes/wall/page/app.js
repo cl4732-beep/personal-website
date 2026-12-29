@@ -5,11 +5,13 @@ import { createTiles } from './tiles.js';
 import { createActor, LIFT } from '../actor.js';
 import { createRig, track } from '../rig.js';
 import { cub, CUES as C } from '../acts.js';
-import { createShade, createFly, createFlecks, createBreath, createPane, createTracks } from './bits.js';
+import { createShade, createFly, createFlecks, createBreath, createPane, createTracks, PINE } from './bits.js';
 import { createMarks, markBall, spin, traced } from './marks.js';
 import { V, HEM, BR, CUB, SCRUFF, TEETH, MOUTH, PANE, ball as ballAt, hem as hemAfter, lens as follow_, depth } from '../visit.js';
 import { createPack } from '../pack.js';
 import { createLoft, M } from '../loft.js';
+import { createBloom, F, L } from '../bloom.js';
+import { firstFlight, stayer } from '../flutter.js';
 import bank from './snow.json';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion:reduce)'), stage = $('#stage');
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -28,8 +30,10 @@ function target() {
   if (!near) { // the whole room: a step back and to the right when the window is too narrow to hold the clearing
     // while something is loose on your floor, the picture dips a little so that its feet stay in it
     const dip = 0.036 * ss(C.pop - 0.6, C.pop + 0.6, now) * (1 - ss(C.visit + 42, C.visit + 44, now)) + 0.056 * ss(C.visit + 21, C.visit + 22.8, now) * (1 - ss(C.visit + 27.6, C.visit + 29.4, now));
-    if (tall()) return [0.5, 0.5 + dip, 0]; const [a] = flat(-2.72, 1), [b] = flat(X0 + 0.72, 1), k = Math.max(1, b - a), x = b - a > 1 ? (a + b) / 2 : 0.5 + Math.max(0, b - 1); return [x, 1 - k / 2 + dip, -Math.log2(k)];
+    if (tall()) return [0.5, 0.5 + dip, 0]; const [a] = flat(-2.72, 1), [b] = flat(X0 + 0.97, 1), k = Math.max(1, b - a), x = b - a > 1 ? (a + b) / 2 : 0.5 + Math.max(0, b - 1); return [x, 1 - k / 2 + dip, -Math.log2(k)];
   }
+  if (tree) { const c = (tall() ? 0.3 : 1) * ss(4.4, 4.9, now - F) * (1 - ss(7.9, 8.3, now - F)), m = (a, b) => a + (b - a) * c, [x0, y0] = flat(X0 + m(0.03, 0.36), m(3.28, 3.19)), [x1, y1] = flat(X0 + m(1.09, 1.04), m(2.40, 2.42)), k = Math.min(1 / (x1 - x0), 1 / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2, Math.log2(k)]; }
+  { const c = ss(F + 11.9, F + 12.5, now) * (1 - ss(F + 16.2, F + 16.9, now)); if (c > 0) { const m = (a, b) => a + (b - a) * c, [x0, y0] = flat(X0 + m(-0.74, -0.34), m(1.86, 1.02)), [x1, y1] = flat(X0 + m(0.74, 0.30), m(-0.33, 0.24)), k = Math.min(1 / (x1 - x0), 1 / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2, Math.log2(k)]; } } // a joke this small needs a closer look
   const [x0, y0] = high ? flat(X0 - (tall() ? 0.16 : 0.42), 3.42) : flat(X0 - 0.74, 1.86), [x1, y1] = high ? flat(X0 + (tall() ? 1.10 : 0.80), 1.96) : flat(X0 + 0.74, -0.33), k = Math.min(1 / (x1 - x0), 1 / (y1 - y0)); return [(x0 + x1) / 2, (y0 + y1) / 2, Math.log2(k)];
 }
 function lens(dt) {
@@ -40,14 +44,14 @@ function lens(dt) {
 }
 
 // ---------------- the living layer ----------------
-const none = new T.Scene(); let hallSeen = false, sheet, ghost, eye, SR, high = false, low = null, hall, eye2, HR, shade, fly, flecks, spot, under, eyesAt = [0, 0];
+const none = new T.Scene(); let hallSeen = false, sheet, ghost, eye, SR, high = false, tree = false, low = null, hall, eye2, HR, shade, fly, flecks, spot, under, eyesAt = [0, 0];
 function sheets() {
   sheet?.dispose(); ghost?.dispose(); SR = { x: X0 - 0.92, y: 0.06, w: 1.72, h: 1.86 };
   const most = room.R.capabilities.maxTextureSize, ppm = Math.min(clamp((H * room.R.getPixelRatio()) / 1.45, 420, 1250) , (most - 2) / SR.w), o = { type: T.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter };
   sheet = new T.WebGLRenderTarget(Math.round(SR.w * ppm), Math.round(SR.h * ppm), o); ghost = new T.WebGLRenderTarget(Math.round(SR.w * 320), Math.round(SR.h * 320), { ...o, samples: 0 });
   // the painter stands in front of the clearing and does not move, so the picture never slides about
   const E = new T.Vector3(X0 - 0.6, 1.15, 5.2), n = 0.5, f = 14, s = n / E.z; eye = new T.PerspectiveCamera(); eye.position.copy(E); eye.updateMatrixWorld(); eye.projectionMatrix.makePerspective((SR.x - E.x) * s, (SR.x + SR.w - E.x) * s, (SR.y + SR.h - E.y) * s, (SR.y - E.y) * s, n, f); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  hall?.dispose(); hallSeen = false; HR = { x: X0 - 0.62, y: 1.86, w: 1.80, h: 1.76 }; const pp = Math.min(ppm, 850, (most - 2) / HR.w); hall = new T.WebGLRenderTarget(Math.round(HR.w * pp), Math.round(HR.h * pp), o); { const n = 1.5, f = 140, s = n / E.z; eye2 = new T.PerspectiveCamera(); eye2.position.copy(E); eye2.updateMatrixWorld(); eye2.projectionMatrix.makePerspective((HR.x - E.x) * s, (HR.x + HR.w - E.x) * s, (HR.y + HR.h - E.y) * s, (HR.y - E.y) * s, n, f); eye2.projectionMatrixInverse.copy(eye2.projectionMatrix).invert(); tiles.U.loft.value = hall.texture; tiles.U.lrect.value.set(HR.x, HR.y, HR.w, HR.h); }
+  hall?.dispose(); hallSeen = false; HR = { x: X0 - 0.34, y: 1.86, w: 1.52, h: 1.76 }; const pp = Math.min(clamp((H * room.R.getPixelRatio()) / 0.9, 420, tall() ? 820 : 1050), (most - 2) / HR.w); hall = new T.WebGLRenderTarget(Math.round(HR.w * pp), Math.round(HR.h * pp), o); { const n = 1.5, f = 140, s = n / E.z; eye2 = new T.PerspectiveCamera(); eye2.position.copy(E); eye2.updateMatrixWorld(); eye2.projectionMatrix.makePerspective((HR.x - E.x) * s, (HR.x + HR.w - E.x) * s, (HR.y + HR.h - E.y) * s, (HR.y - E.y) * s, n, f); eye2.projectionMatrixInverse.copy(eye2.projectionMatrix).invert(); tiles.U.loft.value = hall.texture; tiles.U.lrect.value.set(HR.x, HR.y, HR.w, HR.h); }
   const U = tiles.U; U.actor.value = sheet.texture; U.ghost.value = ghost.texture; U.arect.value.set(SR.x, SR.y, SR.w, SR.h); drawn = null; ghostAt = null;
 }
 function wipe(rt) { const R = room.R, c = R.getClearColor(new T.Color()), a = R.getClearAlpha(); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.setClearColor(c, a); }
@@ -88,7 +92,20 @@ const nose = new T.Vector3();
 const by_ = () => { const p = pack.nose('father', v1), k = 5.2 / (5.2 - p.z), ex = X0 - 0.6; return [ex + (p.x - ex) * k, 1.15 + (p.y - 1.15) * k]; };
 /** Paint on the glass has to sit exactly in front of the foot that left it, seen from where you are. */
 function touch() { const keep = [pointer.sx, pointer.sy]; pointer.sx = pointer.sy = 0; const e = cam.position, on = (b, p, t) => { stand(C.visit + t); point(A, A.group, [b, p], v1); const k = (e.z - PANE) / (e.z - v1.z); return [e.x + (v1.x - e.x) * k - X0, e.y + (v1.y - e.y) * k]; }; const P = [on('handL', [0.092, 0.030, -0.052], V.glass + 1.0), on('handR', [0.092, 0.030, 0.052], V.glass + 1.0), on('head', [0.327, 0.392, 0], V.nose + 0.9)]; [pointer.sx, pointer.sy] = keep; stand(drawing); return P; }
-let drawing = 0, hourNow = 0.14;
+let drawing = 0, hourNow = 0.14, bloom, stay = [];
+// ---- hold still, and one of them comes to sit on your cursor
+const G = { on: false, k: 0, p: null, v: [0, 0, 0], since: 0, x: 0, y: 0, was: 0, sat: 0 };
+const deepen = (x, y, z) => { const ex = X0 - 0.6, d = 5.2 - z; return [ex + ((x - ex) * d) / 5.2, 1.15 + ((y - 1.15) * d) / 5.2, z]; };
+/** where on the wall the pointer is */
+function aim() { const [a, b] = room.spot(X0, 2.5), [c] = room.spot(X0 + 1, 2.5), [, d] = room.spot(X0, 3.5); return [X0 + (pointer.x - a) / (c - a), 2.5 + (pointer.y - b) / (d - b)]; }
+function guest(t, b) {
+  const n = performance.now(), dt = Math.min(0.12, (n - G.was) / 1000); G.was = n; if (Math.hypot(pointer.x - G.x, pointer.y - G.y) > 5 || !pointer.on) { G.x = pointer.x; G.y = pointer.y; G.since = n; } if (!b || calm.matches) { G.k = 0; return b; }
+  const [x, y] = aim(), here = pointer.on && pointer.mouse && x > X0 - 0.12 && x < X0 + 1.05 && y > 2.02 && y < 3.42, quiet = here && n - G.since > 900 && t > F + 11; if (!G.k && !quiet) return b; if (!G.k) { G.k = 1; G.p = [...b.p]; G.v = [0, 0.25, 0.2]; G.sat = 0; }
+  const to = quiet ? deepen(x, y, -0.06) : b.p, away = Math.hypot(...to.map((q, i) => q - G.p[i])); G.sat = away < 0.02 && quiet ? Math.min(1, G.sat + dt * 4) : 0; const w = quiet ? 2.6 : 3.4, e = dt / 4; for (let s = 0; s < 4; s++) for (let i = 0; i < 3; i++) { G.v[i] += ((to[i] + (i == 1 ? 0.10 * Math.min(1, away * 2) : 0) - G.p[i]) * w * w - 2 * w * 0.86 * G.v[i]) * e; G.p[i] += G.v[i] * e; }
+  if (!quiet && away < 0.03) { G.k = 0; return b; } return { p: [...G.p], flap: G.sat > 0.6 ? 0.30 + 1.05 * Math.max(0, Math.sin(t * 1.5)) ** 2 : null, turn: G.sat > 0.6 ? 0.25 : 0.7 * Math.sin(t * 3.3), still: G.sat, big: 0.86, lean: 0.4 };
+}
+/** what the macaw makes of it: a bud beside her, then the one that got away */
+function watch(t) { const f = t - F; if (f < 0.7 || f > 12) return null; const w = fly.before(t), hero = bloom.SITES[bloom.hero], near_ = bloom.SITES[13], on = ss(0.8, 0.95, f) * (1 - ss(3.2, 3.5, f)), two = ss(5.45, 5.6, f) * (1 - ss(11.2, 11.6, f)); if (on > 0) return { p: near_.pos.toArray(), k: on, hr: f > 1.9 ? -26 * ss(1.9, 2.1, f) : 0, shut: f > 1.85 && f < 2.0 }; if (two > 0) return { p: w ? w.p : hero.pos.toArray(), k: two, hr: f < 7.7 && f > 6.8 ? 20 : 0, shut: (f > 5.45 && f < 5.6) || (f > 8.9 && f < 9.05), jaw: f > 8.72 && f < 8.9 ? 16 : 0 }; return null; }
 let marks, inked, tracks, pane, football, under2;
 /** The things it plays with: the ball, the shirt, the wet marks. */
 function things(t, a) {
@@ -99,21 +116,25 @@ function things(t, a) {
 function paintSheet(rt, a, t, only, home = true) {
   const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(rt); A.uni.clip.value = t > C.bonk && !only ? -1 : 0; pack.by.mother.A.uni.clip.value = -1;
   if (!only) {
-    if (tracks.m.visible) R.render(tracks.m, eye);
+    R.render(bloom.air, eye);if (tracks.m.visible) R.render(tracks.m, eye);
     shade.uni.at.value.set(X0 + a.x, 0.07, a.z, 0); shade.uni.k.value = home && (t < C.visit || t > C.visit + V.free - 0.3) ? (t < 0 ? ss(-PRE + 7.2, -PRE + 8.8, t) : 1) * (1 - clamp(a.y * 5)) * (t > C.visit ? ss(C.visit + V.free - 0.3, C.visit + V.free + 0.4, t) : t > C.up ? 1 - ss(C.up, C.up + 0.5, t) : 1) : 0; if (home) R.render(under, eye);
     pack.all.forEach((m, i) => { const u = shades[i].uni; u.at.value.set(X0 + m.now[0], 0.07 + m.now[2], m.now[1], 0); u.size.value.set(m.adult ? 1.9 : 0.95, m.adult ? 1.5 : 0.9); u.k.value = m.shade * (m.id == 'father' ? 1.1 : 0.9); R.render(shades[i].scene, eye); });
     for (const m of pack.all) if (m.A.group.visible) R.render(m.A.group, eye);
     if (t > -4) breath.forEach((b, i) => { const m = pack.by[['father', 'mother'][i]]; b.set(t + 4 - i * 1.3 + 40, pack.nose(m.id, nose), Math.cos(((m.yaw + 0) * Math.PI) / 180) > 0 ? 1 : -1, m.beat, i ? 0.85 : 1.25); if (b.m.visible && !(m.out?.out > 0)) R.render(b.m, eye); });
   }
-  if (home) R.render(A.group, eye); if (!only) { if (fly.wall.visible) R.render(fly.wall, eye); if (flecks.wall.visible) R.render(flecks.wall, eye); }
+  if (home) R.render(A.group, eye); if (!only) { R.render(bloom.mesh, eye); R.render(bloom.cold, eye); if (fly.wall.visible) R.render(fly.wall, eye); if (flecks.wall.visible) R.render(flecks.wall, eye); }
   R.setRenderTarget(null); R.autoClear = auto;
 }
-function paintHall() { if (hallSeen && room.spot(X0 + 0.5, HR.y + 0.1)[1] < 0) return; hallSeen = true; const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(hall); if (loft.B.group.visible) { loft.A.group.visible = false; R.render(loft.group, eye2); loft.A.group.visible = true; loft.B.group.visible = false; R.render(loft.group, eye2); loft.B.group.visible = true; } else R.render(none, eye2); R.setRenderTarget(null); R.autoClear = auto; }
+function paintHall() { if (hallSeen && room.spot(X0 + 0.5, HR.y + 0.1)[1] < 0) return; hallSeen = true; const R = room.R, auto = R.autoClear; R.autoClear = false; wipe(hall); if (loft.B.group.visible) { loft.A.group.visible = false; R.render(loft.group, eye2); loft.A.group.visible = true; loft.B.group.visible = false; R.render(bloom.mesh, eye2); R.render(loft.group, eye2); loft.B.group.visible = true; R.render(bloom.cold, eye2); for (const f of [fly, ...stay]) if (f.wall.visible) R.render(f.wall, eye2); } else R.render(none, eye2); R.setRenderTarget(null); R.autoClear = auto; }
+/** the hair, or the nose, that a flake has landed on */
+const seatOf = (id, i, t) => { const cub_ = id == 'cub' || id == 'nose', M = cub_ ? A : pack.by[id].A, g = M.group; if (id == 'nose') { point(A, g, ['head', [0.338, 0.382, 0]], v1); return [v1.x, v1.y + 0.002, v1.z + 0.020]; } const G_ = M.geometry.attributes; v2.set(0, 0, 0); for (let k = 0; k < 4; k++) { const w = G_.w.getComponent(i, k); if (w) v2.addScaledVector(v1.fromBufferAttribute(G_.position, i).applyMatrix4(M.bones[G_.k.getComponent(i, k)].m), w); } v2.applyMatrix4(g.matrixWorld); return [v2.x, v2.y + 0.004, v2.z + 0.006]; };
+/** the places on each wolf that face the sky and you, where snow would stay */
+function snowSeats() { const t = F + 12, s = seeing(), rn = rng(11); pack.set(t, X0, (q) => cub(Math.max(q, 0), [27, 3], s), [0, 0], s); stand(t); const out = {}; for (const id of ['father', 'mother', 'black', 'grey', 'cub']) { const M = id == 'cub' ? A : pack.by[id].A, N_ = M.geometry.attributes.normal, K_ = M.geometry.attributes.k, L_ = []; for (let n = 0; n < 9000 && L_.length < 40; n++) { const i = Math.floor(rn() * N_.count); v1.fromBufferAttribute(N_, i).transformDirection(M.bones[K_.getX(i)].m).transformDirection(M.group.matrixWorld); if (v1.y > 0.62 && v1.z > -0.25) L_.push(i); } out[id] = L_; } bloom.choose(out, seatOf); }
 /** One drawing. */
 function draw(t) {
   drawing = t;
   if (t >= C.pop && ghostAt == null) { const g = stand(C.sit + 1.02); paintSheet(ghost, g, C.sit + 1.02, true, true); ghostAt = 1; } else if (t < C.pop) ghostAt = null;
-  { const s = seeing(); pack.set(t, X0, (q) => cub(Math.max(q, 0), [27, 3], s), [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], s); } const a = stand(t); fly.set(t, X0); flecks.uni.t.value = t; flecks.set(t, X0, (q) => { const s = cub(q); return [s.x, s.y + lift(q), s.z]; }); skinOfWall(t, a); loft.set(t, t - HER, X0, [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], t < 0 ? clamp((t + PRE - 0.7) / 3.4) * 1.3 : 9, clamp((t + 0.75) / 0.25)); paintHall(); things(t, a);
+  { const s = seeing(); pack.set(t, X0, (q) => cub(Math.max(q, 0), [27, 3], s), [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], s); } const a = stand(t); flecks.uni.t.value = t; flecks.set(t, X0, (q) => { const s = cub(q); return [s.x, s.y + lift(q), s.z]; }); skinOfWall(t, a); loft.set(t, t - HER, X0, [clamp(pointer.sx / 36, -1, 1), clamp(pointer.sy / 16, -1, 1)], t < 0 ? clamp((t + PRE - 0.7) / 3.4) * 1.3 : 9, clamp((t + 0.75) / 0.25)); const bt = calm.matches && Math.abs(t - STILL) < 0.1 ? F + 7.5 : t; bloom.set(bt, bt < 0 ? clamp((bt + PRE - 0.7) / 3.4) * 1.3 : 9, X0); fly.set(bt, X0); for (const s of stay) s.set(bt, X0); /* a still picture shows the tree in flower */ paintHall(); things(t, a);
   const out = isOut(t), mb = pack.by.mother; A.body.visible = out; mb.A.body.visible = (mb.out?.out || 0) > 0; const wasOut = spot.visible; spot.visible = t > C.pop && t < C.visit + V.pull + 0.6; if (out) { const f = ss(C.pop + 0.2, C.floor + 0.05, t); spot.position.set(X0 + a.x + 0.02, 0.004, a.z - 0.02); spot.material.opacity = 0.62 * f * (1 - clamp(a.y * 3)) * (1 - ss(C.visit + V.pull, C.visit + V.pull + 0.5, t)); spot.rotation.z = ((a.yaw + 90) * Math.PI) / 180; }
   paintSheet(sheet, a, t, false, inWall(t));
   if (out || wasOut || fly.room.visible || football.visible) room.R.shadowMap.needsUpdate = true; api.count++; api.last = a;
@@ -123,7 +144,7 @@ function draw(t) {
 const slow = (q) => 0.5 - Math.sin(Math.asin(1 - 2 * q) / 3);
 function when(S, len, t, u) { const n = S.n, r = rng(5), sc = new Float32Array(n), id = [...Array(n).keys()]; for (let i = 0; i < n; i++) { const x = S.p(i, 0), y = S.p(i, 1); sc[i] = Math.hypot(x - 1.3, (y - 0.95) * 1.2) / 1.7 + [0, 0.14, 0.3, 0.44, 0.7][S.l(i)] + (r() - 0.5) * 0.12; u[i] = clamp(len[i] / (0.6 + S.r(i) * 34), 0.08, 0.5); } id.sort((a, b) => sc[a] - sc[b]).forEach((i, j) => (t[i] = 5.0 * slow(j / n))); }
 function hang(done) { const s = 0.80; snow = tiles.painting('snow', X0 - 1.0, 2.30, s, when); snow.wait0 = 0.35; tiles.hang([snow]); tiles.U.load.value = 1.0; tiles.start(done); }
-const HER = C.her; const CH = [['paint', -PRE, 'Painted'], ['look', 0, 'Wakes up'], ['shake', 6.75, 'Shakes'], ['run', 9.9, 'Runs'], ['glass', 16.9, 'The glass'], ['out', 20.7, 'Comes out'], ['books', C.visit + 0.2, 'The books'], ['shirt', C.visit + 6.4, 'The shirt'], ['ball', C.visit + 11.7, 'The football'], ['you', C.visit + 21.2, 'You'], ['howl', C.visit + 31, 'The howl'], ['home', C.visit + 37.4, 'Home'], ['macaw', HER - 0.9, 'The macaw'], ['leaves', HER + M.away - 0.2, 'Leaves'], ['back', HER + M.back - 0.3, 'Returns']], END = HER + 26;
+const HER = C.her; const CH = [['paint', -PRE, 'Painted'], ['look', 0, 'Wakes up'], ['flowers', F - 0.2, 'The flowers'], ['wings', F + L.tremble - 0.5, 'The butterfly'], ['snow', F + 8.4, 'Snow'], ['shake', C.shake - 0.15, 'Shakes'], ['run', C.bow - 0.1, 'Runs'], ['glass', C.up - 0.1, 'The glass'], ['out', C.pop - 0.25, 'Comes out'], ['books', C.visit + 0.2, 'The books'], ['shirt', C.visit + 6.4, 'The shirt'], ['ball', C.visit + 11.7, 'The football'], ['you', C.visit + 21.2, 'You'], ['howl', C.visit + 31, 'The howl'], ['home', C.visit + 37.4, 'Home'], ['macaw', HER - 0.9, 'The macaw'], ['leaves', HER + M.away - 0.2, 'Leaves'], ['back', HER + M.back - 0.3, 'Returns']], END = HER + 26;
 function jump(t, go = play) { now = t; drawn = null; play = go; if (t <= -PRE + 0.01) { tiles.hang([]); hang(false); } else if (snow.on || !snow.now) tiles.finish(); strip(); room.wake(1e6); }
 function strip() {
   $('#go').textContent = play ? 'Pause' : 'Play'; $('#time').max = END; const i = CH.findLastIndex((c) => now >= c[1] - 0.01); $$('#parts button').forEach((b, j) => b.setAttribute('aria-current', j == i));
@@ -134,11 +155,11 @@ document.addEventListener('click', (e) => { const b = e.target.closest('button')
 $('#time').addEventListener('input', (e) => jump(+e.target.value, false));
 /** Where to look. Left alone, it rests on the whole room, leans in as the eyes are painted, and steps back once the cub has settled. */
 const LEAN = [-5.4, HER + 24.6]; let mode = 'auto';
-function focus() { low = (tall() || mode != 'room') && now > C.visit - 0.4 && now < C.visit + 47.6 && follow_(now - C.visit + 0.35); high = now > HER - 1.6 && now < HER + 24.6; const n = tall() || mode == 'near' || (mode == 'auto' && now > LEAN[0] && now < LEAN[1]); if (n != near) { near = n; stage.classList.toggle('room', !near); } }
+function focus() { low = (tall() || mode != 'room') && now > C.visit - 0.4 && now < C.visit + 47.6 && follow_(now - C.visit + 0.35); tree = now > F - 0.5 && now < F + 9.15; high = now > HER - 1.6 && now < HER + 24.6; const n = tall() || mode == 'near' || (mode == 'auto' && now > LEAN[0] && now < LEAN[1]); if (n != near) { near = n; stage.classList.toggle('room', !near); } }
 $('#views').addEventListener('change', (e) => { mode = e.target.value; focus(); room.wake(1e6); });
 const names = (v) => (v < 18 ? 'Afternoon' : v < 45 ? 'Golden hour' : v < 62 ? 'Dusk' : 'Lamplight'), hour = (v) => { room.setT((hourNow = v / 100)); $('#light output').textContent = names(v); stage.classList.toggle('night', v > 50); room.wake(3000); };
 $('#hour').addEventListener('input', (e) => hour(+e.target.value));
-stage.addEventListener('pointermove', (e) => { if (!room) return; const r = stage.getBoundingClientRect(); pointer.on = true; pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
+stage.addEventListener('pointermove', (e) => { if (!room) return; const r = stage.getBoundingClientRect(); pointer.on = true; pointer.mouse = e.pointerType != 'touch'; pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
 stage.addEventListener('pointerleave', () => (pointer.on = false));
 function follow(dt) { let gx = 0, gy = 0; if (pointer.on) { const [a, b] = room.spot(X0 - 0.1, 0.55), [c] = room.spot(X0 + 0.9, 0.55), m = c - a; gx = clamp(((pointer.x - a) / m) * 34, -36, 30); gy = clamp(((b - pointer.y) / m) * 24, -15, 17); } const k = 1 - Math.exp(-dt * 7); pointer.sx += (gx - pointer.sx) * k; pointer.sy += (gy - pointer.sy) * k; }
 function hello() { const p = tall(), h = $('#hello'); if (near) return; const [a, b] = room.spot(p ? -2.08 : 0.98, 3.3), [c] = room.spot(p ? 2.02 : 2.5, 3.3), w = Math.max(150, c - a); h.style.width = w + 'px'; h.style.fontSize = Math.max(12, Math.min(17, W / 80, p ? 17 : w / 19)) + 'px'; h.style.transform = `translate(${p ? 20 : a}px,${Math.max(10, p ? room.spot(0, 3.34)[1] : b - 58)}px)`; }
@@ -146,7 +167,7 @@ function fit() {
   const a = stage.clientWidth, b = stage.clientHeight; if (!room || !a || !b || (a == W && b == H && tiles)) return; W = a; H = b; if (cam?.view?.enabled) cam.clearViewOffset(); view.x = view.y = 0.5; view.z = 0; room.S.inset = { l: 0, r: 0, t: 0, b: 0 }; room.size(W, H); room.snap(); settled = false;
   if (tiles) sheets();
 }
-const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn = null; settled = false; if (t > -3) tiles.finish(); return new Promise((r) => { api.fresh = 1; api.want = r; }); }, get now() { return now; }, C, view, seek(t) { now = t; play = false; drawn = null; }, set hold(v) { play = !v; }, get X0() { return X0; }, stand, draw, pointer, LIFT, get pack() { return pack; }, get loft() { return loft; }, V, get marks() { return marks; }, traced, get hall() { return hall; }, HER, get near() { return near; },
+const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn = null; settled = false; if (t > -3) tiles.finish(); return new Promise((r) => { api.fresh = 1; api.want = r; }); }, get now() { return now; }, C, view, seek(t) { now = t; play = false; drawn = null; }, set hold(v) { play = !v; }, get X0() { return X0; }, stand, draw, pointer, LIFT, get pack() { return pack; }, get loft() { return loft; }, V, get marks() { return marks; }, traced, G, stay: () => stay, get bloom() { return bloom; }, seatOf, get hall() { return hall; }, HER, get near() { return near; },
   low(t) { { const s = seeing(); pack.set(t, X0, (q) => cub(Math.max(q, 0), [27, 3], s), [0, 0], s); } const a = stand(t), P = (b) => point(A, A.body, [b, A.J[A.ix[b]].toArray()], v1).toArray(); const T_ = point(pack.by.mother.A, pack.by.mother.A.group, TEETH, v1).toArray(), S_ = point(A, A.group, SCRUFF, v1).toArray(); return { T_, S_, y: lowest(A, A.body), head: P('head'), hip: P('pelvis'), FL: P('handL'), a: [a.x, a.y, a.z, a.yaw] }; },
   /** how far each side of the cub is inside the picture, as shares of the picture: negative means cut */
   frame(t, m) { mode = m; now = t; focus(); const r = target(), f = 2 ** -r[2]; stand(t); const p = A.geometry.attributes.position, K = A.geometry.attributes.k, w = A.geometry.attributes.w; let a = 9, b = -9, c = 9, d = -9; for (let i = 0; i < p.count; i += 23) { v2.set(0, 0, 0); for (let k = 0; k < 4; k++) { const q = w.getComponent(i, k); if (q) v2.addScaledVector(v1.fromBufferAttribute(p, i).applyMatrix4(A.bones[K.getComponent(i, k)].m), q); } v2.applyMatrix4(A.body.matrixWorld); const [x, y] = flat(v2.x, v2.y, v2.z); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { l: (a - r[0]) / f + 0.5, r: 0.5 - (b - r[0]) / f, t: (c - r[1]) / f + 0.5, b: 0.5 - (d - r[1]) / f }; } });
@@ -159,14 +180,14 @@ const api = (window.__lab = { count: 0, shot(t) { now = t; play = false; drawn =
     const render = room.R.render.bind(room.R); room.R.render = (s, c) => { if (!cam && c.isPerspectiveCamera && s == room.sleeves[0].parent) cam = c; render(s, c); };
     fit(); await room.prepare(); const scene = room.sleeves[0].parent; bin = b1;
     tiles = createTiles(room, bank, bin, { x: X0 - 1.06, y: 0.0, w: 2.0, h: 2.35, ppm: 1000 });
-    A = createActor(b2, meta, { lids: [0.34, 0.02, 0.10, 1], mouth: [0.2915, 0.351, 0.030, 0.021, 0.024] }); pose = createRig(A); A.uni.ink.value = 1.42; shade = createShade(); fly = createFly(); flecks = createFlecks(); under = new T.Scene(); under.add(shade.m); pack = createPack({ cub: [b2, meta], wolf: [b3, meta3] }); loft = createLoft({ macaw: [b4, meta4], limb: [b5, meta5] }); pack.bird = () => loft.seen; breath = [createBreath(), createBreath()]; shades = pack.all.map(() => { const s = createShade(), scene = new T.Scene(); scene.add(s.m); return { ...s, scene }; });
+    A = createActor(b2, meta, { lids: [0.20, 0.02, 0.07, 1], mouth: [0.2915, 0.351, 0.030, 0.021, 0.024] }); pose = createRig(A); A.uni.ink.value = 1.42; shade = createShade(); fly = createFly(); flecks = createFlecks(); under = new T.Scene(); under.add(shade.m); pack = createPack({ cub: [b2, meta], wolf: [b3, meta3] }); loft = createLoft({ macaw: [b4, meta4], limb: [b5, meta5] }); pack.bird = () => loft.seen; { loft.sway(0, -HER, X0); bloom = createBloom({ limb: loft.B, group: loft.B.group, meta: meta5, X0 }); loft.leaf = bloom.leaf; fly.before = firstFlight(bloom, X0, PINE); stay = [0, 1].map((j) => { const f = createFly(), go = stayer(bloom, j); f.set = (t) => { const b = j ? go(t) : guest(t, go(t)); f.wall.visible = !!b; f.room.visible = false; if (b) { f.before = () => b; f.pose(t, b); } }; return f; }); loft.watch = watch; } breath = [createBreath(), createBreath()]; shades = pack.all.map(() => { const s = createShade(), scene = new T.Scene(); scene.add(s.m); return { ...s, scene }; });
     // a body in the room also takes the light away from the floor just under it
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#999'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     spot = new T.Mesh(new T.PlaneGeometry(0.46, 0.62), new T.MeshBasicMaterial({ color: 0, alphaMap: new T.CanvasTexture(cv), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); spot.rotation.x = -Math.PI / 2; spot.visible = false;
     football = new T.Mesh(room.keep.ball.geometry, (inked = markBall(room.keep.ball.material)).m); football.castShadow = football.receiveShadow = true; football.visible = false; under2 = new T.Mesh(new T.PlaneGeometry(0.30, 0.26), spot.material.clone()); under2.rotation.x = -Math.PI / 2; under2.visible = false;
     tracks = createTracks(); pane = createPane(); pane.touch = touch; const mother = pack.by.mother.A.body; mother.visible = false; scene.add(football, under2, pane.m, mother); await room.keep.ready; marks = createMarks({ scene, X0, skip: [A.body, mother, football, under2, pane.m, fly.room, flecks.room, spot], shirt: room.keep.soak }); scene.add(marks.mesh);
     A.body.visible = false; fly.room.visible = flecks.room.visible = false; scene.add(A.body, fly.room, flecks.room, spot); await room.R.compileAsync?.(scene, cam ?? eye ?? new T.PerspectiveCamera()).catch(() => {});
-    sheets(); mode = $('#views input:checked').value; focus(); stage.classList.toggle('room', !near); hang(calm.matches); if (calm.matches) { play = false; now = STILL; }
+    snowSeats(); sheets(); mode = $('#views input:checked').value; focus(); stage.classList.toggle('room', !near); hang(calm.matches); if (calm.matches) { play = false; now = STILL; }
     new ResizeObserver(fit).observe(stage); hour(+$('#hour').value); let was = performance.now(), said = 0; Object.assign(api, { room, tiles, A, fly, get sheet() { return sheet; } });
     let tick = [], lastF = 0; room.onframe = () => {
       { const n = performance.now(); if (lastF) tick.push(n - lastF); lastF = n; if (tick.length >= 90) { const m = [...tick].sort((a, b) => a - b)[45]; $('#fps').textContent = Math.round(1000 / m) + ' frames a second'; tick = []; } }

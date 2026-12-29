@@ -1,7 +1,7 @@
 // The small things around the cub: its shadow on the snow, a butterfly, and what flies off when it shakes.
 import * as T from 'three';
 import { PAINT } from '../actor.js';
-import { CUES as C } from '../acts.js';
+import { CUES as C, at as when } from '../acts.js';
 import { track } from '../rig.js';
 import { PANE, V, body, STEPS } from '../visit.js';
 import { cub as cubAt } from '../acts.js';
@@ -22,20 +22,26 @@ export function createShade() { // a few wet strokes of blue under the cub: the 
 
 // the shoulder seam of the number 9, measured on the cloth itself (its highest point there), and half a body's thickness
 const PERCH = [-.462, .872 + .007, .366], TROPHY = [-.835, 1.640, .080], S0 = C.visit + 11.32;
+/** the top of the right-hand pine, where it waits for the snow to stop */
+export const PINE = [.699, 1.80, -.70];
 /** A blue morpho: blue above, brown beneath, so that in flight it flashes and vanishes. */
 export function createFly() {
-  const uni = { t: { value: 0 }, p: { value: new T.Vector3() }, flap: { value: 0 }, turn: { value: 0 }, big: { value: 1 }, show: { value: 1 } }, g = new T.PlaneGeometry(2, 1, 8, 1);
-  const two = pair(g, `uniform vec3 p;uniform float flap,turn,big;vec3 place(vec3 q){float s=sign(q.x),a=abs(q.x);vec3 w=vec3(q.x*cos(flap),q.y+.05*a,a*sin(flap));K=s;float c=cos(turn),d=sin(turn);w.yz=mat2(.62,-.78,.78,.62)*w.yz;w.xz=mat2(c,-d,d,c)*w.xz;return p+w*.075*big;}`,
+  const uni = { t: { value: 0 }, p: { value: new T.Vector3() }, flap: { value: 0 }, turn: { value: 0 }, big: { value: 1 }, lean: { value: .9 }, show: { value: 1 } }, g = new T.PlaneGeometry(2, 1, 8, 1);
+  const two = pair(g, `uniform vec3 p;uniform float flap,turn,big,lean;vec3 place(vec3 q){float s=sign(q.x),a=abs(q.x);vec3 w=vec3(q.x*cos(flap),q.y+.05*a,a*sin(flap));K=s;float c=cos(turn),d=sin(turn);w.yz=mat2(cos(lean),-sin(lean),sin(lean),cos(lean))*w.yz;w.xz=mat2(c,-d,d,c)*w.xz;return p+w*.075*big;}`,
     `vec2 q=vec2(abs(u.x*2.-1.),u.y*2.-1.);float an=atan(q.y,q.x),r=length(q*vec2(1.,1.));float w=an>-.12?.98*(.62+.38*cos((an-.42)*1.9)):.80*(.60+.40*cos((an+.80)*2.4));w=max(w,.10);float d=r/w;a=smoothstep(1.02,.94,d);if(q.x<.055&&abs(q.y)<.42)a=1.;float vein=.12*sin(an*22.);bool top=gl_FrontFacing;
      c=top?mix(vec3(.62,.0,.04),vec3(1.25,.05,.7),smoothstep(.66,.88,d))+vein*vec3(1.,0.,.3):mix(vec3(.10,.55,.42),vec3(.35,.5,.8),smoothstep(.6,.95,d))+vein*.7;if(top&&d>.84&&d<.94&&sin(an*14.)>.6)c=vec3(.05,0.,0.);if(q.x<.055&&abs(q.y)<.42)c=vec3(1.1,.1,.9);`, uni);
   // it has a shadow too, or it would seem to float
-  two.room.castShadow = true; two.room.customDepthMaterial = new T.ShaderMaterial({ uniforms: uni, side: 2, vertexShader: 'varying vec2 u;varying float K;uniform float t;uniform vec3 p;uniform float flap,turn,big;vec3 place(vec3 q){float s=sign(q.x),a=abs(q.x);vec3 w=vec3(q.x*cos(flap),q.y+.05*a,a*sin(flap));float c=cos(turn),d=sin(turn);w.yz=mat2(.62,-.78,.78,.62)*w.yz;w.xz=mat2(c,-d,d,c)*w.xz;return p+w*.075*big;}void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(place(position),1.);}', fragmentShader: '#include <packing>\nvarying vec2 u;void main(){vec2 q=vec2(abs(u.x*2.-1.),u.y*2.-1.);float an=atan(q.y,q.x),w=an>-.12?.98*(.62+.38*cos((an-.42)*1.9)):.80*(.60+.40*cos((an+.80)*2.4));if(length(q)>max(w,.10))discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}' });
+  two.room.castShadow = true; two.room.customDepthMaterial = new T.ShaderMaterial({ uniforms: uni, side: 2, vertexShader: 'varying vec2 u;varying float K;uniform float t;uniform vec3 p;uniform float flap,turn,big,lean;vec3 place(vec3 q){float s=sign(q.x),a=abs(q.x);vec3 w=vec3(q.x*cos(flap),q.y+.05*a,a*sin(flap));float c=cos(turn),d=sin(turn);w.yz=mat2(cos(lean),-sin(lean),sin(lean),cos(lean))*w.yz;w.xz=mat2(c,-d,d,c)*w.xz;return p+w*.075*big;}void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(place(position),1.);}', fragmentShader: '#include <packing>\nvarying vec2 u;void main(){vec2 q=vec2(abs(u.x*2.-1.),u.y*2.-1.);float an=atan(q.y,q.x),w=an>-.12?.98*(.62+.38*cos((an-.42)*1.9)):.80*(.60+.40*cos((an+.80)*2.4));if(length(q)>max(w,.10))discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}' });
   // where it goes: x, y, z from the cub's own mark
-  const X = [[8.3, 1.0], [8.95, -.42, 'out'], [9.4, -.24], [9.9, -.36], [10.6, -.16], [11.2, -.30], [11.9, .34], [12.7, 1.02], [13.4, .92], [14.2, .22], [14.78, -.06], [15.5, .10], [16.3, -.05], [17.4, -.45], [18.2, PERCH[0]], [S0, PERCH[0]], [S0 + .5, -.30, 'out'], [S0 + 1.6, -.95], [S0 + 2.9, TROPHY[0]]],
-    Y = [[8.3, 1.55], [8.95, .66, 'out'], [9.4, .40], [9.9, .52], [10.6, .30], [11.2, .44], [11.9, .62], [12.7, .52], [13.4, .60], [14.2, .52], [14.78, .56], [15.5, .82], [16.3, .98], [17.4, 1.0], [18.2, PERCH[1]], [S0, PERCH[1]], [S0 + .5, 1.12, 'out'], [S0 + 1.6, 1.42], [S0 + 2.9, TROPHY[1]]],
-    Z = [[8.3, -.7], [8.95, -.42], [10.6, -.24], [11.2, -.6], [12.7, -3.0], [13.4, -2.7], [14.2, -.9], [14.78, .02, 'line'], [15.5, .34, 'out'], [16.3, .42], [17.4, .36], [18.2, PERCH[2]], [S0, PERCH[2]], [S0 + .5, .50, 'out'], [S0 + 1.6, .42], [S0 + 2.9, TROPHY[2]]];
-  return { ...two, uni, set(t, X0) {
-    const on = t > 8.3; two.wall.visible = on && t < 14.95; two.room.visible = on && t > 14.6; if (!on) return; const still = ss(18, 18.3, t) * (1 - ss(S0 - .1, S0, t)) + ss(S0 + 2.8, S0 + 3.0, t), beat = still < .5 ? sin(t * 2 * Math.PI * 5.1) * .95 + .35 : .55 + .75 * Math.max(0, sin(t * 1.3)) ** 3, wob = (1 - still);
+  const own = (K) => K.map(([t, ...r]) => [when(t), ...r]); // these are on the cub's own clock
+  const X = [...own([[7.45, PINE[0]], [7.95, .42], [8.35, -.02], [8.95, -.42, 'soft'], [9.4, -.24], [9.9, -.36], [10.6, -.16], [11.2, -.30], [11.9, .34], [12.7, 1.02], [13.4, .92], [14.2, .22], [14.78, -.06], [15.5, .10], [16.3, -.05], [17.4, -.45], [18.2, PERCH[0]]]), [S0, PERCH[0]], [S0 + .5, -.30, 'out'], [S0 + 1.6, -.95], [S0 + 2.9, TROPHY[0]]],
+    Y = [...own([[7.45, PINE[1]], [7.75, 1.86], [8.35, 1.16], [8.95, .66, 'soft'], [9.4, .40], [9.9, .52], [10.6, .30], [11.2, .44], [11.9, .62], [12.7, .52], [13.4, .60], [14.2, .52], [14.78, .56], [15.5, .82], [16.3, .98], [17.4, 1.0], [18.2, PERCH[1]]]), [S0, PERCH[1]], [S0 + .5, 1.12, 'out'], [S0 + 1.6, 1.42], [S0 + 2.9, TROPHY[1]]],
+    Z = [...own([[7.45, PINE[2]], [8.95, -.42], [10.6, -.24], [11.2, -.6], [12.7, -3.0], [13.4, -2.7], [14.2, -.9], [14.78, .02, 'line'], [15.5, .34, 'out'], [16.3, .42], [17.4, .36], [18.2, PERCH[2]]]), [S0, PERCH[2]], [S0 + .5, .50, 'out'], [S0 + 1.6, .42], [S0 + 2.9, TROPHY[2]]];
+  const LEAVE = when(7.45), IN = when(14.95), OUT = when(14.6), sat = when(18), sat2 = when(18.3);
+  /** `before(t)`: where it is while it still belongs to the tree: { p, flap, turn, still, big } */
+  return { ...two, uni, before: null, pose(t, b) { const w = 1 - b.still, z = b.flap ?? sin(t * 2 * Math.PI * 5.1) * .95 + .35; uni.big.value = b.big; uni.lean.value = b.lean ?? .9; uni.p.value.set(b.p[0] + w * .014 * sin(t * 13), b.p[1] + w * (.018 * sin(t * 2 * Math.PI * 5.1 + 1.2) + .010 * sin(t * 7)), b.p[2]); uni.flap.value = z; uni.turn.value = b.turn; }, set(t, X0) {
+    const b = t < LEAVE ? this.before?.(t) : null; two.wall.visible = t < LEAVE ? !!b : t < IN; two.room.visible = t > OUT; if (t < LEAVE && !b) return; if (b) return this.pose(t, b); uni.big.value = 1; uni.lean.value = .9;
+    const still = ss(sat, sat2, t) * (1 - ss(S0 - .1, S0, t)) + ss(S0 + 2.8, S0 + 3.0, t), beat = still < .5 ? sin(t * 2 * Math.PI * 5.1) * .95 + .35 : .55 + .75 * Math.max(0, sin(t * 1.3)) ** 3, wob = (1 - still);
     uni.p.value.set(X0 + track(X, t) + wob * .018 * sin(t * 13), track(Y, t) + wob * (.022 * sin(t * 2 * Math.PI * 5.1 + 1.2) + .012 * sin(t * 7)), track(Z, t)); uni.flap.value = beat; uni.turn.value = still > .5 ? .5 : .7 * sin(t * 2.1) - .3;
   }, at: (t) => [track(X, t), track(Y, t), track(Z, t)] };
 }

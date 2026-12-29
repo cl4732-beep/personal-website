@@ -3,6 +3,7 @@ import * as T from 'three';
 import { createActor } from './actor.js';
 import { createBird, PERCH } from './bird.js';
 import { track } from './rig.js';
+import { gust } from './bloom.js';
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, exp = Math.exp, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (a, b, t) => { t = clamp((t - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
 const h = (n) => { const q = Math.sin(n * 127.1 + 9.1) * 43758.5453; return q - Math.floor(q); };
 /** when, on her own clock */
@@ -25,10 +26,10 @@ const load = (t) => { const on = t < M.go || t >= M.touch ? 1 : 0; return on + G
 
 export function createLoft({ macaw, limb }) {
   const A = createActor(...macaw), pose = createBird(A, macaw[1]), B = createActor(...limb), lm = limb[1], group = new T.Group(); A.uni.glass.value.set(0, 0, 0, 0); B.uni.glass.value.set(0, 0, 0, 0); A.uni.ink.value = 0.98; B.uni.ink.value = 0.92; A.group.scale.setScalar(K); B.group.children.slice(-2).forEach((e) => (e.visible = false));
-  const Z = new T.Vector3(0, 0, 1), one = new T.Vector3(1, 1, 1), q = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), ax = new T.Vector3(), v = new T.Vector3(), SEAT = new T.Vector3(0, 0.0597, -0.0105); let at = [0, 0, 0], X0 = 0;
+  const Z = new T.Vector3(0, 0, 1), one = new T.Vector3(1, 1, 1), part = new T.Vector3(1, 1, 1), q = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), ax = new T.Vector3(), v = new T.Vector3(), SEAT = new T.Vector3(0, 0.0597, -0.0105); let at = [0, 0, 0], X0 = 0;
   group.add(B.group, A.group);
-  function bough(t, w) { const b = load(w) ; for (let i = 0; i < lm.limb; i++) { const p = lm.parent[i], J = B.J[i], o = B.bones[i]; o.a = (p < 0 ? 0 : B.bones[p].a) + (b - 1) * [0.2, 0.5, 0.9, 1.1, 0.8, 0.6, 0.5][i]; o.p.copy(J); if (p >= 0) o.p.applyMatrix4(B.bones[p].m); q.setFromAxisAngle(Z, (o.a * PI) / 180); o.m.compose(o.p, q, one).multiply(m1.makeTranslation(-J.x, -J.y, -J.z)); }
-    lm.leaf.forEach(([d, L], j) => { const i = lm.limb + j, p = lm.parent[i], J = B.J[i], o = B.bones[i], w0 = w - 0.10 - 0.06 * h(j), fl = (load(w) - load(w0)) * 26 + (load(w0) - load(w0 - 0.12)) * 18, gust = 3.2 * sin(t * (0.9 + 0.5 * h(j)) + j * 2.1) * (0.4 + 0.6 * ss(0.2, 0.9, sin(t * 0.37 + J.x * 3))); o.p.copy(J).applyMatrix4(B.bones[p].m); ax.set(-d[1], d[0], 0).normalize(); ax.set(0, 0, 1).cross(v.set(...d)).normalize(); q.setFromAxisAngle(ax, ((fl * 1.4 + gust) * PI) / 180).multiply(q2.setFromAxisAngle(Z, ((B.bones[p].a + fl * 0.5 * Math.sign(d[0] || 1) + gust * 0.4) * PI) / 180)); o.m.compose(o.p, q, one).multiply(m1.makeTranslation(-J.x, -J.y, -J.z)); }); B.upload(); }
+  function bough(t, w, leaf) { const wind = gust(t), b = load(w) + wind * (0.55 * sin(t * 5.2) - 0.5); for (let i = 0; i < lm.limb; i++) { const p = lm.parent[i], J = B.J[i], o = B.bones[i]; o.a = (p < 0 ? 0 : B.bones[p].a) + (b - 1) * [0.2, 0.5, 0.9, 1.1, 0.8, 0.6, 0.5][i]; o.p.copy(J); if (p >= 0) o.p.applyMatrix4(B.bones[p].m); q.setFromAxisAngle(Z, (o.a * PI) / 180); o.m.compose(o.p, q, one).multiply(m1.makeTranslation(-J.x, -J.y, -J.z)); }
+    lm.leaf.forEach(([d, L], j) => { const i = lm.limb + j, p = lm.parent[i], J = B.J[i], o = B.bones[i], w0 = w - 0.10 - 0.06 * h(j), fl = (load(w) - load(w0)) * 26 + (load(w0) - load(w0 - 0.12)) * 18, gust = 3.2 * sin(t * (0.9 + 0.5 * h(j)) + j * 2.1) * (0.4 + 0.6 * ss(0.2, 0.9, sin(t * 0.37 + J.x * 3))) + wind * (13 * sin(t * (9 + 4 * h(j)) + j) - 12); part.setScalar(Math.max(0.001, leaf ? leaf(j, t) : 1)); o.p.copy(J).applyMatrix4(B.bones[p].m); ax.set(-d[1], d[0], 0).normalize(); ax.set(0, 0, 1).cross(v.set(...d)).normalize(); q.setFromAxisAngle(ax, ((fl * 1.4 + gust) * PI) / 180).multiply(q2.setFromAxisAngle(Z, ((B.bones[p].a + fl * 0.5 * Math.sign(d[0] || 1) + gust * 0.4) * PI) / 180)); o.m.compose(o.p, q, part).multiply(m1.makeTranslation(-J.x, -J.y, -J.z)); }); B.upload(); }
   /** what she does when she does nothing: every few seconds one thing, never the same twice running */
   const GAZE = [[SIDE, -4, -9], [SIDE + 8, -8, -32], [-112, -52, 0], [-52, 2, 8], [SIDE - 6, 12, -14], [-128, -30, 18], [-212, 0, 0]];
   /** never quite still: the head corrects itself, the weight goes from foot to foot, the breath lifts the back */
@@ -74,9 +75,13 @@ export function createLoft({ macaw, limb }) {
     A, B, group, M, uni: A.uni, get at() { return at; },
     /** where she appears in the picture, brought forward: the pack looks up at her without turning its faces away from you */
     get seen() { const k = EYE[2] / (EYE[2] - at[2]); return [EYE[0] + (at[0] - EYE[0]) * k, clamp(EYE[1] + (at[1] - EYE[1]) * k, 2.0, 2.5), 1.7]; },
+    leaf: null, watch: null,
+    /** the bones first, because the flowers hang from them */
+    sway(t, w, x0) { X0 = x0; const p0 = place(PU, PV, PD); B.group.position.set(X0 + p0[0] - SEAT.x * 1, p0[1] - SEAT.y - 0.030, p0[2] - SEAT.z); B.group.scale.setScalar(1.0); bough(t, w, this.leaf); B.group.updateMatrixWorld(true); },
     set(t, w, x0, you, made, alive) { // t: the clock of the picture, w: her own clock
-      X0 = x0; const p0 = place(PU, PV, PD); B.group.position.set(X0 + p0[0] - SEAT.x * 1, p0[1] - SEAT.y - 0.030, p0[2] - SEAT.z); B.group.scale.setScalar(1.0); bough(t, w); B.group.updateMatrixWorld(true); seat.copy(SEAT).applyMatrix4(B.bones[3].m).applyMatrix4(B.group.matrixWorld);
+      this.sway(t, w, x0); const p0 = place(PU, PV, PD); seat.copy(SEAT).applyMatrix4(B.bones[3].m).applyMatrix4(B.group.matrixWorld);
       const P = act(w, you); if (t < 0) { Object.assign(P, HOME, { open: 1 }); }
+      const W = this.watch?.(t); if (W && W.k > 0 && !P.fly) { const dx = W.p[0] - (X0 + p0[0] - 0.01), dy = W.p[1] - (p0[1] + 0.20), dz = W.p[2] - p0[2] + 0.10; let a = (Math.atan2(-dz, dx) * 180) / PI; if (a > 60) a -= 360; let y = clamp(a, -214, -40); if (y > -122 && y < -60) y = y > -92 ? -60 : -122; const vv = clamp((Math.atan2(dy, Math.hypot(dx, dz)) * 180) / PI, -56, 34); P.hy = mix(P.hy, y, W.k); P.hp = mix(P.hp, vv, W.k); P.hr = mix(P.hr, W.hr || 0, W.k); P.long = Math.max(P.long || 0, 0.22 * W.k); P.jaw = Math.max(P.jaw || 0, W.jaw || 0); if (W.shut) P.open = 0; }
       if (P.fly) { const f = P.fly; P.tuck > 0.99 ? A.group.position.set(X0 + f[0], f[1], f[2]) : A.group.position.set(X0 + f[0], f[1], f[2]); if (P.tuck < 1) { v.copy(seat).sub(A.group.position).divideScalar(K); P.gx = 0; P.reach = v; } } else A.group.position.set(seat.x, seat.y + 0.026 * K, seat.z);
       pose(P); A.group.updateMatrixWorld(true); at = P.fly ? P.fly : [p0[0], p0[1] + 0.2, p0[2]]; const mb = made > 5 ? 9 : Math.min(1.3, made * 2.2), ma = made > 5 ? 9 : Math.max(0, (made - 0.45) / 0.85) * 1.3; A.uni.made.value = ma; B.uni.made.value = mb; A.group.visible = ma > 0; B.group.visible = mb > 0; A.group.children.slice(-2).forEach((e) => (e.visible = ma > 1)); A.eyes.forEach((e) => (e.u.alive.value = alive));
     },

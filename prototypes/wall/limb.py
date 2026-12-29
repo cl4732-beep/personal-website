@@ -44,7 +44,27 @@ def leaf(i,p,e,sg,L):
             for w0 in(-.5,0,.5): # three veins that run the whole length, as this tree has
                 u=np.linspace(.02,.80,7);q=p+d*(u*L)[:,None]+s*(w0*wd(u))[:,None]+sag(u)+nr*.0016;u2=u+.13;q2=p+d*(u2*L)[:,None]+s*(w0*wd(u2))[:,None]+sag(u2)+nr*.0016;D=q2-q;l=np.linalg.norm(D,axis=1);Q.append(np.c_[q,np.tile(nr,(7,1)),D/l[:,None],l*1.25,0*u+(.0011 if w0==0 else .0008),0*u,0*u+(1.05 if w0==0 else .86),0*u+.1,0*u+.2,0*u+1,0*u+1.5,rng.random(7),np.tile(A(b,0,0,0),(7,1)),np.tile(A(1.,0,0,0),(7,1))])
 for q in SP: leaf(*q)
+# ---- the flowering wood, added after everything else so that the old leaves stay exactly as they were
+SITE=[];SP2=[]
+def twig(u0,e,r0,bend=.02,n=34,leaves=((.34,-1),(.34,1),(.66,1))):
+    p0=path(np.array(u0));e=A(*e);L=np.linalg.norm(e);side=norm(np.cross(e,A(0,0,1)));pf=lambda u:p0+e*np.asarray(u)[...,None]+side*bend*(np.sin(np.asarray(u)*3))[...,None];i=min(int(u0*NB),NB-1);kw=lambda u:(np.tile(A(i,0,0,0),(len(u),1)),np.tile(A(1.,0,0,0),(len(u),1)));rf=lambda u:r0*(1-.6*u);tube(pf,rf,10,6,kw);bark(pf,rf,n,kw,.03)
+    for t,sg in leaves: SP2.append((i,pf(np.array(t)),norm(pf(np.array(t+.05))-pf(np.array(t))),sg,.105+.04*rng.random()))
+    return i,pf,e
+def stalk(i,p,d,L,n,big,kind,lag=0.): # a short green stem, and the place where the flower sits
+    d=norm(A(*d));q=p+d*L;kw=lambda u:(np.tile(A(i,0,0,0),(len(u),1)),np.tile(A(1.,0,0,0),(len(u),1)));pf=lambda u:p+d*L*np.asarray(u)[...,None]+A(0,0,.006)*np.sin(np.asarray(u)*np.pi)[...,None];tube(pf,lambda u:.0022+0*u,4,5,kw);bark(pf,lambda u:.0022+0*u,8,kw,.018);n=norm(A(*n));SITE.append([i]+[round(float(v),5) for v in(*q,*n)]+[big,kind])
+old=lambda k:(lambda u0,e,r0:(min(int(u0*NB),NB-1),lambda u:path(np.array(u0))+A(*e)*np.asarray(u)[...,None]+A(0,.02,0)*(np.sin(np.asarray(u)*3))[...,None],e))(*TW[k])
+up=twig(.235,(.035,.165,.05),.0058,.015);down=twig(.262,(-.012,-.235,.075),.0052,-.022,46,((.25,-1),(.25,1),(.52,-1),(.60,1),(.84,-1)));low=twig(.175,(.055,-.120,.06),.0046,.012,30,((.5,-1),(.55,1)))
+T_=lambda b,t:b[1](np.array(t))
+# kind 0 opens, 1 stays a bud until its turn comes, 2 becomes the butterfly
+for b,t,d,L,n,big,kind in[(down,1.,(-.2,-1,.6),.022,(-.22,-.10,1),1.06,2),(down,.80,(.9,-.1,.5),.030,(.55,.10,.9),.92,0),(down,.56,(-1,-.2,.6),.034,(-.75,.15,.8),.90,0),(down,.95,(1,-.7,.3),.036,(.5,-.5,.7),.8,1),(down,.40,(1,.1,.5),.030,(.6,.3,.7),.84,1),
+ (up,1.,(.1,1,.4),.016,(.10,.35,1),1.04,0),(up,.72,(1,.2,.5),.034,(.75,.25,.75),.92,0),(up,.80,(-1,.5,.3),.034,(-.65,.45,.7),.95,0),(up,1.,(-.6,1,-.1),.050,(-.4,.8,.4),.8,1),(up,.45,(-1,.1,.6),.026,(-.5,.0,.9),.86,1),
+ (low,1.,(.5,-1,.5),.016,(.35,-.20,1),.98,0),(low,.62,(-.9,-.6,.6),.024,(-.45,-.35,.9),.88,2),(low,1.,(1,-.1,.1),.034,(.8,.1,.5),.8,1),
+ (old(0),1.,(-.2,1,.5),.018,(-.20,.35,1),1.02,0),(old(0),.72,(1,.3,.5),.032,(.60,.30,.8),.94,0),(old(0),1.,(-1,.3,.1),.036,(-.7,.4,.5),.8,1),
+ (old(4),1.,(.3,1,.5),.016,(.25,.40,1),.96,0),(old(4),.70,(-1,.2,.6),.028,(-.4,.2,.9),.9,2),
+ (old(1),1.,(-.5,-1,.6),.016,(-.30,-.20,1),1.04,0),(old(1),.66,(1,-.7,.5),.026,(.3,-.45,.9),.86,1),(old(1),.78,(-1,.35,.5),.028,(-.7,.25,.8),.84,1),
+ (old(2),1.,(-.2,1,.4),.014,(-.1,.3,1),.96,0),(old(5),1.,(-1,.3,.5),.016,(-.35,.15,1),1.,0),(old(5),.7,(.1,1,.3),.026,(.1,.7,.7),.84,1),(old(3),1.,(-.5,-1,.5),.016,(-.2,-.3,1),.92,0)]: stalk(b[0],T_(b,t),d,L,n,big,kind)
+for q in SP2: leaf(*q)
 V,Nn,K,W,T,Q=[np.concatenate(q) for q in(V,Nn,K,W,T,Q)];F=np.array(F);N=[b[0] for b in B];J=np.array([b[2] for b in B]);print('bones',len(B),'leaves',len(LEAF),'verts',len(V),'strokes',len(Q))
 b=lambda a,t:np.asarray(a).astype(t).tobytes();sh=lambda a:b(np.round(np.clip(a,-1,1)*32000),'<i2');by=lambda a,k=1.:b(np.clip(np.round(np.asarray(a)*255/k),0,255),'u1');nb=lambda a:b(np.round(np.clip(a,-1,1)*127),'i1')
 out=b''.join([struct.pack('<4I',len(V),len(F),len(Q),0),sh(V),b(F,'<u2'),sh(Q[:,:3]),b(np.clip(np.round(Q[:,9:12]*A(1e6,8e6,3e4)/A(5,5,1)),0,65535),'<u2'),nb(Nn),by(T,1.3),b(K,'u1'),by(W),nb(Q[:,3:9]),by(Q[:,12:16],1.3),by(Q[:,16:17],2.4),by(Q[:,17:18]),b(Q[:,18:22],'u1'),by(Q[:,22:26])])
-out+=b'\0'*(-len(out)%4);open('limb.bin','wb').write(out);json.dump(dict(names=N,parent=[int(q[1]) for q in B],joint=J.tolist(),eye=[0,0,0],eyen=[0,0,1],k=5,limb=NB,leaf=LEAF,bird=1),open('limb.json','w'));print(len(out),len(zlib.compress(out,9)))
+out+=b'\0'*(-len(out)%4);open('limb.bin','wb').write(out);json.dump(dict(names=N,parent=[int(q[1]) for q in B],joint=J.tolist(),eye=[0,0,0],eyen=[0,0,1],k=5,limb=NB,leaf=LEAF,site=SITE,bird=1),open('limb.json','w'));print(len(out),len(zlib.compress(out,9)))

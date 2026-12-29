@@ -10,8 +10,11 @@ export function bound(p, big = 1) {
   P.FL = foot(0.085, 0.135, 0, 0.085); P.FR = foot(0.085, 0.130, -0.55, 0.080); P.HL = foot(-0.115, 0.150, 2.7, 0.075); P.HR = foot(-0.115, 0.145, 2.35, 0.070); P.hkL = 14 + 20 * cos(f + 2.9); P.hkR = 14 + 20 * cos(f + 2.6);
   P.ry = (0.022 + 0.034 * sin(f + 0.5)) * big; const flex = cos(f + 2.7) * 15 * big, rock = 8 * sin(f + 0.35) * big; P.pel = rock + flex * 0.75; P.spi = rock; P.che = rock - flex * 0.65; P.nec = rock * 0.5 - 12; P.hp = rock * 0.35 - 2; P.eL = P.eR = 22 + 12 * sin(f + 1); P.foldR = 35 + 30 * sin(f + 0.4); P.ta = 38 + 16 * sin(f - 0.8); P.tc = 10 * sin(f - 1.4); return P;
 }
-export const CUES = { wake: 0, look: 1.0, you: 2.2, tilt: 3.1, shake: 6.9, see: 8.6, bow: 10.0, go: 11.35, turn: 12.75, back: 13.45, bonk: 14.75, sit: 15.2, up: 17.0, paw: 18.35, head: 19.3, stuck: 20.0, pop: 20.95, floor: 21.6, dry: 22.7, visit: 27.4, home: 71.1, her: 78, end: 27.0 };
-const C = CUES;
+const C = { wake: 0, look: 1.0, you: 2.2, tilt: 3.1, shake: 6.9, see: 8.6, bow: 10.0, go: 11.35, turn: 12.75, back: 13.45, bonk: 14.75, sit: 15.2, up: 17.0, paw: 18.35, head: 19.3, stuck: 20.0, pop: 20.95, floor: 21.6, dry: 22.7, visit: 27.4, home: 71.1, her: 78, end: 27.0 }; // the cub's own clock
+/** The flowers open while the cub waits: everything after CUT happens SNOW seconds later. */
+const CUT = 6.7, SNOW = 17;
+export const at = (t) => (t > CUT ? t + SNOW : t);
+export const CUES = { ...Object.fromEntries(Object.entries(C).map(([k, v]) => [k, at(v)])), flowers: CUT };
 // ---- the head, first at everything
 const HY = [[0, -6], [.95, -6], [1.0, -34, 'hold'], [1.45, -31, 'snap'], [2.2, -31], [2.62, 27, 'snap'], [5.0, 27], [5.4, 24, 'snap'], [6.8, 24], [8.6, 6], [8.95, -22, 'snap'], [9.35, -14, 'snap'], [9.7, -2, 'snap'], [10.0, 6]];
 const HP = [[0, -9], [.12, -9], [.5, 1, 'snap'], [1.0, 1], [1.4, 6, 'snap'], [2.2, 5], [2.6, 3, 'snap'], [6.8, 2], [6.9, -8, 'snap'], [8.2, 0], [8.6, 1], [8.95, 13, 'snap'], [9.35, 7, 'snap'], [9.7, 11, 'snap'], [10.0, 12]];
@@ -52,6 +55,23 @@ function life(P, t, you) {
 const LEAN = [[0, [0, 0]], [1.12, [0, 0]], [1.72, [5, 8]], [2.36, [5, 8]], [2.98, [-5, -5]], [3.24, [-5, -5]], [3.9, [-13, 9]], [5.2, [-12, 8]], [5.82, [-7, -10]], [6.66, [-6, -8]], [7.0, [0, 0]], [8.76, [0, 0]], [9.34, [7, 8]], [9.6, [2, 2]]];
 /** What the cub does at time t. `you` is where the visitor is: how far to turn from its own facing. */
 export function cub(t, you = [27, 3], see = { eye: [-2.5, 1.68, 6.76], sx: 0, sy: 0 }) {
+  if (t < CUT) return act(t, you, see); if (t >= CUT + SNOW) return act(t - SNOW, you, see); const a = act(CUT, you, see); snowed(a.P, t - CUT); return a;
+}
+/** It looks up at the tree, then at what comes down. It bites one, waits for another with its mouth open, and gets it on the nose. */
+function snowed(P, f) {
+  const k = track([[.9, 0], [1.2, 1, 'soft'], [16.35, 1], [16.7, 0, 'soft']], f), put = (n, K) => { P[n] += (track(K, f) - P[n]) * k; }, late = (K, d) => track(K, f - d), br = sin(f * 2 * PI / 2.3), lagHY = [[1.2, 24], [1.5, 44, 'snap'], [4.1, 44], [4.4, 33, 'snap'], [6.2, 33], [6.5, 41, 'snap'], [7.9, 41], [8.2, 47, 'snap'], [8.8, 47], [9.1, 22, 'snap'], [9.8, 22], [10.1, 6, 'snap'], [10.65, 6], [10.95, -18, 'snap'], [11.3, -12, 'snap'], [11.55, -4, 'snap'], [12.15, -4], [12.45, 20, 'snap'], [15.55, 18], [15.85, -34, 'snap'], [16.3, -34], [16.65, 24, 'snap']];
+  const HPs = [[1.2, 2], [1.5, 27, 'snap'], [4.1, 27], [4.4, 24, 'snap'], [6.2, 24], [6.5, 28, 'snap'], [8.8, 28], [9.1, 24, 'snap'], [10.65, 26], [10.95, 23, 'snap'], [11.25, 10, 'snap'], [11.5, 3, 'snap'], [11.62, 19, 'snap'], [11.9, 8, 'snap'], [12.15, 8], [12.45, 29, 'snap'], [13.5, 29], [13.75, 12, 'snap'], [15.1, 9], [15.5, 9], [15.85, -7, 'snap'], [16.3, -9], [16.65, 2, 'snap']];
+  put('hy', lagHY); put('hp', HPs); put('hr', [[1.2, 0], [2.4, 0], [2.75, -12, 'snap'], [4.1, -11], [4.4, 0, 'snap'], [10.95, 0], [11.3, -14, 'snap'], [11.62, 9, 'snap'], [12.1, 0, 'snap'], [13.6, 0], [13.95, 16, 'snap'], [15.1, 17], [15.5, 0, 'snap'], [16.65, 0]]);
+  P.jaw = track([[11.36, 0], [11.5, 27, 'out'], [11.62, 0, 'hold'], [11.74, 0], [11.8, 19, 'out'], [11.92, 0, 'hold'], [12.6, 0], [12.85, 25, 'soft'], [13.5, 24], [13.62, 0, 'hold']], f); P.cross = track([[13.66, 0], [13.75, 1, 'hold'], [15.05, 1], [15.12, 0, 'hold']], f);
+  P.open = [[2.3, .16], [4.15, .16], [6.25, .12], [8.85, .16], [10.7, .12], [13.52, .12], [15.1, .3], [16.0, .16]].some(([a, d]) => f >= a && f < a + d) ? 0 : 1; P.wide = .7 + .35 * ss(1.2, 1.5, f) * (1 - ss(16.2, 16.6, f)); P.gy = track([[1.1, 0], [1.2, .5, 'hold'], [1.7, .2, 'soft'], [10.6, .2], [10.9, .6, 'hold'], [11.5, -.2, 'snap'], [12.4, .5, 'hold'], [13.5, .4], [13.6, 0, 'hold'], [16.7, 0]], f);
+  put('eL', [[1.2, 2], [1.4, -9, 'snap'], [11.45, -9], [11.6, 14, 'snap'], [12, -8, 'snap'], [13.55, -8], [13.7, 12, 'snap'], [15.2, 8], [16.6, 6]]); P.eR = P.eL * .6; put('foldR', [[1.2, 96], [1.55, 22, 'snap'], [8.8, 26], [9.1, 60, 'snap'], [9.7, 24, 'snap'], [11.5, 24], [11.7, 82, 'snap'], [12.3, 30, 'snap'], [13.6, 30], [14.0, 94, 'snap'], [15.4, 90], [15.8, 30, 'snap'], [16.6, 92, 'snap']]);
+  const up = late([[1.2, 0], [1.9, 1, 'soft'], [10.9, 1], [11.5, .1, 'soft'], [12.4, .1], [13.0, 1.15, 'soft'], [13.6, 1.1], [14.0, .2, 'soft'], [16.4, 0, 'soft']], 0), turn = (late(lagHY, .22) - 24) * k; P.nec += 9 * up; P.che += 7 * up; P.spi += 4 * up; P.bend = P.hy * .3; P.rollC += turn * .10; P.rollP += turn * .05; P.rz += .00020 * turn; P.breath = 1.6 * br; P.ry += .0012 * br;
+  const n = f > 11.5 && f < 11.95 ? sin((f - 11.5) / .45 * PI) : 0; P.ry += .010 * n; P.tw += 16 * sin(2 * PI * 2.3 * f) * (ss(9.4, 9.8, f) * (1 - ss(11.4, 11.6, f)) + ss(12.5, 12.8, f) * (1 - ss(13.5, 13.7, f))) + 5 * sin(f * 1.7);
+  // both hands forward a little, to be that much nearer the sky
+  const r = ss(12.45, 12.9, f) * (1 - ss(13.6, 14.0, f)); P.rollC += 4 * r * sin(f * 5); P.FR = [P.FR[0], P.FR[1] + .022 * r * max0(sin(f * 9)), P.FR[2], P.FR[3] || 0];
+}
+const max0 = (v) => Math.max(0, v);
+function act(t, you, see) {
   if (t >= C.home) { const P = { ...SIT }; life(P, t - C.home + 3, [22 + see.sx + 27, 3 + see.sy]); return { P, x: MARK.x, y: 0, z: MARK.z, yaw: MARK.yaw, glass: 0, hole: [0, 0, 0], shake: 0, tum: 0, grip: 0, bite: 0 }; }
   if (t >= C.visit) return visit(t - C.visit, see);
   let P, x = 0.10, z = -0.62, yaw = -118, y = 0, glass = 1, hole = [0, 0, 0], g = 0;
