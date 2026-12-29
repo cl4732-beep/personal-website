@@ -72,6 +72,19 @@ test('a book and a year each have an address of their own', async ({
   );
 });
 
+test('a book without a description shows no filler text', async ({ page }) => {
+  await page.route('**/room.json', async (route) => {
+    const response = await route.fetch();
+    const room = await response.json();
+    expect(JSON.stringify(room)).not.toContain('being prepared');
+    room.books[0].b = '';
+    await route.fulfill({ response, json: room });
+  });
+  test.skip(!(await openRoom(page, '/books/')), 'No 3D in this browser');
+  await expect(page.locator(title)).not.toBeEmpty();
+  await expect(page.locator('#book .about')).toBeHidden();
+});
+
 test('without JavaScript every book and link is still there', async ({
   browser,
 }) => {

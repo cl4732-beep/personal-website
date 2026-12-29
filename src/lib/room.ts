@@ -1,4 +1,4 @@
-import { getLibrary } from './books';
+import { getLibrary, NO_BLURB } from './books';
 import { groupBooks, listBook, type BookGroup } from './book-display';
 import { normalize } from './book-model';
 import { essayTheme, listedEssays, readingMinutes } from './essays';
@@ -49,7 +49,7 @@ export async function roomBooks(): Promise<{
         d: book.finished,
         s: book.subject,
         k: topics.get(book.id) ?? [],
-        b: book.blurb,
+        b: book.blurb === NO_BLURB ? '' : book.blurb,
         g: book.url,
         link: book.urlLabel,
         group: group.name,

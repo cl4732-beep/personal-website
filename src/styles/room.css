@@ -686,6 +686,9 @@ html:not(.three) #signs .pill {
 .three.finding #line {
   right: 396px;
 }
+#book .about:empty {
+  display: none;
+}
 .three #finder {
   position: absolute;
   z-index: 6;

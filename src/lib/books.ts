@@ -42,7 +42,7 @@ function enrich(
     ...book,
     subject,
     topics: m.topics || [],
-    blurb: m.blurb || 'A description for this book is being prepared.',
+    blurb: m.blurb || NO_BLURB,
     goodreadsUrl: direct
       ? m.goodreadsUrl
       : `https://www.goodreads.com/search?q=${encodeURIComponent(`${book.name} ${book.author}`)}`,
@@ -50,6 +50,9 @@ function enrich(
     sources: m.sources || [],
   };
 }
+/** Stands in for a description that has not been written in Notion yet. */
+export const NO_BLURB = 'A description for this book is being prepared.';
+
 export async function getLibrary() {
   const fallback = () => ({
     books: sortBooks(snapshot.books.map((b) => enrich(b))),
