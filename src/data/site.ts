@@ -27,6 +27,32 @@ export const places = [
     href: '/writings/paris/',
   },
 ];
+/** What is kept in the room. In 3D each can be picked up; without it they are a list. */
+export const keepsakes = [
+  {
+    id: 'trophy',
+    name: 'El Cruce, first place',
+    text: 'Men 30 to 34. Three days of trail running around Bariloche, Argentina, in December 2026.',
+    note: '88 km and 3,900 m of climbing, by my watch.',
+  },
+  {
+    id: 'cruce',
+    name: 'El Cruce, finisher',
+    text: 'The 24th edition. The sky in the medal is cut away, so the room shows through.',
+  },
+  {
+    id: 'rio',
+    name: 'Maratona do Rio, 42K',
+    text: 'Rio de Janeiro, 22 June 2025.',
+    note: '3:05, by my watch.',
+  },
+  {
+    id: 'poster',
+    name: 'Intensity and consistency',
+    text: 'Top 1% on Strava in hours logged and in days active, four years running. In 2026 that was 684 hours over 333 days.',
+    note: 'Every ridge is a month of 2026, as high as its hours.',
+  },
+];
 export const companies = [
   {
     name: 'DJ FleetworX',

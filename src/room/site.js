@@ -743,6 +743,8 @@ async function visit(url, { push = true, label } = {}) {
       '',
     );
   if (finding) find(false, false);
+  asked = null;
+  putBack();
   // the camera leaves at once; the page catches up while it travels
   const gone = leave(was, label);
   if (want && want != 'play' && want != was) {
@@ -851,6 +853,8 @@ document.addEventListener('click', (e) => {
     );
     return results();
   }
+  if (d.keep) return pickUp(d.keep, el);
+  if (el.id == 'putback') return void putBack();
   if (el.id == 'nearer') return step(-1);
   if (el.id == 'further') return step(1);
   if (el.id == 'find') return find(!finding);
@@ -888,6 +892,54 @@ const warm = (e) => {
 document.addEventListener('pointerover', warm);
 document.addEventListener('focusin', warm);
 
+// ---------------- things that can be picked up ----------------
+let asked = null; // the button that asked for it, when it was not the pointer
+const factOf = (id) =>
+  $(`[data-keep="${id}"]`)?.closest('li').querySelector('.fact');
+function pickUp(id, by) {
+  const fact = factOf(id);
+  if (!fact || view() != 'room' || room.flying) return;
+  asked = by ?? null;
+  const box = $('#card > div');
+  box.innerHTML = fact.innerHTML;
+  box.querySelector('h3').id = 'card-name';
+  room.S.hover = null;
+  tip(null);
+  room.par.x = room.par.y = 0;
+  canvas.classList.remove('hit');
+  $('#card').hidden = false;
+  $('#card').offsetWidth; // so that it comes in, rather than being there
+  root.classList.add('holding');
+  room.keep.hold(id);
+  $('#putback').focus({ preventScroll: true });
+}
+function putBack() {
+  if (!room?.keep.held) return false;
+  room.keep.drop();
+  root.classList.remove('holding', 'landed');
+  asked?.focus({ preventScroll: true });
+  asked = null;
+  return true;
+}
+/** The air moves with the pointer: where it is on the wall, and how fast it crosses it. */
+let last = null;
+function stir(x, y, t) {
+  const dt = t - (last?.t ?? 0),
+    [x0, y0] = room.spot(0, 0),
+    [x1, y1] = room.spot(1, 1),
+    m = x1 - x0, // pixels in a metre
+    dx = last ? x - last.x : 0,
+    dy = last ? y - last.y : 0;
+  last = { x, y, t };
+  if (dt > 0 && dt < 200)
+    room.keep.brush(
+      (x - x0) / m,
+      (y0 - y) / (y0 - y1),
+      dx / m,
+      Math.hypot(dx, dy) / m / (Math.max(8, dt) / 1000),
+    );
+}
+
 // ---------------- pointing at the room itself ----------------
 const canvas = $('#room');
 let seen = 0,
@@ -897,8 +949,15 @@ let seen = 0,
 function tip(u, x, y) {
   const t = $('#tip');
   if (!u || u.kind == 'window') return void (t.textContent = '');
-  const s = u.kind == 'sleeve' ? data.essays[u.i] : data.books[u.i],
+  const s =
+      u.kind == 'keep'
+        ? { t: factOf(u.id)?.querySelector('h3').textContent, a: 'Pick it up' }
+        : u.kind == 'sleeve'
+          ? data.essays[u.i]
+          : data.books[u.i],
     b = document.createElement('b');
+  if (u.id == 'shirt')
+    Object.assign(s, { t: 'Brazil, 2002', a: 'Take a shot' });
   b.textContent = s.title ?? s.t;
   t.replaceChildren(
     b,
@@ -922,6 +981,15 @@ canvas.addEventListener('pointermove', (e) => {
     room.par.y = 1 - (y / room.H) * 2;
     room.wake(500);
   }
+  if (room.keep.held) {
+    if (down) {
+      room.keep.turn(x - down.at.x, y - down.at.y, e.timeStamp);
+      down.at = { x, y };
+      if (Math.hypot(x - down.x, y - down.y) > 8) down.m = true;
+    }
+    return;
+  }
+  if (v == 'room' && !room.flying) stir(x, y, e.timeStamp);
   if (down) {
     if (v == 'books') {
       const s = Math.trunc((down.x - x) / 26);
@@ -936,8 +1004,12 @@ canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType != 'mouse' || e.timeStamp - seen < 40) return;
   seen = e.timeStamp;
   const u = room.flying ? null : at(x, y),
-    live = u && v != 'window' && !(v == 'records' && u.kind != 'sleeve');
-  room.S.hover = u;
+    live =
+      u &&
+      v != 'window' &&
+      !(v == 'records' && u.kind != 'sleeve') &&
+      !(v != 'room' && u.kind == 'keep');
+  room.S.hover = live || u?.kind != 'keep' ? u : null;
   canvas.classList.toggle('hit', !!live);
   tip(live && !(v == 'books' && u.i == cur) ? u : null, x, y);
   room.view.wind = u?.kind == 'window' ? 1 : 0;
@@ -956,14 +1028,21 @@ canvas.addEventListener('pointerleave', () => {
 canvas.addEventListener('pointerdown', (e) => {
   if (!room) return;
   down = { x: e.clientX, y: e.clientY, s: 0, m: false, c: cur };
+  down.at = { x: down.x, y: down.y };
+  if (room.keep.held) room.keep.grip(true, e.timeStamp);
   canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener('pointercancel', () => (down = null));
+canvas.addEventListener('pointercancel', () => {
+  down = null;
+  room?.keep.grip(false);
+});
 canvas.addEventListener('pointerup', (e) => {
   const d = down,
     v = view();
   down = null;
+  room?.keep.grip(false, e.timeStamp);
   if (!room || !d || d.m) return;
+  if (putBack()) return;
   const u = at(e.clientX, e.clientY);
   tip(null);
   if (u?.kind == 'book') {
@@ -974,6 +1053,10 @@ canvas.addEventListener('pointerup', (e) => {
     return visit(
       v == 'records' ? `/writings/${data.essays[u.i].id}/` : '/writings/',
     );
+  if (u?.kind == 'keep') {
+    if (v != 'room') return;
+    return u.id == 'shirt' ? void room.keep.goal() : pickUp(u.id);
+  }
   if (u?.kind == 'window' && v != 'window') return visit('/about/');
   if (!u && (v == 'records' || v == 'window')) visit('/');
 });
@@ -1036,6 +1119,7 @@ document.addEventListener('pointercancel', release);
 addEventListener('keydown', (e) => {
   if (!room || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key == 'Escape') {
+    if (putBack()) return;
     if (finding) return find(false);
     if (view() != 'room') visit($('#back').href);
     return;
@@ -1118,6 +1202,7 @@ async function start() {
         '600 40px "Archivo Narrow"',
         '500 40px Figtree',
         '700 40px Figtree',
+        '800 40px Figtree',
       ].map((f) => document.fonts.load(f).catch(() => {})),
     );
     // A stalled connection gets the plain page rather than an endless wait.
@@ -1160,7 +1245,10 @@ async function start() {
   new ResizeObserver(fit).observe(root);
   addEventListener('resize', fit);
   await room.prepare();
-  room.onframe = hang;
+  room.onframe = () => {
+    hang();
+    if (room.keep.held && room.keep.out > 0.9) root.classList.add('landed');
+  };
   const opening =
     v == 'room' && !calm.matches && !sessionStorage.getItem('seen');
   try {

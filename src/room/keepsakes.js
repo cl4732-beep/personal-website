@@ -1,19 +1,15 @@
 // Things from Clemente's life, kept in the room: a shirt, a trophy, two medals and four
 // years of training. Each hangs, stands, swings and can be picked up and turned over.
 import * as THREE from 'three';
+import { clamp, smooth, spring } from './motion.js';
 import * as art from './keepsake-art.js';
-import { cv, rng } from './art.js';
+import { rng } from './art.js';
 
-const V3 = (x, y, z) => new THREE.Vector3(x, y, z),
-  clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  smooth = (a, b, v) => {
-    v = clamp((v - a) / (b - a));
-    return v * v * (3 - 2 * v);
-  },
-  travel = (t) => t * t * t * (t * (6 * t - 15) + 10);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const POSTER = { wide: [2.84, 2.61, 0.004], tall: [1.72, 3.5, 0.004, 0.8] };
 
 export function createKeepsakes(k) {
-  const { scene, std, add, box, cyl, tex, walnut, dark, TOP, L1, L2, base } = k;
+  const { scene, std, add, box, cyl, tex, TOP, L1, L2 } = k;
   const calm = () => k.calm.matches;
   const time = { value: 0 },
     air = { value: 0 }; // how strong the draught is, 0 to 1
@@ -45,7 +41,19 @@ export function createKeepsakes(k) {
     hit.position.z += 0.02;
     hit.userData = { kind: 'keep', id };
     g.add(hit);
-    const u = { id, g, c, size, hit, out: 0, lift: 0, ly: 0 };
+    const u = {
+      id,
+      g,
+      c,
+      size,
+      hit,
+      out: 0,
+      aim: 0,
+      lift: 0,
+      ly: 0,
+      yaw: 0,
+      pitch: 0,
+    };
     u.home = () => {
       u.p = g.position.clone();
       u.q = g.quaternion.clone();
@@ -108,7 +116,7 @@ export function createKeepsakes(k) {
   }
 
   // ---- medals: a loop of ribbon over a hook, and the weight that swings from it
-  function medal(id, { ribbon, w, len, r, face, back, pill }) {
+  function medal(id, { ribbon, w, len, r, face, pill }) {
     const g = new THREE.Group(),
       m = std({ map: tex(ribbon), side: 2, roughness: 0.8 });
     for (const s of [-1, 1]) {
@@ -124,8 +132,7 @@ export function createKeepsakes(k) {
         a.setY(i, -t * len);
       }
       p.computeVertexNormals();
-      const q = add(p, m, 0, 0, 0, g);
-      q.rotation.z = -s * 0.0;
+      add(p, m, 0, 0, 0, g);
     }
     if (pill) {
       add(box(0.07, 0.03, 0.007, 0.0035), steel, 0, -len + 0.004, 0, g);
@@ -141,7 +148,6 @@ export function createKeepsakes(k) {
     }
     const y = -len - r + (pill ? -0.008 : 0.034);
     face(g, y);
-    back?.(g, y);
     const u = keep(
       id,
       g,
@@ -223,136 +229,37 @@ export function createKeepsakes(k) {
     },
   });
 
-  // ---- four years in the top 1%: three ways to keep them
-  const strava = {};
-  const frameOf = (w, h, m, d = 0.026, t = 0.022) => {
-    const g = new THREE.Group();
-    for (const s of [-1, 1]) {
-      add(box(t, h + t * 2, d, 0.003), m, s * (w / 2 + t / 2), 0, d / 2, g);
-      add(box(w, t, d, 0.003), m, 0, s * (h / 2 + t / 2), d / 2, g);
-    }
-    return g;
-  };
-  {
-    const w = 0.56,
-      h = 0.66,
-      g = frameOf(w, h, walnut);
-    add(
-      plane(w, h),
-      std({ color: '#1b3d3c', roughness: 1 }),
-      0,
-      0,
-      0.006,
-      g,
-      2,
-    );
-    [2023, 2024, 2025, 2026].forEach((y, i) => {
-      const [c, rel] = art.goldDisc(y),
-        m = std({
-          map: tex(c),
-          normalMap: tex(art.normals(rel, 1.4), 0),
-          metalness: 0.45,
-          roughness: 0.3,
-        });
-      add(
-        new THREE.CircleGeometry(0.122, 80),
-        m,
-        (i % 2 ? 1 : -1) * 0.133,
-        (i < 2 ? 0.176 : -0.092) + 0.012,
-        0.011,
-        g,
-      );
-    });
-    add(
-      plane(0.49, 0.088),
-      std({ map: tex(art.goldPlate()), metalness: 0.4, roughness: 0.4 }),
-      0,
-      -0.268,
-      0.009,
-      g,
-      2,
-    );
-    keep('gold', g, V3(0, 0, 0.01), 0.76, w, h);
-    strava.gold = g;
-  }
+  // ---- the year in training, printed and framed
+  const poster = new THREE.Group();
   {
     const w = 0.5,
       h = 0.7,
-      g = frameOf(
-        w,
-        h,
-        std({ color: '#d9b98c', roughness: 0.6 }),
-        0.022,
-        0.014,
+      t = 0.014,
+      d = 0.022,
+      ash = std({ color: '#d9b98c', roughness: 0.6 });
+    for (const s of [-1, 1]) {
+      add(
+        box(t, h + t * 2, d, 0.003),
+        ash,
+        s * (w / 2 + t / 2),
+        0,
+        d / 2,
+        poster,
       );
+      add(box(w, t, d, 0.003), ash, 0, s * (h / 2 + t / 2), d / 2, poster);
+    }
     add(
       plane(w, h),
       std({ map: tex(art.hoursPoster()), roughness: 0.7 }),
       0,
       0,
       0.008,
-      g,
+      poster,
       2,
     );
-    keep('poster', g, V3(0, 0, 0.01), 0.78, w, h);
-    strava.poster = g;
-  }
-  {
-    // one in a hundred: a hundred pegs a year, and one of them is brass
-    const g = new THREE.Group(),
-      s = 0.132,
-      at = [23, 57, 38, 76];
-    const pegG = new THREE.CylinderGeometry(0.0034, 0.0034, 0.007, 14);
-    pegG.rotateX(Math.PI / 2);
-    const pegs = new THREE.InstancedMesh(
-        pegG,
-        std({ color: '#2a1a10', roughness: 0.7 }),
-        396,
-      ),
-      o = new THREE.Object3D();
-    let n = 0;
-    [2023, 2024, 2025, 2026].forEach((y, i) => {
-      const cx = (i % 2 ? 1 : -1) * (s / 2 + 0.002),
-        cy = s / 2 + (i < 2 ? s + 0.003 : 0);
-      add(box(s, s, 0.06, 0.004), walnut, cx, cy, 0, g);
-      for (let j = 0; j < 100; j++) {
-        const px = cx + ((j % 10) - 4.5) * 0.0112,
-          py = cy + 0.01 + (4.5 - ((j / 10) | 0)) * 0.0104;
-        if (j == at[i]) {
-          const b = add(
-            new THREE.SphereGeometry(0.0062, 20, 14),
-            brass,
-            px,
-            py,
-            0.034,
-            g,
-          );
-          b.scale.z = 0.8;
-        } else {
-          o.position.set(px, py, 0.0315);
-          o.updateMatrix();
-          pegs.setMatrixAt(n++, o.matrix);
-        }
-      }
-      const [c, q] = cv(256, 48);
-      q.fillStyle = '#f0c670';
-      q.font = '600 38px Figtree';
-      q.textAlign = 'center';
-      q.fillText(String(y), 128, 37);
-      add(plane(0.06, 0.01125), print(c), cx, cy - 0.0555, 0.0304, g, 2);
-    });
-    pegs.castShadow = false;
-    pegs.receiveShadow = true;
-    g.add(pegs);
-    keep('pegs', g, V3(0, s, 0), 0.34, 0.28, 0.28);
-    strava.pegs = g;
+    keep('poster', poster, V3(0, 0, 0.01), 0.78, w, h);
   }
 
-  // ---- a shelf, hooks and a hanger, for the versions that need them
-  const shelf = new THREE.Group();
-  add(box(0.56, 0.026, 0.15, 0.004), walnut, 0, 0, 0.075, shelf);
-  for (const x of [-0.2, 0.2])
-    add(box(0.018, 0.07, 0.1, 0.004), dark, x, -0.046, 0.05, shelf);
   const hooks = [0, 1].map(() => {
     const h = new THREE.Group(),
       p = add(cyl(0.0055, 0.0055, 0.05, 14), brass, 0, 0, 0.025, h);
@@ -360,37 +267,10 @@ export function createKeepsakes(k) {
     add(new THREE.SphereGeometry(0.0095, 18, 12), brass, 0, 0, 0.052, h);
     return h;
   });
-  const hanger = new THREE.Group();
-  {
-    const c = new THREE.QuadraticBezierCurve3(
-      V3(-0.205, -0.05, 0),
-      V3(0, 0.055, 0),
-      V3(0.205, -0.05, 0),
-    );
-    add(new THREE.TubeGeometry(c, 30, 0.0095, 10), walnut, 0, 0, 0, hanger);
-    const hk = new THREE.CatmullRomCurve3([
-      V3(0, 0.0, 0),
-      V3(0, 0.05, 0),
-      V3(0.016, 0.068, 0),
-      V3(0.006, 0.088, 0),
-      V3(-0.014, 0.078, 0),
-    ]);
-    add(new THREE.TubeGeometry(hk, 26, 0.0026, 8), steel, 0, 0, 0, hanger);
-    const nail = add(
-      cyl(0.005, 0.005, 0.06, 12),
-      brass,
-      0,
-      0.076,
-      -0.02,
-      hanger,
-    );
-    nail.rotation.x = Math.PI / 2;
-  }
-
   // ---- the shirt: cloth that was dropped, came to rest, and still feels the air
-  const shirtG = new THREE.Group(),
-    shirts = {};
-  const windy = (m) => {
+  const shirt = new THREE.Group();
+  let shirtHit = null;
+  const windy = (m, flat) => {
     m.onBeforeCompile = (s) => {
       s.uniforms.uTime = time;
       s.uniforms.uAir = air;
@@ -405,8 +285,9 @@ export function createKeepsakes(k) {
           float wv=sin(uTime*3.1-position.y*7.+position.x*5.)+.5*sin(uTime*5.3+position.x*13.);
           transformed.z+=free*free*uAir*(.05+.026*wv);
           transformed.x+=free*free*uAir*.03*sin(uTime*2.3+position.y*4.);
-          objectNormal=normalize(objectNormal+vec3(0.,free*uAir*.25*cos(uTime*3.1-position.y*7.+position.x*5.),0.));`,
+          ${flat ? '' : 'objectNormal=normalize(objectNormal+vec3(0.,free*uAir*.25*cos(uTime*3.1-position.y*7.+position.x*5.),0.));'}`,
         );
+      if (flat) return;
       // the normal has to be bent before it is used
       s.vertexShader = s.vertexShader.replace(
         '#include <defaultnormal_vertex>',
@@ -431,24 +312,32 @@ export function createKeepsakes(k) {
       }),
     ),
     innerM = windy(std({ color: '#d9a80c', side: 2, roughness: 0.95 }));
-  async function shirt(how) {
-    if (shirts[how]) return shirts[how];
-    const j = await fetch(`${base}shirt-${how}.json`).then((r) => r.json()),
-      n = j.p.length / 3,
-      P = new Float32Array(j.p.map((v) => v / 1e4)),
+  // where it lies was worked out beforehand (scripts/keepsakes/cloth.mjs)
+  const ready = fetch('/room/shirt.bin')
+    .then((r) => {
+      if (!r.ok) throw new Error(`The shirt answered ${r.status}`);
+      return r.arrayBuffer();
+    })
+    .then(lay)
+    .catch((e) => console.warn('The room opens without the shirt.', e));
+  function lay(file) {
+    const [n, faces] = new Uint16Array(file, 0, 2),
+      at = new Int16Array(file, 4, n * 3),
+      flat = new Int16Array(file, 4 + n * 6, n * 2),
+      index = new Uint16Array(file, 4 + n * 10, faces),
+      P = Float32Array.from(at, (v) => v / 1e4),
       U = new Float32Array(n * 2),
-      F = new Float32Array(n),
-      hang = how == 'peg' ? 1.17 : TOP - 0.01;
+      F = new Float32Array(n); // how freely each point hangs
     for (let i = 0; i < n; i++) {
-      U[i * 2] = (j.uv[i * 2] / 1e4 + 0.42) / 0.84;
-      U[i * 2 + 1] = 1 - (0.06 - j.uv[i * 2 + 1] / 1e4) / 0.8;
-      F[i] = smooth(0.02, 0.6, hang - P[i * 3 + 1]);
+      U[i * 2] = (flat[i * 2] / 1e4 + 0.42) / 0.84;
+      U[i * 2 + 1] = 1 - (0.06 - flat[i * 2 + 1] / 1e4) / 0.8;
+      F[i] = smooth(0.02, 0.6, TOP - 0.01 - P[i * 3 + 1]);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     g.setAttribute('free', new THREE.BufferAttribute(F, 1));
-    g.setIndex(j.t);
+    g.setIndex(new THREE.BufferAttribute(index, 1));
     g.computeVertexNormals();
     // the other half of the shirt lies just behind
     const b = g.clone(),
@@ -464,24 +353,29 @@ export function createKeepsakes(k) {
         q.getY(i) + N.getY(i) * d - 0.004 * F[i],
         Math.max(0.003, q.getZ(i) + N.getZ(i) * d),
       );
-    const o = new THREE.Group();
-    add(g, shirtM, 0, 0, 0, o);
-    add(b, innerM, 0, 0, 0, o);
+    add(g, shirtM, 0, 0, 0, shirt);
+    add(b, innerM, 0, 0, 0, shirt);
+    // its shadow blows with it
+    const depth = windy(
+      new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        side: 2,
+      }),
+      true,
+    );
+    for (const m of shirt.children) m.customDepthMaterial = depth;
     b.computeBoundingBox();
-    const bb = b.boundingBox,
-      hit = new THREE.Mesh(
-        plane(bb.max.x - bb.min.x, bb.max.y - bb.min.y),
-        new THREE.MeshBasicMaterial({ visible: false }),
-      );
-    bb.getCenter(hit.position);
-    hit.position.z = bb.max.z + 0.01;
-    hit.userData = { kind: 'keep', id: 'shirt' };
-    o.add(hit);
-    o.userData.hit = hit;
-    shirtG.add(o);
-    return (shirts[how] = o);
+    const bb = b.boundingBox;
+    shirtHit = new THREE.Mesh(
+      plane(bb.max.x - bb.min.x, bb.max.y - bb.min.y),
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    bb.getCenter(shirtHit.position);
+    shirtHit.position.z = bb.max.z + 0.01;
+    shirtHit.userData = { kind: 'keep', id: 'shirt' };
+    shirt.add(shirtHit);
   }
-  all.add(shirtG);
+  all.add(shirt);
 
   // ---- light through the window finds the dust in the air
   const moteM = new THREE.MeshLambertMaterial({
@@ -521,244 +415,228 @@ export function createKeepsakes(k) {
 
   // ---- the ball
   const BR = 0.115,
-    ball = add(
-      new THREE.SphereGeometry(BR, 48, 32),
-      std({ map: tex(art.football()), roughness: 0.42 }),
-      0,
-      -9,
-      0,
-      scene,
-    );
-  ball.visible = false;
-  let kick = null;
+    BZ = 0.78,
+    ballG = new THREE.SphereGeometry(BR, 48, 32),
+    ballM = std({ map: tex(art.football()), roughness: 0.42 }),
+    balls = [0, 1, 2].map(() => {
+      const m = add(ballG, ballM, 0, -9, 0);
+      m.visible = false;
+      return m;
+    });
 
   // ---- where everything goes
-  const o = {
-    shirt: null,
-    prizes: null,
-    strava: null,
-    pick: 1,
-    air: 1,
-    dust: 0,
-    ball: 0,
+  const place = (u, x, y, z, ry = 0) => {
+    u.position.set(x, y, z);
+    u.rotation.set(0, ry, 0);
+    all.add(u);
+    for (const it of Object.values(items)) if (it.g == u) it.home();
   };
-  let right = false,
-    tall = false;
-  const place = (g, x, y, z, ry = 0, rx = 0) => {
-    g.position.set(x, y, z);
-    g.rotation.set(rx, ry, 0);
-    all.add(g);
-  };
-  async function set(next) {
-    Object.assign(o, next);
+  // the end of the lower ledge, with both medals on hooks above
+  place(trophy, 2.0, L1 + 0.016, 0.075);
+  trophy.scale.setScalar(0.86);
+  hooks.forEach((h, i) => place(h, [1.88, 2.11][i], L2 - 0.045, 0.06));
+  place(cruce, 1.88, L2 - 0.04, 0.1);
+  place(rio, 2.11, L2 - 0.04, 0.1);
+  for (const m of [cruce, rio]) m.scale.setScalar(0.78);
+  /** A phone sees less of the wall beside the shelves, but more of it above. */
+  function hang(tall) {
+    const [x, y, z, size = 1] = tall ? POSTER.tall : POSTER.wide;
+    poster.scale.setScalar(size);
+    place(poster, x, y, z);
+  }
+  hang(false);
+  function wall(tall) {
     drop(true);
-    for (const g of [
-      trophy,
-      cruce,
-      rio,
-      shelf,
-      hanger,
-      ...hooks,
-      ...Object.values(strava),
-    ])
-      g.removeFromParent();
-    for (const s of swings) s.a = s.v = s.tw = s.tv = 0;
-    const p = o.prizes;
-    if (p == 'top') {
-      place(trophy, -0.735, TOP, 0.19, 0.12);
-      // the medals are slung over the end of the curtain rod
-      const e = k.WIN.x + k.WIN.w / 2;
-      place(cruce, e + 0.3, k.WIN.y + 1.0, 0.135);
-      place(rio, e + 0.2, k.WIN.y + 1.0, 0.15);
-    } else if (p == 'ledge') {
-      place(trophy, 2.0, L1 + 0.016, 0.075);
-      hooks.forEach((h, i) => place(h, [1.88, 2.11][i], L2 - 0.045, 0.06));
-      place(cruce, 1.88, L2 - 0.04, 0.1);
-      place(rio, 2.11, L2 - 0.04, 0.1);
-      trophy.scale.setScalar(0.86);
-    } else if (p == 'shelf') {
-      place(shelf, 2.86, 1.8, 0);
-      place(trophy, 2.86, 1.813, 0.08);
-      hooks.forEach((h, i) => place(h, [2.77, 2.95][i], 1.75, 0));
-      place(cruce, 2.77, 1.755, 0.05);
-      place(rio, 2.95, 1.755, 0.05);
-    }
-    if (p != 'ledge') trophy.scale.setScalar(1);
-    for (const m of [cruce, rio]) m.scale.setScalar(p == 'ledge' ? 0.78 : 1);
-    // a phone sees less of the wall, but more of it above
-    for (const s of ['gold', 'poster'])
-      if (o.strava == s)
-        place(strava[s], tall ? 1.72 : 2.84, tall ? 3.66 : 2.61, 0.004);
-    if (o.strava == 'pegs') place(strava.pegs, -1.72, TOP, 0.17, 0.1);
-    for (const u of Object.values(items)) {
-      u.home();
-      u.out = 0;
-    }
-    for (const s in shirts) shirts[s].visible = false;
-    if (o.shirt) {
-      const how = o.shirt,
-        s = await shirt(how);
-      if (o.shirt == how) s.visible = true;
-      if (how == 'peg') place(hanger, 2.75, 1.215, 0.045);
-    }
-    k.globe?.(p != 'ledge');
-    right =
-      p == 'shelf' ||
-      o.shirt == 'peg' ||
-      o.strava == 'gold' ||
-      o.strava == 'poster';
-    motes.visible = !!o.dust;
-    layer(all, 0);
-    k.changed();
+    hang(tall);
   }
   const layer = (g, n) => g.traverse((x) => x.layers.set(n));
 
   // ---- in the hand
   let held = null,
-    yaw = 0,
-    pitch = 0,
-    vy = 0,
+    vy = 0, // how fast it is being spun, in radians a second
     vp = 0,
-    grip = false;
+    grip = false,
+    turned = 0;
   function hold(id) {
-    if (!items[id]?.g.parent) return;
+    const u = items[id];
+    if (!u) return;
     held = id;
-    yaw = calm() ? 0 : -0.9;
-    pitch = id == 'trophy' ? 0.46 : 0.05;
+    // caught on its way back it simply turns around; from its place it swings in from the side
+    if (!u.out) {
+      u.yaw = calm() ? 0 : -0.9;
+      u.pitch = id == 'trophy' ? 0.46 : 0.05;
+    }
     vy = vp = 0;
     k.wake(2500);
   }
   function drop(now) {
     if (held && items[held].swing && !now) items[held].swing.v = 1.1;
     held = null;
-    if (now) for (const u of Object.values(items)) u.out = 0;
-    k.wake(2000);
+    grip = false;
+    vy = vp = 0;
+    if (now) for (const u of Object.values(items)) u.out = u.$out = u.aim = 0;
+    k.wake(2500);
   }
-  /** The visitor turns the piece: pixels moved since the last event. */
-  function turn(dx, dy) {
-    vy = dx * 0.55;
-    vp = dy * 0.4;
-    yaw += dx * 0.009;
-    pitch = clamp(pitch + dy * 0.007, -1.1, 1.1);
+  /** The visitor turns the piece: pixels moved since the last event, and when. */
+  function turn(dx, dy, t) {
+    const u = items[held];
+    if (!u) return;
+    const dt = Math.max(4, t - turned) / 1000;
+    turned = t;
+    u.yaw += dx * 0.009;
+    u.pitch = clamp(u.pitch + dy * 0.007, -1.1, 1.1);
+    // let go in mid-swing and it carries on at the speed of the hand
+    const mix = clamp(dt * 25);
+    vy += (clamp((dx * 0.009) / dt, -9, 9) - vy) * mix;
+    vp += (clamp((dy * 0.007) / dt, -4, 4) - vp) * mix;
     k.wake(1500);
+  }
+  function take(on, t = 0) {
+    grip = on;
+    if (on) vy = vp = 0;
+    // held still before letting go: it stays where it was put
+    else if (t - turned > 90) vy = vp = 0;
+    turned = t;
   }
 
   // ---- air: it moves with the pointer, and reaches things in turn
   let gust = 0,
-    puff = 0,
+    wind = { puff: 0 },
     px = 0,
-    pyy = 1.6,
-    lastX = 0;
-  function brush(x, y, speed) {
+    pyy = 1.6;
+  /** The pointer passes a point on the wall, having moved `dx` metres at `speed`. */
+  function brush(x, y, dx, speed) {
     px = x;
     pyy = y;
-    if (!o.air || calm()) return;
+    if (calm()) return;
     gust = Math.min(1, gust + Math.min(0.12, speed * 0.055));
     for (const s of swings) {
       const d = Math.hypot(s.g.position.x - x, s.g.position.y - s.L * 0.6 - y);
-      const f =
-        Math.exp(-((d / 0.32) ** 2)) * clamp((x - lastX) * 9, -1.2, 1.2);
+      const f = Math.exp(-((d / 0.32) ** 2)) * clamp(dx * 9, -1.2, 1.2);
       s.v += f;
       s.tv += f * 2.2;
     }
-    lastX = x;
     k.wake(1500);
   }
+  /** One ball for every click, up to three in the room at once. */
   function goal() {
-    if (kick || calm()) return;
-    kick = { x: 3.9, y: 1.35, vx: -3.5, vy: 0.4, r: 0 };
-    ball.visible = true;
+    const b = calm() ? null : balls.find((m) => !m.visible);
+    if (!b) return false;
+    b.userData = { x: null, y: 1.35, vx: -3.5, vy: 0.4, r: 0 };
+    b.position.set(0, -9, 0);
+    b.visible = true;
     k.wake(4000);
+    return true;
   }
 
   const v = V3(0, 0, 0),
-    q = new THREE.Quaternion(),
-    e = new THREE.Euler(),
-    q0 = new THREE.Quaternion();
-  let any = 0;
+    m = V3(0, 0, 0),
+    e = new THREE.Euler();
+  let any = 0,
+    shown = null;
   function draw(n, dt, c) {
     const cm = calm(),
       ks = (x) => (cm ? 1 : 1 - Math.exp(-dt * x));
     let moving = false;
     time.value = n / 1000;
-    puff += (gust - puff) * ks(3.2);
+    const puff = spring(wind, 'puff', gust, 6.5, dt);
     gust *= Math.exp(-dt * 0.9);
-    air.value =
-      cm || !o.air ? 0 : 0.1 + 0.07 * Math.sin(n * 0.0007) + puff * 0.95;
+    air.value = cm ? 0 : 0.1 + 0.07 * Math.sin(n * 0.0007) + puff * 0.95;
     if (puff > 0.02) moving = true;
 
     // pendulums: gravity pulls them back, the ribbon's twist unwinds more slowly
     for (const s of swings) {
-      if (!s.g.parent || cm) continue;
+      if (cm) break;
       const w = 9.8 / s.L / 3.2;
       s.v += (-w * Math.sin(s.a) - s.v * 0.75) * dt;
-      s.v += o.air
-        ? Math.sin(n * 0.0011 + s.L * 40 + s.g.position.x * 3) *
-          (0.02 + puff * 0.55) *
-          dt
-        : 0;
-      s.a = clamp(s.a + s.v * dt, -0.9, 0.9);
+      s.v +=
+        Math.sin(n * 0.0011 + s.L * 40 + s.g.position.x * 3) *
+        (0.02 + puff * 0.55) *
+        dt;
+      s.a += s.v * dt;
+      if (Math.abs(s.a) > 0.9) s.v -= (s.a - Math.sign(s.a) * 0.9) * 90 * dt;
       s.tv += (-14 * s.tw - s.tv * 1.1) * dt;
-      s.tw = clamp(s.tw + s.tv * dt, -1.2, 1.2);
-      if (Math.abs(s.v) > 0.01) moving = true;
+      s.tw += s.tv * dt;
+      if (Math.abs(s.tw) > 1.2)
+        s.tv -= (s.tw - Math.sign(s.tw) * 1.2) * 90 * dt;
+      if (Math.abs(s.v) > 0.05) moving = true;
     }
 
     any = 0;
-    if (!grip) {
-      yaw += vy * dt;
-      pitch += vp * dt;
+    shown = null;
+    const u0 = items[held];
+    if (u0 && !grip) {
+      u0.yaw += vy * dt;
+      u0.pitch = clamp(u0.pitch + vp * dt, -1.1, 1.1);
       vy *= Math.exp(-dt * 2.4);
       vp *= Math.exp(-dt * 3);
-      if (held && !cm) {
+      if (!cm) {
         // it settles facing the visitor, and never stands quite still
-        const face = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2;
-        if (Math.abs(vy) < 0.6)
-          yaw +=
-            (face + 0.16 * Math.sin(n * 0.0008) + c.par.sx * 0.3 - yaw) *
-            ks(1.6);
-        const want = held == 'trophy' ? 0.44 : 0.03;
-        if (Math.abs(vp) < 0.4) pitch += (want - pitch) * ks(1.2);
+        const face = Math.round(u0.yaw / (Math.PI * 2)) * Math.PI * 2,
+          want = held == 'trophy' ? 0.44 : 0.03;
+        u0.yaw +=
+          (face + 0.16 * Math.sin(n * 0.0008) + c.par.sx * 0.3 - u0.yaw) *
+          ks(1.6 * (1 - smooth(0.2, 1.4, Math.abs(vy))));
+        u0.pitch +=
+          (want - u0.pitch) * ks(1.2 * (1 - smooth(0.1, 0.8, Math.abs(vp))));
       }
     }
     for (const u of Object.values(items)) {
-      if (!u.g.parent) continue;
       const on = held == u.id ? 1 : 0;
-      u.out = cm ? on : clamp(u.out + (on ? dt / 0.85 : -dt / 0.6));
-      u.lift += ((c.hover == u.id && !on ? 1 : 0) - u.lift) * ks(11);
-      any = Math.max(any, u.out);
-      const b = travel(u.out);
+      if (cm) u.out = u.aim = on;
+      else {
+        // the wish is eased as well, so that it does not leave the shelf with a jerk
+        u.aim += (on - u.aim) * ks(on ? 20 : 8);
+        if (Math.abs(on - u.aim) < 1e-3) u.aim = on;
+        spring(u, 'out', u.aim, on ? 7.4 : 8.6, dt, 3e-4);
+      }
+      spring(u, 'lift', c.hover == u.id && !on ? 1 : 0, cm ? 1e3 : 20, dt);
+      const b = u.out,
+        rest = 1 - b;
+      // whole turns are forgotten while nobody can tell
+      if (b == 1 && Math.abs(u.yaw) > Math.PI)
+        u.yaw -= Math.round(u.yaw / (Math.PI * 2)) * Math.PI * 2;
+      any = Math.max(any, b);
       u.g.position.copy(u.p);
       u.g.position.z += u.lift * 0.035;
       u.g.position.y += u.lift * (u.swing ? 0 : 0.008);
-      u.g.quaternion.copy(u.q);
-      if (u.swing && b < 1)
-        u.g.quaternion.multiply(
-          q0.setFromEuler(e.set(0.02, u.swing.tw, u.swing.a)),
-        );
+      e.set(u.pitch * b, u.yaw * b, 0);
+      if (u.swing) {
+        e.x += 0.02 * rest;
+        e.y += u.swing.tw * rest;
+        e.z = u.swing.a * rest;
+      }
+      u.g.quaternion.setFromEuler(e);
       if (b > 0) {
-        const z = u.size / (2 * k.tan * c.fill),
-          px2 = c.at[0],
-          py2 = c.at[1];
+        const z = u.size / (2 * k.tan * c.fill);
         v.copy(c.cam.position).addScaledVector(c.fw, z);
-        v.x += px2 * z * k.tan * c.A;
-        v.y += py2 * z * k.tan;
-        q.setFromEuler(e.set(pitch, yaw, 0, 'XYZ'));
-        const m = u.c.clone().multiplyScalar(u.g.scale.x).applyQuaternion(q);
-        v.sub(m);
+        v.x += c.at[0] * z * k.tan * c.A;
+        v.y += c.at[1] * z * k.tan;
+        v.sub(
+          m
+            .copy(u.c)
+            .multiplyScalar(u.g.scale.x)
+            .applyQuaternion(u.g.quaternion),
+        );
         u.g.position.lerp(v, b);
         u.g.position.z += Math.sin(Math.PI * b) * 0.12;
-        u.g.quaternion.slerp(q, b);
         moving = true;
       }
-      const ly = u.out > 0 ? 1 : 0;
+      // back in its place it stays in front until the room behind it is sharp again:
+      // the two drawings may only change places when they look the same
+      const ly = b > 0 || (u.ly && !c.clear) ? 1 : 0;
       if (ly != u.ly) {
         u.ly = ly;
         layer(u.g, ly);
       }
-      if (u.lift > 0.01) moving = true;
+      if (ly) {
+        shown = u.g;
+        moving = true;
+      }
+      if (u.lift > 0.001) moving = true;
     }
 
-    if (o.dust) {
+    {
       dust.forEach((d, i) => {
         if (!cm) {
           const t = n * 0.00012 + d.f;
@@ -781,18 +659,29 @@ export function createKeepsakes(k) {
           if (d.p.y > 3.2) d.p.y = 0.5;
           if (d.p.x < -2.7) d.p.x = 3;
           if (d.p.x > 3.1) d.p.x = -2.6;
+          // it is gone by the time it starts again on the other side
+          d.k =
+            smooth(0.4, 0.6, d.p.y) *
+            (1 - smooth(2.9, 3.1, d.p.y)) *
+            smooth(-2.7, -2.4, d.p.x) *
+            (1 - smooth(2.8, 3, d.p.x));
         }
         mo.position.copy(d.p);
-        mo.scale.setScalar(d.s);
+        mo.scale.setScalar(d.s * (d.k ?? 1));
         mo.updateMatrix();
         motes.setMatrixAt(i, mo.matrix);
       });
       motes.instanceMatrix.needsUpdate = true;
     }
 
-    if (kick) {
+    // it comes in just past the edge of the picture and leaves past the other one
+    const half =
+      (c.cam.position.z - BZ) * k.tan * c.A + BR * 1.6 + Math.abs(c.fw.x);
+    for (const m of balls) {
+      if (!m.visible) continue;
       moving = true;
-      const b = kick;
+      const b = m.userData;
+      b.x ??= Math.min(6, c.cam.position.x + half);
       b.vy -= 6.4 * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
@@ -803,57 +692,50 @@ export function createKeepsakes(k) {
         b.vx *= 0.96;
       }
       b.r -= (b.vx / BR) * dt;
-      ball.position.set(b.x, b.y, 0.78);
-      ball.rotation.set(0.5, 0.4, b.r);
+      m.position.set(b.x, b.y, BZ);
+      m.rotation.set(0.5, 0.4, b.r);
       // everything it passes feels it go by
       gust = Math.max(gust, 0.5);
       for (const s of swings)
-        if (Math.abs(s.g.position.x - b.x) < 0.12) s.v -= 7 * dt;
-      if (b.x < -4.2) {
-        kick = null;
-        ball.visible = false;
-      }
+        s.v -= 9 * dt * Math.exp(-(((s.g.position.x - b.x) / 0.12) ** 2));
+      if (b.x < c.cam.position.x - half) m.visible = false;
     }
     return moving;
   }
 
   return {
-    set,
+    ready,
     hold,
     drop,
     turn,
     brush,
     goal,
     draw,
-    options: o,
+    wall,
+    items,
+    ball: balls[0],
     get held() {
       return held;
     },
-    wall(t) {
-      if (t == tall) return;
-      tall = t;
-      set({});
+    /** Whether anything is drawn in front, on its own. */
+    get shown() {
+      return !!shown;
+    },
+    get near() {
+      return shown || null;
     },
     /** 0 in its place, 1 in the hand. */
     get out() {
       return any;
     },
-    get right() {
-      return right;
-    },
-    grip: (on) => (grip = on),
+    grip: take,
     get targets() {
-      const t = Object.values(items)
-        .filter((u) => u.g.parent)
-        .map((u) => u.hit);
-      for (const s in shirts)
-        if (shirts[s].visible) t.push(shirts[s].userData.hit);
+      const t = Object.values(items).map((u) => u.hit);
+      if (shirtHit && !calm()) t.push(shirtHit);
       return t;
     },
     get air() {
       return air.value;
     },
-    time,
-    airU: air,
   };
 }

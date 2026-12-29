@@ -1,6 +1,6 @@
 ---
 import RoomLayout from '../layouts/RoomLayout.astro';
-import { intro, places } from '../data/site';
+import { intro, keepsakes, places } from '../data/site';
 import { roomBooks, roomEssays } from '../lib/room';
 
 const essays = await roomEssays();
@@ -26,4 +26,27 @@ const signs = [
       </a>
     ))}
   </nav>
+  <section id="keeps" aria-label="Kept in the room">
+    <h2>Kept in the room</h2>
+    <ul>
+      {keepsakes.map(({ id, name, text, note }) => (
+        <li>
+          <button class="only-3d" type="button" data-keep={id}>
+            Pick up: {name}
+          </button>
+          <div class="fact">
+            <h3>{name}</h3>
+            <p>{text}</p>
+            {note && <p>{note}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section id="card" aria-labelledby="card-name" hidden>
+    <div />
+    <button id="putback" type="button">
+      Put it back
+    </button>
+  </section>
 </RoomLayout>

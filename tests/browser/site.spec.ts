@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { openRoom, settled, withoutWebGL } from './helpers';
 
 test.setTimeout(90_000);
@@ -332,4 +332,114 @@ test('sitemap, robots, feed, fonts and share images are all reachable', async ({
     .getAttribute('content');
   expect(image).toBe('https://lacerda.cl/og/paris.jpg');
   expect((await request.get(new URL(image!).pathname)).status()).toBe(200);
+});
+
+const inHand = (page: Page) =>
+  page.evaluate(() => (window as any).__room.room.keep.held);
+/** Where a keepsake is on the screen right now. */
+const whereIs = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const { room } = (window as any).__room,
+      at = new room.THREE.Vector3();
+    room.keep.targets
+      .find((t: any) => t.userData.id == id)
+      .getWorldPosition(at);
+    return room.spot(at.x, at.y, at.z) as [number, number];
+  }, id);
+
+test('each keepsake can be picked up with the keyboard and put back', async ({
+  page,
+}) => {
+  const three = await openRoom(page, '/');
+  test.skip(!three, 'This browser has no 3D; the facts are a plain list');
+  const buttons = page.locator('[data-keep]');
+  await expect(buttons).toHaveCount(4);
+  for (const id of ['trophy', 'cruce', 'rio', 'poster']) {
+    const button = page.locator(`[data-keep=${id}]`);
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#card')).toBeVisible();
+    await expect(page.locator('#putback')).toBeFocused();
+    await expect(page.locator('#card h3')).not.toBeEmpty();
+    expect(await inHand(page)).toBe(id);
+    await page.keyboard.press(id == 'rio' ? 'Escape' : 'Enter');
+    await expect(page.locator('#card')).toBeHidden();
+    await expect(button).toBeFocused();
+    expect(await inHand(page)).toBeNull();
+  }
+  await expect(page.locator('#signs a').first()).toBeVisible();
+});
+
+test('a click picks a medal up, a drag turns it, a click puts it back', async ({
+  page,
+}) => {
+  const three = await openRoom(page, '/');
+  test.skip(!three, 'This browser has no 3D');
+  await page.mouse.click(...(await whereIs(page, 'rio')));
+  await expect(page.locator('#card h3')).toHaveText('Maratona do Rio, 42K');
+  await page.mouse.move(400, 300);
+  await page.mouse.down();
+  await page.mouse.move(520, 300, { steps: 5 });
+  await page.mouse.up();
+  expect(await inHand(page)).toBe('rio');
+  await page.mouse.click(400, 300);
+  await expect(page.locator('#card')).toBeHidden();
+  expect(await inHand(page)).toBeNull();
+});
+
+test('going to another page puts the keepsake back', async ({ page }) => {
+  const three = await openRoom(page, '/');
+  test.skip(!three, 'This browser has no 3D');
+  await page.locator('[data-keep=poster]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#card')).toBeVisible();
+  await page.evaluate(() => (window as any).__room.visit('/books/'));
+  await expect(page).toHaveURL(/\/books\//);
+  expect(await inHand(page)).toBeNull();
+  await expect(page.locator('html')).not.toHaveClass(/holding/);
+});
+
+test('every click on the shirt sends a ball, and a change of mind turns around', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const three = await openRoom(page, '/', true);
+  test.skip(!three, 'This browser has no 3D');
+  const shot = await page.evaluate(() => {
+    const { keep } = (window as any).__room.room;
+    return [keep.goal(), keep.goal()];
+  });
+  expect(shot).toEqual([true, true]);
+  // picked up, put back halfway, picked up again: it never leaps and is never lost
+  const steps = await page.evaluate(async () => {
+    const { keep } = (window as any).__room.room,
+      u = keep.items.trophy,
+      out: number[] = [],
+      frame = () => new Promise((r) => requestAnimationFrame(r));
+    const until = async (ok: () => boolean) => {
+      for (let i = 0; i < 400 && !ok(); i++) {
+        await frame();
+        out.push(u.out);
+      }
+    };
+    keep.hold('trophy');
+    await until(() => u.out > 0.5);
+    keep.drop();
+    await until(() => u.out < 0.3);
+    keep.hold('trophy');
+    await until(() => u.out == 1);
+    keep.drop();
+    await until(() => u.out == 0);
+    return { most: Math.max(...out), last: out.at(-1) };
+  });
+  expect(steps).toEqual({ most: 1, last: 0 });
+});
+
+test('what the keepsakes say can be read without 3D', async ({ page }) => {
+  await withoutWebGL(page);
+  await page.goto('/');
+  const list = page.locator('#keeps');
+  await expect(list).toContainText('El Cruce, first place');
+  await expect(list).toContainText('684 hours over 333 days');
+  await expect(list.locator('button').first()).toBeHidden();
 });

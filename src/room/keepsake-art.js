@@ -51,7 +51,7 @@ export function normals(h, k = 2.4) {
 
 // ---- the shirt, laid flat: x from -.42 to .42, collar at 0, hem at -.74
 export const SHIRT = { x: 0.42, top: 0.06, h: 0.8 };
-export function shirtPrint(front) {
+export function shirtPrint() {
   const W = 1344,
     H = 1280,
     [c, g] = ctx(W, H),
@@ -116,39 +116,37 @@ export function shirtPrint(front) {
   g.moveTo(-0.28, 0.704);
   g.lineTo(0.28, 0.704);
   g.stroke();
-  if (!front) {
-    // name and number
-    g.fillStyle = green;
-    g.save();
-    g.scale(0.001, 0.001);
-    g.font = '600 74px "Archivo Narrow"';
-    g.textAlign = 'center';
-    g.letterSpacing = '7px';
-    g.save();
-    g.scale(1.14, 1);
-    g.fillText('RONALDO', 3, 166);
-    g.restore();
-    const nine = new Path2D();
-    nine.moveTo(66, 332);
-    nine.lineTo(-28, 332);
-    nine.quadraticCurveTo(-66, 332, -66, 296);
-    nine.lineTo(-66, 256);
-    nine.quadraticCurveTo(-66, 218, -28, 218);
-    nine.lineTo(28, 218);
-    nine.quadraticCurveTo(66, 218, 66, 256);
-    nine.lineTo(66, 426);
-    nine.quadraticCurveTo(66, 464, 28, 464);
-    nine.lineTo(-68, 464);
-    g.lineCap = 'butt';
-    g.lineJoin = 'round';
-    g.strokeStyle = green;
-    g.lineWidth = 50;
-    g.stroke(nine);
-    g.strokeStyle = 'rgba(255,208,18,.9)';
-    g.lineWidth = 3;
-    g.stroke(nine);
-    g.restore();
-  }
+  // name and number
+  g.fillStyle = green;
+  g.save();
+  g.scale(0.001, 0.001);
+  g.font = '600 74px "Archivo Narrow"';
+  g.textAlign = 'center';
+  g.letterSpacing = '7px';
+  g.save();
+  g.scale(1.14, 1);
+  g.fillText('RONALDO', 3, 166);
+  g.restore();
+  const nine = new Path2D();
+  nine.moveTo(66, 332);
+  nine.lineTo(-28, 332);
+  nine.quadraticCurveTo(-66, 332, -66, 296);
+  nine.lineTo(-66, 256);
+  nine.quadraticCurveTo(-66, 218, -28, 218);
+  nine.lineTo(28, 218);
+  nine.quadraticCurveTo(66, 218, 66, 256);
+  nine.lineTo(66, 426);
+  nine.quadraticCurveTo(66, 464, 28, 464);
+  nine.lineTo(-68, 464);
+  g.lineCap = 'butt';
+  g.lineJoin = 'round';
+  g.strokeStyle = green;
+  g.lineWidth = 50;
+  g.stroke(nine);
+  g.strokeStyle = 'rgba(255,208,18,.9)';
+  g.lineWidth = 3;
+  g.stroke(nine);
+  g.restore();
   return c;
 }
 
@@ -542,154 +540,28 @@ export function rioRibbon() {
   return c;
 }
 
-// ---- Strava, 2023 to 2026
-export const YEARS = {
-  // hours and active days, month by month. 2024 and 2026 are printed on Strava's Year in Sport; 2025 is measured from
-  // its line (only May is labelled, the twelve add up to its 672); 2023 is added up from the
-  // activities themselves, because there was no Year in Sport to copy.
-  2023: {
-    hours: 561,
-    days: 332,
-    active: [27, 22, 28, 26, 28, 29, 31, 28, 28, 30, 29, 26],
-    months: [44, 33, 53, 52, 49, 55, 58, 46, 48, 44, 46, 33],
-  },
-  2024: {
-    hours: 507,
-    days: 337,
-    active: [29, 28, 30, 30, 30, 28, 29, 30, 28, 29, 29, 17],
-    months: [43, 41, 42, 41, 40, 35, 41, 44, 42, 51, 55, 32],
-  },
-  2025: {
-    hours: 672,
-    days: 347,
-    active: [30, 28, 28, 30, 30, 30, 30, 30, 29, 28, 28, 26],
-    months: [58, 53, 56, 62, 66, 46, 62, 60, 58, 49, 51, 51],
-  },
-  2026: {
-    hours: 684,
-    days: 333,
-    active: [30, 26, 28, 28, 30, 29, 28, 28, 29, 27, 26, 24],
-    months: [62, 53, 52, 51, 57, 59, 69, 57, 59, 54, 55, 50],
-  },
-};
-/** A gold record: one track a month, as wide as its hours. */
-export function goldDisc(year) {
-  const S = 768,
-    o = S / 2,
-    [h, g] = ctx(S),
-    { hours, days, active, months: m } = YEARS[year],
-    // every record has the same scale, so a bigger year fills more of its disc
-    all = Math.max(
-      ...Object.values(YEARS).map((y) => y.months.reduce((a, b) => a + b, 0)),
-    ),
-    R0 = 350,
-    R1 = 176;
-  g.fillStyle = '#909090';
-  g.fillRect(0, 0, S, S);
-  let r = R0;
-  for (const v of m) {
-    const w = ((R0 - R1) * v) / all;
-    for (let q = r - 5; q > r - w + 4; q -= 4.2) {
-      g.strokeStyle = '#dcdcdc';
-      g.lineWidth = 1.9;
-      g.beginPath();
-      g.arc(o, o, q, 0, TAU);
-      g.stroke();
-    }
-    g.strokeStyle = '#444';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.arc(o, o, r - w, 0, TAU);
-    g.stroke();
-    r -= w;
-  }
-  // the rim is the year itself: a mark for every active day, a gap for every day off
-  const len = active.map((_, i) => new Date(year, i + 1, 0).getDate()),
-    whole = len.reduce((a, b) => a + b, 0);
-  g.fillStyle = '#4a4a4a';
-  g.beginPath();
-  g.arc(o, o, 384, 0, TAU);
-  g.arc(o, o, 355, 0, TAU, true);
-  g.fill();
-  g.strokeStyle = '#fff';
-  g.lineWidth = 4;
-  let day = 0;
-  active.forEach((n, i) => {
-    for (let d = 0; d < n; d++) {
-      const a = ((day + d + 0.5) / whole) * TAU - TAU / 4;
-      g.beginPath();
-      g.moveTo(o + Math.cos(a) * 360, o + Math.sin(a) * 360);
-      g.lineTo(o + Math.cos(a) * 378, o + Math.sin(a) * 378);
-      g.stroke();
-    }
-    day += len[i];
-  });
-  const [c, p] = ctx(S),
-    f = p.createConicGradient(0.6, o, o);
-  for (let i = 0; i <= 8; i++)
-    f.addColorStop(i / 8, i % 2 ? '#fff0b4' : '#c98f2c');
-  p.fillStyle = f;
-  p.fillRect(0, 0, S, S);
-  p.globalAlpha = 0.5;
-  p.globalCompositeOperation = 'multiply';
-  p.drawImage(h, 0, 0);
-  p.globalAlpha = 1;
-  p.globalCompositeOperation = 'source-over';
-  p.fillStyle = '#17494b';
-  p.beginPath();
-  p.arc(o, o, 154, 0, TAU);
-  p.fill();
-  p.fillStyle = '#f9dccb';
-  p.textAlign = 'center';
-  p.font = '84px Gloock';
-  p.fillText(String(year), o, o - 36);
-  p.font = '700 44px Figtree';
-  p.fillText(`${hours} hours`, o, o + 60);
-  p.fillText(`${days} days`, o, o + 112);
-  p.fillStyle = '#0d2b2d';
-  p.beginPath();
-  p.arc(o, o + 4, 11, 0, TAU);
-  p.fill();
-  return [c, h];
-}
-export function goldPlate() {
-  const [c, g] = ctx(1280, 230);
-  g.fillStyle = '#d9b266';
-  g.fillRect(0, 0, 1280, 230);
-  g.fillStyle = '#2a1c08';
-  g.textAlign = 'center';
-  [
-    ['Top 1% in hours logged', 'Intensity'],
-    ['Top 1% in days active', 'Consistency'],
-  ].forEach(([claim, word], i) => {
-    const x = 325 + i * 630;
-    g.font = '66px Gloock';
-    g.fillText(word, x, 88);
-    g.font = '600 44px Figtree';
-    g.fillText(claim, x, 146);
-  });
-  g.fillRect(639, 40, 2, 112);
-  g.font = '500 32px Figtree';
-  g.fillText('Strava, 2023 to 2026', 640, 202);
-  return c;
-}
+// ---- Strava's Year in Sport, 2023 to 2026
+// 2026's hours, month by month; then every year's total. 2023 had no Year in Sport to copy,
+// so it is the sum of that year's activities.
+const MONTHS = [62, 53, 52, 51, 57, 59, 69, 57, 59, 54, 55, 50],
+  TOTALS = [561, 507, 672, 684];
 /** The poster: twelve ridges, one a month, each as high as its hours. */
 export function hoursPoster() {
   const W = 1000,
     H = 1400,
     [c, g] = ctx(W, H),
-    m = YEARS[2026].months;
+    m = MONTHS;
   g.fillStyle = '#f6d9b8';
   g.fillRect(0, 0, W, H);
-  // four suns, one a year; this year's is up
+  // four suns, one a year, each as big as its hours; the latest one is up
   g.fillStyle = '#e4572e';
   g.beginPath();
   g.arc(640, 560, 215, 0, TAU);
   g.fill();
   g.fillStyle = '#f2a65a';
-  [2023, 2024, 2025].forEach((y, i) => {
+  TOTALS.slice(0, 3).forEach((hours, i) => {
     g.beginPath();
-    g.arc(118 + i * 92, 346, 40 * Math.sqrt(YEARS[y].hours / 684), 0, TAU);
+    g.arc(118 + i * 92, 346, 40 * Math.sqrt(hours / TOTALS[3]), 0, TAU);
     g.fill();
   });
   const inks = [

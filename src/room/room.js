@@ -18,16 +18,13 @@ import {
 } from './art.js';
 import { createView, hour } from './view.js';
 import { createKeepsakes } from './keepsakes.js';
-export const lerp = (a, b, t) => a + (b - a) * t,
-  clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
-  smooth = (a, b, v) => {
-    v = clamp((v - a) / (b - a));
-    return v * v * (3 - 2 * v);
-  };
+import { clamp, smooth, spring, travel } from './motion.js';
+export const lerp = (a, b, t) => a + (b - a) * t;
+export { clamp, smooth };
+const EXPOSURE = 1.08;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z),
   E3 = (x, y, z, o) =>
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o)),
-  travel = (t) => t * t * t * (t * (6 * t - 15) + 10);
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o));
 export const LOOKS = {
   teal: {
     face: 'Gloock',
@@ -55,8 +52,16 @@ export function createRoom(canvas, D, calm) {
   R.shadowMap.enabled = true;
   R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.shadowMap.autoUpdate = false;
+  // What is in the hand is drawn on its own layer. Its shadow stays with the room's.
+  const cast = R.shadowMap.render;
+  R.shadowMap.render = (lights, what, from) => {
+    const was = from.layers.mask;
+    from.layers.enableAll();
+    cast.call(R.shadowMap, lights, what, from);
+    from.layers.mask = was;
+  };
   R.toneMapping = THREE.ACESFilmicToneMapping;
-  R.toneMappingExposure = 1.08;
+  R.toneMappingExposure = EXPOSURE;
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(30, 1, 0.05, 30),
     tan = Math.tan((15 * Math.PI) / 180);
@@ -343,13 +348,13 @@ export function createRoom(canvas, D, calm) {
   });
 
   // ---- sleeves
-  const SHOWN = 10,
+  const SHOWN = 9, // the last place on the lower ledge is taken (keepsakes.js)
     sleeves = [],
     slG = box(SL, SL, 0.006, 0.001),
     edge = std({ color: '#e3dccf' });
   D.essays.forEach((e, i) => {
     const row = i < 5,
-      x = (row ? i : Math.min(i - 5, 4)) * 0.49 + 0.02,
+      x = (row ? i : Math.min(i - 5, 3)) * 0.49 + 0.02,
       y = (row ? L2 : L1) + 0.017,
       g = new THREE.Group(),
       m = new THREE.Mesh(slG, edge),
@@ -609,29 +614,6 @@ export function createRoom(canvas, D, calm) {
   lampUp.shadow.bias = -0.002;
   lampUp.shadow.radius = 6;
   scene.add(lampL, lampUp, lampUp.target);
-  const globeM = std({
-    color: '#fff0d6',
-    emissive: '#ffae5c',
-    emissiveIntensity: 0,
-  });
-  const ball = D.essays.length < SHOWN;
-  const globe = ball && [];
-  if (ball) {
-    globe.push(
-      add(
-        new THREE.SphereGeometry(0.068, 40, 30),
-        globeM,
-        1.92,
-        L1 + 0.1,
-        0.07,
-      ),
-    );
-    globe[0].castShadow = false;
-    globe.push(add(cyl(0.04, 0.043, 0.025), walnut, 1.92, L1 + 0.028, 0.07));
-  }
-  const globeL = new THREE.PointLight('#ffa24f', 0, 2.6, 1.7);
-  globeL.position.set(1.92, L1 + 0.12, 0.2);
-  scene.add(globeL);
   const CX = -1.02;
   add(
     cyl(0.038, 0.036, 0.085, 36),
@@ -909,39 +891,20 @@ export function createRoom(canvas, D, calm) {
 
   // ---- things from a life (keepsakes.js)
   const LAMPLIT = new THREE.Color('#ffe2bd');
-  let globeOn = true;
-  const keep = D.keep
-    ? createKeepsakes({
-        scene,
-        std,
-        add,
-        box,
-        cyl,
-        tex,
-        walnut,
-        dark,
-        TOP,
-        L1,
-        L2,
-        WIN,
-        tan,
-        calm,
-        base: D.keep,
-        wake: (ms) => wake(ms),
-        globe: (on) => {
-          globeOn = on;
-          if (globe) globe.forEach((m) => (m.visible = on));
-          light();
-        },
-        changed: () => {
-          scene.traverse((o) => {
-            if (o.isLight) o.layers.enable(1);
-          });
-          R.shadowMap.needsUpdate = true;
-          wake(1500);
-        },
-      })
-    : null;
+  const keep = createKeepsakes({
+    scene,
+    std,
+    add,
+    box,
+    cyl,
+    tex,
+    TOP,
+    L1,
+    L2,
+    tan,
+    calm,
+    wake: (ms) => wake(ms),
+  });
 
   // ---- hour of the day: 0 afternoon, .3 golden, .55 dusk, .85 and on lamplight
   let T = 0.2;
@@ -1012,8 +975,6 @@ export function createRoom(canvas, D, calm) {
     lampL.intensity = 1.5 * on;
     lampUp.intensity = 7 * on;
     shade.emissiveIntensity = 1.25 * on;
-    globeL.intensity = ball && globeOn ? 0.6 * on : 0;
-    globeM.emissiveIntensity = 1.3 * on;
     candle.userData.b = 0.95 * on;
     nameM.emissiveIntensity = 0.3 * on;
     flame.visible = on > 0.05;
@@ -1186,20 +1147,8 @@ export function createRoom(canvas, D, calm) {
         );
     } else if (s == 'window')
       frame(WIN.x, WIN.y + 0.02, WIN.w + 0.5, WIN.h + 0.36);
-    else if (s == 'shirt')
-      frame(
-        keep.options.shirt == 'peg' ? 2.75 : 2.06,
-        keep.options.shirt == 'peg' ? 0.84 : 0.68,
-        1.15,
-        0.86,
-        0.3,
-        0.12,
-      );
-    else if (p) frame(keep ? 0.12 : -0.07, 2.95, 4.5, 5.5);
-    else
-      keep?.right
-        ? frame(0.31, 1.67, 5.66, 3.62)
-        : frame(0.06, 1.67, 5.1, 3.62);
+    else if (p) frame(0.12, 2.95, 4.5, 5.5);
+    else frame(0.31, 1.67, 5.66, 3.62);
   }
   const CR = V3(0.9, 1.72, 1.5); // where the crate stands, in front of the ledges
   function size(w, h) {
@@ -1210,7 +1159,7 @@ export function createRoom(canvas, D, calm) {
     if (q != portrait) {
       portrait = q;
       if (look) letters();
-      keep?.wall(portrait);
+      keep.wall(portrait);
     }
     R.setPixelRatio(dpr);
     R.setSize(W, H, false);
@@ -1251,8 +1200,7 @@ export function createRoom(canvas, D, calm) {
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
         uniforms: blit,
-        depthTest: false,
-        depthWrite: false,
+        depthFunc: THREE.AlwaysDepth,
         vertexShader:
           'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
         fragmentShader: `varying vec2 u;uniform sampler2D m,depth;uniform float b,dim,asp,px,shutter;uniform mat4 back;
@@ -1270,7 +1218,9 @@ void main(){
       vec4 c=textureLod(m,q,lod);float a=clamp(c.a,0.,1.),w=1.+2.*b*dot(min(c.rgb,1.),vec3(.33));
       lin+=c.rgb*a*w;wl+=a*w;raw+=c.rgb*(1.-a)*w;wr+=(1.-a)*w;}
     lin/=max(wl,.001);raw/=max(wr,.001);float t=wl+wr;wl/=t;wr/=t;}
-  vec4 o=linearToOutputTexel(vec4(toneMapping(lin),1.));vec3 c=mix(raw,o.rgb,wl);vec2 v=u-.5;c*=dim*(1.-.28*dot(v,v));gl_FragColor=vec4(c,1.);}`,
+  vec4 o=linearToOutputTexel(vec4(toneMapping(lin),1.));vec3 c=mix(raw,o.rgb,wl);vec2 v=u-.5;c*=dim*(1.-.28*dot(v,v));gl_FragColor=vec4(c,1.);
+  // what is drawn in front of the picture can still be hidden by what is in it
+  gl_FragDepth=texture2D(depth,u).r;}`,
       }),
     ),
   );
@@ -1444,16 +1394,33 @@ void main(){
     coverP.layers.mask = m.layers.mask;
   }
 
+  // a book that is back on a shelf still out of focus: its sharp drawing fades away
+  const ghostM = bookMat.clone(),
+    ghostB = new THREE.Mesh(new THREE.BufferGeometry(), ghostM);
+  Object.assign(ghostM, { transparent: true, depthWrite: false });
+  Object.assign(ghostB, { visible: false, castShadow: false });
+  ghostB.userData = { o: 0 };
+  ghostB.layers.set(1);
+  scene.add(ghostB);
+  function dissolve(m) {
+    ghostB.geometry = m.geometry;
+    ghostB.position.copy(m.position);
+    ghostB.quaternion.copy(m.quaternion);
+    ghostB.userData.o = 1;
+    ghostB.visible = true;
+  }
+
   // ---- frame
   const v = V3(0, 0, 0),
     fw = V3(0, 0, 0),
     q1 = new THREE.Quaternion(),
     qo = new THREE.Quaternion(),
     E3b = new THREE.Euler();
+  const armAt = { y: arm.rotation.y },
+    look2 = { blur: 0, dim: 1, still: 1, breath: 1 };
   let shadowAt = 0,
     moving = true,
-    blur = 0,
-    dim = 1,
+    clear = true, // nothing is blurred or dimmed
     held = 0;
   const damp = (o, vel, g, k, dt) => {
     for (const a of ['x', 'y', 'z']) {
@@ -1587,13 +1554,23 @@ void main(){
     }
     par.sx += ((cm ? 0 : par.x) - par.sx) * k(4);
     par.sy += ((cm ? 0 : par.y) - par.sy) * k(4);
+    // how much the camera follows the pointer and how much it breathes change with the
+    // view, but never from one frame to the next
     const reach = pose.p.distanceTo(pose.t),
-      still = S.view == 'play' && S.top ? 0.2 : 1;
+      ease = cm ? 1e3 : 3.4,
+      still = spring(
+        look2,
+        'still',
+        S.view == 'play' && S.top ? 0.2 : 1,
+        ease,
+        dt,
+      ),
+      breath = spring(look2, 'breath', S.view == 'play' ? 0.4 : 1, ease, dt);
     cam.position.copy(pose.p);
     cam.position.x += par.sx * reach * 0.016 * still;
     cam.position.y += par.sy * reach * 0.01 * still;
     if (!cm) {
-      const e = reach * (S.view == 'play' ? 0.0022 : 0.0055);
+      const e = reach * 0.0055 * breath;
       cam.position.x +=
         e * (Math.sin(n * 0.00031) + 0.5 * Math.sin(n * 0.00053));
       cam.position.y += e * 0.7 * Math.sin(n * 0.00037 + 1.3);
@@ -1610,13 +1587,13 @@ void main(){
     cut = false;
     spin = lerp(spin, spinTo, k(2));
     platter.rotation.y -= cm ? 0 : spin * dt;
-    arm.rotation.y += (armTo - arm.rotation.y) * k(2.2);
+    arm.rotation.y = spring(armAt, 'y', armTo, cm ? 1e3 : 4.4, dt, 1e-4);
     // sleeves
     const crateOn = S.view == 'records' && S.crate;
     sleeves.forEach((s, i) => {
       const u = s.userData,
         h = S.hover?.kind == 'sleeve' && S.hover.i == i && !u.out ? 1 : 0;
-      u.lift += (h - u.lift) * k(11);
+      spring(u, 'lift', h, cm ? 1e3 : 22, dt);
       v.copy(u.tp);
       const e = bump((n - (u.w0 ?? 0)) / 640) * (u.wh ?? 1);
       v.y += u.lift * 0.018 + e * 0.045;
@@ -1631,8 +1608,17 @@ void main(){
       if (e) q1.multiply(qo.setFromEuler(E3b.set(0, e * -0.2, e * 0.02)));
       if (d > 0.0004 || s.quaternion.angleTo(q1) > 0.002) {
         moving = true;
-        s.position.lerp(v, k(u.k + e * 8));
-        s.quaternion.slerp(q1, k(u.k + e * 8));
+        const w = (u.k + e * 8) * 2;
+        if (cm) {
+          s.position.copy(v);
+          s.quaternion.copy(q1);
+        } else {
+          // where it is going is eased as well, so that it starts as gently as it ends
+          (u.mp ??= s.position.clone()).lerp(v, k(w * 1.5));
+          damp(s.position, (u.v ??= V3(0, 0, 0)), u.mp, w * 1.25, dt);
+          (u.mq ??= s.quaternion.clone()).slerp(q1, k(w));
+          s.quaternion.slerp(u.mq, k(w));
+        }
       }
       const ly = u.out ? 1 : s.position.z > 0.5 && S.playing !== i ? 1 : 0;
       if (u.ly !== ly) {
@@ -1642,8 +1628,8 @@ void main(){
     });
     {
       const c = crate.userData;
-      c.k += ((crateOn ? 1 : 0) - c.k) * k(6);
-      crate.visible = c.k > 0.01;
+      spring(c, 'k', crateOn ? 1 : 0, cm ? 1e3 : 11, dt);
+      crate.visible = c.k > 0.001;
       crate.position.set(CR.x, CR.y - (1 - c.k) * 1.1, CR.z);
     }
     // looking straight down: cut away the ledges and the lid
@@ -1668,13 +1654,21 @@ void main(){
             ? 1
             : 0,
         g = S.match && inBooks && !S.match.has(i) ? 1 : 0;
-      u.dim += (g - u.dim) * k(8);
-      u.h1 += (h - u.h1) * k(13);
+      spring(u, 'dim', g, cm ? 1e3 : 16, dt);
+      spring(u, 'h1', h, cm ? 1e3 : 24, dt);
       const was = u.out;
-      u.out = cm ? o : clamp(u.out + (o ? dt / 0.95 : -dt / 0.6));
+      if (cm) u.out = o;
+      else spring(u, 'out', o, o ? 5 : 7.5, dt);
       if (u.out > held) held = u.out;
       const e = bump((n - (u.w0 ?? 0)) / 560) * (u.wh ?? 1);
-      if (u.out == was && u.h1 < 0.001 && u.dim < 0.001 && !e && !u.dirty)
+      if (
+        u.out == was &&
+        u.h1 < 0.001 &&
+        u.dim < 0.001 &&
+        !e &&
+        !u.dirty &&
+        !u.ly
+      )
         return;
       u.dirty = u.out > 0 || u.h1 > 0.001 || u.dim > 0.001 || e > 0;
       const a = smooth(0, 0.42, u.out),
@@ -1702,8 +1696,10 @@ void main(){
         m.quaternion.slerp(qo, b);
       }
       moving = true;
-      const ly = u.out > 0 ? 1 : 0;
-      if (u.ly !== ly) {
+      // it goes back into the picture when the picture is sharp, or fades into the blur
+      const ly = u.out > 0 || (u.ly && !clear && !S.held && !S.deep) ? 1 : 0;
+      if ((u.ly ?? 0) !== ly) {
+        if (!ly && !clear) dissolve(m);
         u.ly = ly;
         m.layers.set(ly);
         if (coverP.parent == m) coverP.layers.set(ly);
@@ -1714,7 +1710,7 @@ void main(){
         coverOf = null;
       }
     });
-    if (keep) {
+    {
       const w = Math.max(1, W - S.inset.l - S.inset.r);
       if (
         keep.draw(n, dt, {
@@ -1724,17 +1720,25 @@ void main(){
           A,
           hover: S.hover?.kind == 'keep' ? S.hover.id : null,
           at: [
-            ((S.inset.l + w * (portrait ? 0.5 : 0.4)) / W) * 2 - 1,
+            ((S.inset.l + w * (portrait ? 0.5 : 0.35)) / W) * 2 - 1,
             portrait ? (H < 650 ? 0.42 : 0.26) : 0.06,
           ],
-          fill: portrait ? Math.min(H < 650 ? 0.42 : 0.5, 0.86 * A) : 0.66,
+          clear,
+          fill: portrait
+            ? Math.min(H < 650 ? 0.42 : 0.5, 0.86 * A)
+            : Math.min(0.66, 0.4 * A),
         })
       )
         moving = true;
       leafT.value = n / 1000;
       leafA.value = cm ? 0 : keep.air * 0.55;
     }
-    const kept = keep?.out ?? 0,
+    if (ghostB.visible) {
+      ghostB.userData.o -= dt / 0.24;
+      ghostM.opacity = smooth(0, 1, ghostB.userData.o);
+      ghostB.visible = ghostB.userData.o > 0;
+    }
+    const kept = keep.out,
       deepOn = inBooks && S.deep,
       wb = deepOn ? 0.62 : crateOn ? 0.34 : shelf ? held * 0.4 : kept * 0.5,
       wd = deepOn
@@ -1744,11 +1748,12 @@ void main(){
           : shelf
             ? 1 - held * 0.34
             : 1 - kept * 0.42;
-    blur += (wb - blur) * k(5);
-    dim += (wd - dim) * k(5);
-    if (blur < 0.003 && !wb) blur = 0;
-    blit.b.value = blur;
-    blit.dim.value = dim;
+    {
+      const w = cm ? 1e3 : kept > 0 || held > 0 ? 18 : 12;
+      blit.b.value = spring(look2, 'blur', wb, w, dt, 2e-3);
+      blit.dim.value = spring(look2, 'dim', wd, w, dt, 2e-3);
+      clear = !look2.blur && look2.dim == 1;
+    }
     blit.px.value = rt.height;
     const f = candle.userData.b ?? 0;
     candle.intensity = cm
@@ -1767,8 +1772,8 @@ void main(){
           ? 0
           : Math.sin(n * 0.0006 + i * 2) *
               0.05 *
-              (1 + view.breeze + (keep?.air ?? 0) * 2.4) +
-            (keep?.air ?? 0) * 0.16 * Math.sin(n * 0.0023 + i * 1.4) +
+              (1 + view.breeze + keep.air * 2.4) +
+            keep.air * 0.16 * Math.sin(n * 0.0023 + i * 1.4) +
             sway * (i ? 1 : -1)),
     );
     view.draw(n / 1000, dt, cm ? 0 : par.sx);
@@ -1776,7 +1781,11 @@ void main(){
       light.d = view.dark;
       light();
     }
-    if (n - shadowAt > (moving ? 30 : sun.intensity > 0.05 && !cm ? 90 : 1e9)) {
+    // shadows keep step with what casts them, unless this machine cannot keep up
+    if (
+      n - shadowAt >
+      (moving || (sun.intensity > 0.05 && !cm) ? (slow > 8 ? 60 : 14) : 1e9)
+    ) {
       R.shadowMap.needsUpdate = true;
       shadowAt = n;
     }
@@ -1789,10 +1798,10 @@ void main(){
     R.setRenderTarget(null);
     R.clear();
     R.render(post, ocam);
-    R.clearDepth();
     if (
-      held > 0 ||
-      kept > 0 ||
+      keep.shown ||
+      ghostB.visible ||
+      books.some((m) => m.userData.ly) ||
       crate.visible ||
       sleeves.some((s) => s.userData.ly)
     ) {
@@ -1801,13 +1810,26 @@ void main(){
       const was = hemi.intensity,
         dusk = kept * smooth(0.35, 0.8, T),
         tone = hemi.color.clone();
+      // the picture is a little darker towards its edges; it lets go of that on the way
+      {
+        const o = keep.near ?? books.find((m) => m.userData.ly);
+        let shade = 1;
+        if (o) {
+          v.setFromMatrixPosition(o.matrixWorld).project(cam);
+          shade = 1 - 0.07 * (v.x * v.x + v.y * v.y);
+        }
+        R.toneMappingExposure =
+          EXPOSURE * lerp(shade ** 2.2, 1, Math.max(held, kept));
+      }
       hemi.intensity += kept * 0.25 + dusk * 3.6;
       hemi.color.lerp(LAMPLIT, dusk);
       R.render(scene, cam);
       hemi.intensity = was;
       hemi.color.copy(tone);
+      R.toneMappingExposure = EXPOSURE;
       cam.layers.set(0);
     }
+    if (deepOn) R.clearDepth();
     if (api.deep) api.deep.draw(n, dt, deepOn, par, T);
     api.onframe?.();
     if (raw > (S.view == 'play' ? 50 : 34) && raw < 400) slow++;
@@ -1829,7 +1851,7 @@ void main(){
     mouse.set((x / W) * 2 - 1, 1 - (y / H) * 2);
     ray.setFromCamera(mouse, cam);
     const h = ray
-      .intersectObjects(keep ? [...targets, ...keep.targets] : targets, false)
+      .intersectObjects([...targets, ...keep.targets], false)
       .filter((q) => q.object.parent.visible);
     const front = h.find((q) => q.object.layers.mask == 2) || h[0];
     return front ? front.object.userData : null;
@@ -1884,6 +1906,9 @@ void main(){
     S.view = was;
     aim();
     view.draw(performance.now() / 1000, 0.016, 0);
+    // the ball waits out of sight; put it in view once so that it can start at full speed
+    keep.ball.visible = !!both;
+    keep.ball.position.set(0, 1, 0.8);
     R.shadowMap.needsUpdate = true;
     R.setRenderTarget(rt);
     R.clear();
@@ -1892,6 +1917,7 @@ void main(){
     R.clear();
     if (both) R.render(scene, cam);
     R.render(post, ocam);
+    keep.ball.visible = false;
   }
   /** Resolves when the graphics card has really done the work it was given. */
   async function finished() {
@@ -1945,6 +1971,8 @@ void main(){
           new Promise((r) => setTimeout(r, 6000)),
         ]).catch(() => {});
       };
+      // the shirt is on its way; the room does not wait long for it
+      await Promise.race([keep.ready, new Promise((r) => setTimeout(r, 3000))]);
       R.debug.checkShaderErrors = false;
       cam.layers.enable(1);
       // twice: things in the hand are drawn straight to the screen, with their own shaders
@@ -1975,7 +2003,8 @@ void main(){
       const d =
         (((WIN.h * 0.62) / 2 / tan) * Math.min(1, WIN.w / WIN.h / A)) / zoom;
       cut = true;
-      dim = 1;
+      look2.dim = 1;
+      look2.$dim = 0;
       if (view.ready()) view.show();
       pose.p.set(WIN.x, WIN.y + 0.02, d);
       pose.t.set(WIN.x, WIN.y + 0.02, 0);
@@ -1988,6 +2017,9 @@ void main(){
         u.wait = n + 860 + i * 75;
         s.position.set(u.p.x + 0.7, u.p.y + 0.35, 2.3);
         s.quaternion.setFromEuler(new THREE.Euler(-0.5, 0.9, -0.3));
+        u.v?.set(0, 0, 0);
+        u.mp?.copy(s.position);
+        u.mq?.copy(s.quaternion);
       });
       sway = 0.16;
       swayV = 1.6;
@@ -2069,6 +2101,9 @@ void main(){
         if (s.userData.wait) s.visible = !(s.userData.wait = 0);
         s.position.copy(s.userData.tp);
         s.quaternion.copy(s.userData.tq);
+        s.userData.v?.set(0, 0, 0);
+        s.userData.mp?.copy(s.userData.tp);
+        s.userData.mq?.copy(s.userData.tq);
       });
       wake(400);
     },
