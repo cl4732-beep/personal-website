@@ -20,6 +20,7 @@ import { createView, hour } from './view.js';
 import { createKeepsakes } from './keepsakes.js';
 import { clamp, smooth, spring, travel } from './motion.js';
 import { thrift } from './thrift.js';
+import { penmanship } from './hand.js';
 export const lerp = (a, b, t) => a + (b - a) * t;
 export { clamp, smooth };
 const EXPOSURE = 1.08;
@@ -50,6 +51,10 @@ export const WIN = { x: -1.42, y: 1.81, w: 1.62, h: 1.42 },
   L1 = 1.38,
   L2 = 2,
   SL = 0.455;
+// The opening starts this close: so much of the wall, in metres, fills the height of a wide
+// screen or the width of a tall one. `#poster` in room.css draws the same tiles.
+const TILE = 0.15,
+  CLOSE = { wide: 0.5466, tall: 2.4 };
 export function createRoom(canvas, D, calm) {
   thrift();
   const lamps = []; // those that throw shadows
@@ -250,17 +255,47 @@ export function createRoom(canvas, D, calm) {
     );
 
   // ---- name, painted on the wall
-  // This plane wipes the name on. It is always there, so the shader never has to be rebuilt.
-  const paint = new THREE.Plane(V3(-1, -0.22, 0).normalize(), 99);
-  R.localClippingEnabled = true;
+  // `pen.map` knows when each point is painted and `pen.now` how far the brush has come.
+  // Both are always there, so the shader never has to be rebuilt; 99 is long dry.
+  const pen = {
+    map: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) },
+    now: { value: 99 },
+    hand: null,
+  };
+  pen.map.value.needsUpdate = true;
   const nameM = std({
-      clippingPlanes: [paint],
       transparent: true,
       roughness: 0.9,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     }),
     nameP = add(new THREE.PlaneGeometry(1, 1), nameM, 0, 3, 0.005, scene, 2);
+  nameM.onBeforeCompile = (s) => {
+    s.uniforms.penMap = pen.map;
+    s.uniforms.penNow = pen.now;
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform sampler2D penMap;uniform float penNow;
+float grit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+  // The hairs of the brush do not all arrive together: each leaves a streak of its own,
+  // along the stroke. Fresh paint is dark and wet.
+  vec2 when=texture2D(penMap,vMapUv).rg;
+  float since=penNow-when.x-(grit(vec2(when.y*9.+40.,when.x*70.))*.6+grit(vec2(when.y*24.+90.,when.x*110.))*.4)*.0105;
+  float wet=since>0.?exp(-since*6.):0.;
+  diffuseColor.a*=smoothstep(0.,.005,since);
+  diffuseColor.rgb*=1.-.42*wet;`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.14,wet);',
+      );
+  };
 
   // ---- books on the shelf
   const bookMat = std({ roughness: 0.6 }),
@@ -1007,7 +1042,7 @@ export function createRoom(canvas, D, calm) {
   function letters() {
     const L = LOOKS[look],
       two = portrait,
-      { c, h } = lettering(
+      { c, h, set } = lettering(
         two ? ['Clemente', 'Lacerda'] : ['Clemente Lacerda'],
         L.letter,
       );
@@ -1026,6 +1061,35 @@ export function createRoom(canvas, D, calm) {
       (two ? 4.02 : 2.98) + (w * asp) / 2 - 0.02,
       0.005,
     );
+    pen.set = { set, w: c.width, h: c.height, tall: h };
+    if (pen.hand) learn();
+  }
+  /** Work out how the name is written. Only an opening needs it. */
+  function learn() {
+    const { set, w, h, tall } = pen.set,
+      hand = penmanship(set, w, h),
+      left = nameP.position.x - nameP.scale.x / 2,
+      top = nameP.position.y + nameP.scale.y / 2,
+      k = nameP.scale.x / w;
+    pen.map.value.dispose();
+    pen.map.value = hand.map;
+    pen.hand = {
+      two: set.lines.length > 1,
+      // the eye does not jump with every stroke: it follows where the brush is on the whole
+      eye(t) {
+        let x = 0,
+          y = 0;
+        for (let i = -5; i <= 5; i++) {
+          const p = hand.at(clamp(t + i * 0.024));
+          x += p[0] / 11;
+          y += p[1] / 11;
+        }
+        return [left + x * k, top - (y / tall) * nameP.scale.y];
+      },
+      mid: nameP.position.y,
+      left,
+      right: left + (set.x ?? w - 20) * k,
+    };
   }
   function setLook(k) {
     if (look === k) return;
@@ -1474,7 +1538,7 @@ void main(){
           ? smooth(0, 0.28, t)
           : 1 - smooth(0.28, 1, t);
   let flight = null,
-    glide = null,
+    film = null, // the opening: a move with a path of its own
     tripped = false,
     landed = 0,
     bank = 0,
@@ -1485,8 +1549,8 @@ void main(){
     if (calm.matches) return;
     aim();
     const d = pose.p.distanceTo(goal.p);
-    glide = null;
-    paint.constant = 99;
+    film = null;
+    pen.now.value = 99;
     flight = {
       t0: performance.now(),
       ms: ms ?? clamp(980 + d * 130, 1100, 1550),
@@ -1515,7 +1579,7 @@ void main(){
     if (
       Q.has('scale') ||
       flight ||
-      glide ||
+      film ||
       jobs.size ||
       S.view == 'play' ||
       raw > 400
@@ -1569,7 +1633,7 @@ void main(){
     tripped = raw > 90;
     if (hitch) {
       if (flight) flight.t0 += raw - 17;
-      if (glide) glide.until += raw - 17;
+      if (film) film.t0 += raw - 17;
       for (const j of jobs) j.t0 += raw - 17;
     }
     const cm = calm.matches,
@@ -1592,20 +1656,20 @@ void main(){
       moving = true;
     }
     aim();
-    if (glide && !cm) {
-      pose.p.addScaledVector(pose.vp, dt);
-      if (n >= glide.until) {
-        flight = {
-          t0: n,
-          ms: glide.ms,
-          p: pose.p.clone(),
-          t: pose.t.clone(),
-          vp: pose.vp.clone(),
-          vt: V3(0, 0, 0),
-          arc: glide.arc,
-          ease: glide.ease,
-        };
-        glide = null;
+    if (film && !cm) {
+      const s = Math.max(0, (n - film.t0) / 1000);
+      v.copy(pose.p);
+      fw.copy(pose.t);
+      film.at(s);
+      // whoever walks on halfway leaves at the speed the opening had
+      if (dt) {
+        pose.vp.subVectors(pose.p, v).divideScalar(dt);
+        pose.vt.subVectors(pose.t, fw).divideScalar(dt);
+      }
+      if (s >= film.s) {
+        film = null;
+        pen.now.value = 99;
+        landed = n;
       }
     } else if (cm) {
       pose.p.copy(goal.p);
@@ -1616,7 +1680,7 @@ void main(){
           s = (n - F.t0) / 1000,
           u = clamp((n - F.t0) / F.ms),
           fade = s * Math.exp(-7 * s),
-          go = F.ease ? F.ease(u, F.p.z, goal.p.z) : swoop(u);
+          go = swoop(u);
         v.copy(pose.p);
         pose.p
           .lerpVectors(F.p, goal.p, go)
@@ -1625,7 +1689,7 @@ void main(){
         if (dt) pose.vp.subVectors(pose.p, v).divideScalar(dt);
         v.copy(pose.t);
         pose.t
-          .lerpVectors(F.t, goal.t, F.ease ? go : swoop(u * 1.12))
+          .lerpVectors(F.t, goal.t, swoop(u * 1.12))
           .addScaledVector(F.vt, fade);
         if (dt) pose.vt.subVectors(pose.t, v).divideScalar(dt);
         if (u >= 1) {
@@ -1668,7 +1732,11 @@ void main(){
     blit.back.value.copy(isAt).invert().premultiply(wasAt);
     wasAt.copy(isAt);
     blit.shutter.value =
-      cm || cut || raw > 200 ? 0 : clamp(0.021 / Math.max(dt, 0.004), 0, 1.5);
+      cm || cut || raw > 200
+        ? 0
+        : clamp(0.021 / Math.max(dt, 0.004), 0, 1.5) *
+          // while the name is being written it should be read, not smeared
+          (film ? smooth(1.7, 3, (n - film.t0) / 1000) : 1);
     cut = false;
     spin = lerp(spin, spinTo, k(2));
     platter.rotation.y -= cm ? 0 : spin * dt;
@@ -1864,7 +1932,7 @@ void main(){
     // The view out of the window is a painting of its own. From across the room it is
     // painted thirty times a second, and not at all when it is out of sight.
     const calmly =
-      S.view != 'window' && !flight && !glide && !view.busy() && !cm;
+      S.view != 'window' && !flight && !film && !view.busy() && !cm;
     let paint = seen(pane);
     // By day the shadows of the leaves take turns with it: never both in one picture.
     const turns = sun.intensity > 0.05 && !slow;
@@ -2172,56 +2240,86 @@ void main(){
       cut = true;
       wake(900);
     },
-    // The opening: we are looking at the view, pull back, and it was a window all along.
-    // `zoom` and `rate`: how large the still painting on the page is right now, and how
-    // fast it is shrinking. The camera takes over at that size and at that speed.
-    open({ zoom = 1, rate = 0 } = {}) {
+    /** Get ready to write the name: called before the room is built, only if there is an opening. */
+    learn,
+    // The opening: bare tiles. The name is written on them, the eye follows the brush, and
+    // we stand back to see what it was written on. The page has been showing the same tiles
+    // from the same place (`#poster`), so the first picture must not be anywhere else.
+    open() {
       S.view = 'room';
       aim();
       if (calm.matches) return api.snap();
-      const d =
-        (((WIN.h * 0.62) / 2 / tan) * Math.min(1, WIN.w / WIN.h / A)) / zoom;
+      flight = null;
       cut = true;
       look2.dim = 1;
-      look2.$dim = 0;
+      look2.$dim = look2.breath = look2.$breath = 0;
       if (view.ready()) view.show();
-      pose.p.set(WIN.x, WIN.y + 0.02, d);
-      pose.t.set(WIN.x, WIN.y + 0.02, 0);
-      pose.vp.set(0, 0, (d / zoom) * rate);
-      pose.vt.set(0, 0, 0);
-      const n = performance.now(),
-        order = sleeves.filter((s) => s.visible);
-      order.forEach((s, i) => {
-        const u = s.userData;
-        u.wait = n + 1240 + i * 70; // once the camera has passed them
-        s.position.set(u.p.x + 0.7, u.p.y + 0.35, 2.3);
-        s.quaternion.setFromEuler(new THREE.Euler(-0.5, 0.9, -0.3));
-        u.v?.set(0, 0, 0);
-        u.mp?.copy(s.position);
-        u.mq?.copy(s.quaternion);
-      });
+      const n = performance.now();
+      sleeves
+        .filter((s) => s.visible)
+        .forEach((s, i) => {
+          const u = s.userData;
+          u.wait = n + 2450 + i * 75; // as their shelf comes into sight
+          s.position.set(u.p.x + 0.7, u.p.y + 0.35, 2.3);
+          s.quaternion.setFromEuler(new THREE.Euler(-0.5, 0.9, -0.3));
+          u.v?.set(0, 0, 0);
+          u.mp?.copy(s.position);
+          u.mq?.copy(s.quaternion);
+        });
       sway = 0.16;
       swayV = 1.6;
-      // one breath at the painting's own pace while the page hands over, then back
-      glide = {
-        until: n + 200,
-        ms: 2350,
-        arc: V3(-0.25, 0.12, 0),
-        // Pulling back from something close, equal steps feel fast at first and slow
-        // later. Equal ratios feel even, so the distance is multiplied, not added to.
-        ease: (u, a, b) => (a * (b / a) ** travel(u ** 0.72) - a) / (b - a),
+      const P = pen.hand,
+        near = V3(0, 0, 0),
+        look = V3(0, 0, 0),
+        // the middle of a tile, so that the page can put the same one in its middle
+        tile = (x) => (Math.floor(x / TILE) + 0.5) * TILE,
+        // tall screens stand further back, and start to leave sooner: two lines to show
+        [from, back, first] = P.two
+          ? [CLOSE.tall / (2 * tan * A), 1.1, 1.02]
+          : [CLOSE.wide / (2 * tan), 1.7, 0.3],
+        x0 = tile(P.left + first),
+        y0 = tile(P.two ? P.eye(0.1)[1] : P.mid),
+        // zero below zero, itself above, and no corner in between
+        soft = (d) => (d + Math.hypot(d, 0.24)) / 2,
+        // On a wide screen the eye waits for the brush to come past, then goes along with
+        // it, a little behind. On a tall one it only leans after it: the line is short.
+        past = (k) => soft(P.eye(k)[0] - 0.13 - x0),
+        past0 = past(0),
+        end = P.right - 0.75 - x0;
+      film = {
+        t0: n,
+        s: 4.7,
+        at(s) {
+          const k = (s - 0.4) / 2.45,
+            begun = smooth(0, 0.5, k);
+          pen.now.value = k < 0 ? -1 : k;
+          const at = clamp(k),
+            [ex, ey] = P.eye(at),
+            x = P.two
+              ? x0 +
+                // the second line is written while we are already leaving
+                lerp(0.55, 0.12, smooth(0.42, 0.66, k)) * begun * (ex - x0)
+              : x0 + soft(end) - soft(end - past(at) + past0 * (1 - begun)),
+            y = P.two ? y0 + 0.5 * begun * (ey - y0) : lerp(y0, P.mid, begun),
+            z = from * (1 + (P.two ? 0 : 0.4) * smooth(0.4, 2.9, s)),
+            lean = P.two ? 0 : smooth(0.2, 1.6, s);
+          near.set(x - 0.16 * lean, y - 0.1 * lean, z);
+          look.set(x, y, 0);
+          // Pulling back from something close, equal steps feel fast at first and slow
+          // later. Equal ratios feel even, so the distance is multiplied, not added to.
+          const u = travel(clamp((s - back) / (4.65 - back)) ** 0.86),
+            go =
+              (near.z * (goal.p.z / near.z) ** u - near.z) /
+              (goal.p.z - near.z);
+          pose.p.lerpVectors(near, goal.p, go);
+          pose.t.lerpVectors(look, goal.t, go);
+        },
       };
-      flight = null;
-      paint.constant = -9;
-      const from = nameP.position.x - nameP.scale.x / 2 - 0.4,
-        to = nameP.position.x + nameP.scale.x / 2 + 0.5;
-      run(1150, (t) => (paint.constant = lerp(from, to, t)), 1280).then(
-        () => (paint.constant = 99),
-      );
-      wake(4200);
+      film.at(0);
+      wake(5600);
     },
     get flying() {
-      return !!(flight || glide);
+      return !!(flight || film);
     },
     S,
     B,
@@ -2281,11 +2379,12 @@ void main(){
     },
     /** Nothing has moved for a moment: a good time for small chores. */
     get still() {
-      return !flight && !glide && performance.now() - landed > 1200;
+      return !flight && !film && performance.now() - landed > 1200;
     },
     snap() {
       flight = null;
-      glide = null;
+      film = null;
+      pen.now.value = 99;
       cut = true;
       aim();
       pose.p.copy(goal.p);
