@@ -17,6 +17,10 @@ Working files for the painted wolf cub. Not part of the site: nothing in `src/` 
 - `page/fruit.js` is that berry as a real object: its marks, the turntable it lands on, and the cover he leaves crooked. **When the wall moves in, the berry has to follow the record's own speed if one is playing.**
 - Both trees are painted on one sheet (`atlas` in `page/tiles.js`): hers below, his above, so the wall reads no extra texture. On a tall screen, where the poster is not beside him, he comes out of a grout line (`door`).
 - `page/tuc.cjs` measures his stillness and jumps and whether the berry passes through anything; `page/smooth.cjs W H` checks that the moving camera never loses it.
+- `dragon.js` draws him. Every stroke has a place along him and a place round him, so it needs no model file. The strokes are glazed straight on to the wall, so whatever stands in front of the wall hides him. Invisible silhouettes (`bodyMask`, `pieceMask`) stop his own strokes from showing through each other.
+- `omen.js` is his timing sheet (`O`, in seconds from the moment the eye is painted), the way through the room, the cloud, and which tile tips when. `dot(t)` in `page/app.js` starts it; `omen(t)` in `pack.js` and `blow()` in `bloom.js` tell the others.
+- `page/scale.js` is the one real scale that falls. **`page/b.mjs` also adds `room.blow(v)` for the curtains, which has to go into `src/room/room.js`.**
+- `page/eye.cjs W H [key]` paints the eye with a mouse or a key; `page/follow.cjs PORT` checks that the moving camera keeps his head in the picture; `page/drake.cjs PORT from to` measures how near he comes to the name and the introduction.
 - `acts.js` keeps the cub's own clock and puts the 17 seconds of flowers in before its shake; use `at()` for any time after that.
 - `page/air.cjs` looks for jumps in everything that flies, `page/guest.cjs` tests the butterfly and the cursor, `page/looks.cjs` takes pictures in one setting, `page/ride.cjs` takes them while it really plays, so the camera's own moves show.
 - `visit.js` is the cub's time in the room: timing sheet, planted walking, the ball, the hem, its mother, the camera it is followed with, and every paw print.

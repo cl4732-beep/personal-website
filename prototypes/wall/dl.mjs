@@ -1,0 +1,1 @@
+import {build} from '/home/user/personal-website/node_modules/esbuild/lib/main.js';await build({entryPoints:['dlook.js'],bundle:true,format:'esm',outdir:'t1',logLevel:'error',nodePaths:['/home/user/personal-website/node_modules']});

@@ -11,14 +11,14 @@ export function createTiles(room, bank, bin, RECT) {
   const v4 = (r) => new T.Vector4(r.x, r.y, r.w, r.h);
   const U = { ink: { value: ink.texture }, wet: { value: wet.texture }, rect: { value: v4(RECT) }, sheet: { value: ink.texture }, nrect: { value: new T.Vector4(0, 0, 1, 1) }, nk: { value: 0 }, hue: { value: 1 }, lift: { value: 0.85 }, load: { value: 1.42 }, grain: { value: 0.0026 },
     // the living layer: whoever is moving in the wall, redrawn twelve times a second
-    actor: { value: null }, loft: { value: null }, lrect: { value: new T.Vector4(0, 0, 1, 1) }, prect: { value: new T.Vector4(0, 0, 1, 1) }, atlas: { value: new T.Vector4(1, 1, 0, 9) }, arect: { value: new T.Vector4(0, 0, 1, 1) }, ghost: { value: null }, gone: { value: 0 }, veil: { value: 0 }, edge: { value: 1 }, hole: { value: new T.Vector4(0, 0, 0, 0) }, fog: { value: new T.Vector4(0, 0, .1, 0) }, knock: { value: new T.Vector4(0, 0, 0, 0) } };
+    actor: { value: null }, loft: { value: null }, lrect: { value: new T.Vector4(0, 0, 1, 1) }, prect: { value: new T.Vector4(0, 0, 1, 1) }, atlas: { value: new T.Vector4(1, 1, 0, 9) }, arect: { value: new T.Vector4(0, 0, 1, 1) }, ghost: { value: null }, gone: { value: 0 }, veil: { value: 0 }, edge: { value: 1 }, hole: { value: new T.Vector4(0, 0, 0, 0) }, fog: { value: new T.Vector4(0, 0, .1, 0) }, knock: { value: new T.Vector4(0, 0, 0, 0) }, keys: { value: null }, kat: { value: new T.Vector4(0, 0, 1, 1) }, him: { value: null }, hrect: { value: new T.Vector4(0, 0, 1, 1) }, hisk: { value: 0 } };
   const M = new T.MeshStandardMaterial({ color: '#fff', roughness: 0.16 });
   M.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xy;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec2 vW;uniform sampler2D ink,wet,sheet;uniform vec4 rect,nrect;uniform float nk,hue,grain,load,gone,lift,veil,edge;uniform sampler2D actor,ghost;uniform vec4 arect,hole,fog,knock,lrect,prect,atlas;uniform sampler2D loft;
+varying vec2 vW;uniform sampler2D ink,wet,sheet;uniform vec4 rect,nrect;uniform float nk,hue,grain,load,gone,lift,veil,edge;uniform sampler2D actor,ghost;uniform vec4 arect,hole,fog,knock,lrect,prect,atlas;uniform sampler2D loft,keys,him;uniform vec4 kat,hrect;uniform float hisk;
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float inside(vec2 q){vec2 a=abs(q-.5);return smoothstep(.5,.485,max(a.x,a.y));}
@@ -31,16 +31,16 @@ vec2 skinned(vec2 p,out vec2 lean,out float open){lean=vec2(0.);open=0.;if(hole.
 float body(vec2 p){return dot(paintAt(p),vec4(.8,.5,.6,.6));}
 float gGrout,gWet,gFog;vec2 gTilt;`)
       .replace('#include <map_fragment>', `
-const float size=.15;vec2 lean;float opened;vec2 sW=skinned(vW,lean,opened);vec2 id=floor(sW/size),f=sW/size-id,e=min(f,1.-f)*size,rs=vec2(h1(id),h1(id+7.3));
+const float size=.15;vec2 lean;float opened;vec2 sW=skinned(vW,lean,opened);vec4 key=vec4(0.);if(hisk>0.){vec2 k0=(floor(vW/size)-kat.xy+.5)/kat.zw;if(k0.x>0.&&k0.y>0.&&k0.x<1.&&k0.y<1.)key=texture2D(keys,k0);sW-=key.xy*.005;}vec2 id=floor(sW/size),f=sW/size-id,e=min(f,1.-f)*size,rs=vec2(h1(id),h1(id+7.3));
 float ed=min(e.x,e.y),px=max(fwidth(vW.x),1e-5),line=.0017;
 gGrout=(1.-smoothstep(line-px*.6,line+px*.6,ed))*(1.-opened);
 // each tile was painted on the bench and set by hand: under a millimetre off, here and there
-vec2 q=sW+(rs-.5)*.0016;vec4 c=paintAt(q);{vec2 a=(vW-arect.xy)/arect.zw;float g=inside(a);vec4 A=texture2D(actor,a)*g;if(gone>0.){vec2 b=(q-arect.xy)/arect.zw;A*=1.-smoothstep(.1,.5,texture2D(ghost,b).a*inside(b))*gone*veil;}float halo=textureLod(actor,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.8;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;c.r+=opened*.10;}{bool pq=vW.x<atlas.w;vec4 qr=pq?prect:lrect;vec2 a=(vW-qr.xy)/qr.zw;float g=inside(a)*(pq?1.:smoothstep(1.,.90,a.x+.05*vn(vW*vec2(9.,60.))));a=pq?vec2(a.x*atlas.z,atlas.y+a.y*(1.-atlas.y)):vec2(a.x,a.y*atlas.x);vec4 A=texture2D(loft,a)*g;float halo=textureLod(loft,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.7;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;}vec2 wq=(q-rect.xy)/rect.zw;gWet=texture2D(wet,wq).r*inside(wq);
+vec2 q=sW+(rs-.5)*.0016;vec4 c=paintAt(q);{vec2 a=(vW-arect.xy)/arect.zw;float g=inside(a);vec4 A=texture2D(actor,a)*g;if(gone>0.){vec2 b=(q-arect.xy)/arect.zw;A*=1.-smoothstep(.1,.5,texture2D(ghost,b).a*inside(b))*gone*veil;}float halo=textureLod(actor,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.8;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;c.r+=opened*.10;}{bool pq=vW.x<atlas.w;vec4 qr=pq?prect:lrect;vec2 a=(vW-qr.xy)/qr.zw;float g=inside(a)*(pq?1.:smoothstep(1.,.90,a.x+.05*vn(vW*vec2(9.,60.))));a=pq?vec2(a.x*atlas.z,atlas.y+a.y*(1.-atlas.y)):vec2(a.x,a.y*atlas.x);vec4 A=texture2D(loft,a)*g;float halo=textureLod(loft,a,3.2).a*g;c*=1.-smoothstep(.02,.5,halo)*.7;c=c*(1.-A.a)+vec4(A.r,A.g,0.,A.b)*2.45/load;}if(hisk>0.){vec2 a=(vW-hrect.xy)/hrect.zw;c*=1.-.94*hisk*texture2D(him,a).r*inside(a);}vec2 wq=(q-rect.xy)/rect.zw;gWet=texture2D(wet,wq).r*inside(wq);
 vec2 bev=smoothstep(vec2(.0085),vec2(.001),e)*sign(f-.5);
-gTilt=lean+bev*.8*(1.-opened)+(rs-.5)*.034+(vec2(vn(vW*34.),vn(vW*34.+9.))-.5)*.02;
+gTilt=lean+key.xy*.55+bev*(.8+key.z*1.6)*(1.-opened)+(rs-.5)*.034+(vec2(vn(vW*34.),vn(vW*34.+9.))-.5)*.02;
 // up close the paint has a body: each stroke is a low ridge that catches the light
 float up=smoothstep(.0034,.0011,px);if(up>0.){q=vW;float d=max(px,grain),b0=body(q);gTilt-=clamp(vec2(body(q+vec2(d,0.))-b0,body(q+vec2(0.,d))-b0)*.42,-.3,.3)*up;}
-vec3 glaze=vec3(1.15,1.24,1.37)*(1.-.05*rs.x)*(1.-.04*vn(vW*7.));
+vec3 glaze=vec3(1.15,1.24,1.37)*(1.-.05*rs.x)*(1.-.04*vn(vW*7.))*(1.+dot(key.xy,vec2(-.09,.14)))*(1.-.30*max(key.z,0.)*smoothstep(.016,.0,min(f.y,1.-f.x)*size));
 c*=load*(1.+.10*gWet);vec4 one=vec4(c.r+c.g*.16+c.b*.42+c.a*.52,0.,0.,0.);c=mix(one,c,hue);c.ra*=1.-.16*lift;c.ra/=1.+.16*lift*c.ra; // lift: thinner, clearer paint, most of all where it is thick
 vec3 paint=exp(-(c.r*mix(vec3(4.2,2.35,.62),vec3(4.3,2.12,.42),lift)+c.g*vec3(.06,.62,3.3)+c.b*vec3(2.7,.42,1.55)+c.a*vec3(.75,2.7,1.)));
 float fg=0.;if(fog.w>0.){float d=length((vW-fog.xy)*vec2(1.,1.15))/fog.z;fg=fog.w*(1.-smoothstep(.35,1.,d+(vn(vW*90.)-.5)*.35));}gFog=fg;

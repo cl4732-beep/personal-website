@@ -9,6 +9,7 @@ const h = (n) => { const q = sin(n * 127.1 + 5.3) * 43758.5453; return q - floor
 /** seconds from the start of the flowers */
 export const F = C.flowers, L = { first: 0.9, tremble: 5.2, turn: 6.15, wings: 6.75, off: 7.75, gust: 8.55, snow: 10.4, nose: 13.55 };
 const GUSTS = [[F + L.gust, 1], [C.her + 10.42, 0.45], [C.her + 18.7, 0.5]];
+export const blow = (list) => { GUSTS.splice(3, 9, ...list); };
 /** wind in the tree, 0 to 1: the big gust, her leaving and landing, and a breath every eleven seconds or so */
 export const gust = (t) => { let g = 0; for (const [a, k] of GUSTS) { const u = t - a; if (u > 0 && u < 4) g = max(g, k * ss(0, 0.22, u) * exp(-max(0, u - 0.5) * 1.25)); } const n = floor(t / 11.3), u = t - n * 11.3 - 5 * h(n); return max(g, t > F + 16 && u > 0 ? 0.20 * ss(0, 0.6, u) * (1 - ss(0.8, 2.6, u)) : 0); };
 
