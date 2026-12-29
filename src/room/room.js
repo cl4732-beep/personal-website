@@ -19,6 +19,7 @@ import {
 import { createView, hour } from './view.js';
 import { createKeepsakes } from './keepsakes.js';
 import { clamp, smooth, spring, travel } from './motion.js';
+import { thrift } from './thrift.js';
 export const lerp = (a, b, t) => a + (b - a) * t;
 export { clamp, smooth };
 const EXPOSURE = 1.08;
@@ -50,6 +51,8 @@ export const WIN = { x: -1.42, y: 1.81, w: 1.62, h: 1.42 },
   L2 = 2,
   SL = 0.455;
 export function createRoom(canvas, D, calm) {
+  thrift();
+  const lamps = []; // those that throw shadows
   const R = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -64,6 +67,9 @@ export function createRoom(canvas, D, calm) {
   // What is in the hand is drawn on its own layer. Its shadow stays with the room's.
   const cast = R.shadowMap.render;
   R.shadowMap.render = (lights, what, from) => {
+    // a lamp that is off throws no shadow
+    for (const l of lamps)
+      l.shadow.autoUpdate = l.intensity > 0 || !l.shadow.map;
     const was = from.layers.mask;
     from.layers.enableAll();
     cast.call(R.shadowMap, lights, what, from);
@@ -839,6 +845,7 @@ export function createRoom(canvas, D, calm) {
   // a side window out of sight: only its light and shadow reach the room
   const sun = new THREE.DirectionalLight('#ffd49a', 0);
   sun.castShadow = true;
+  lamps.push(sun, lampUp);
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
     left: -3.8,
@@ -1435,7 +1442,16 @@ void main(){
     E3b = new THREE.Euler();
   const armAt = { y: arm.rotation.y },
     look2 = { blur: 0, dim: 1, still: 1, breath: 1 };
-  let shadowAt = 0,
+  const sight = new THREE.Frustum(),
+    sightM = new THREE.Matrix4(),
+    seen = (o) =>
+      sight
+        .setFromProjectionMatrix(
+          sightM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+        )
+        .intersectsObject(o);
+  let paintedAt = 0,
+    shadowAt = 0,
     moving = true,
     clear = true, // nothing is blurred or dimmed
     held = 0;
@@ -1845,7 +1861,17 @@ void main(){
             keep.air * 0.16 * Math.sin(n * 0.0023 + i * 1.4) +
             sway * (i ? 1 : -1)),
     );
-    view.draw(n / 1000, dt, cm ? 0 : par.sx);
+    // The view out of the window is a painting of its own. From across the room it is
+    // painted thirty times a second, and not at all when it is out of sight.
+    const calmly =
+      S.view != 'window' && !flight && !glide && !view.busy() && !cm;
+    let paint = seen(pane);
+    // By day the shadows of the leaves take turns with it: never both in one picture.
+    const turns = sun.intensity > 0.05 && !slow;
+    if (paint && calmly)
+      paint = n - paintedAt > 26 && (!turns || paintedAt <= shadowAt);
+    if (paint) paintedAt = n;
+    view.draw(n / 1000, dt, cm ? 0 : par.sx, paint);
     if (view.dark !== light.d) {
       light.d = view.dark;
       light();
@@ -1853,7 +1879,15 @@ void main(){
     // shadows keep step with what casts them, unless this machine cannot keep up
     if (
       n - shadowAt >
-      (moving || (sun.intensity > 0.05 && !cm) ? (slow ? 60 : 14) : 1e9)
+      (moving
+        ? slow
+          ? 60
+          : 14
+        : sun.intensity > 0.05 && !cm && !(paint && calmly)
+          ? slow
+            ? 60
+            : 26
+          : 1e9)
     ) {
       R.shadowMap.needsUpdate = true;
       shadowAt = n;
