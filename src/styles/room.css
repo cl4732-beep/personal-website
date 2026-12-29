@@ -50,12 +50,12 @@
 }
 
 :root {
-  --paper: #fbe9df;
-  --ink: #0d3033;
-  --soft: #48605f;
+  --paper: #fffaf2;
+  --ink: #14285a;
+  --soft: #4d5a7c;
   --acc: #a83817;
-  --on: #fff4ec;
-  --wall: #fde3d3;
+  --on: #fffaf2;
+  --wall: #14316b; /* words painted straight on to the tiles */
   --line: color-mix(in srgb, var(--ink) 22%, var(--paper));
   --tint: color-mix(in srgb, var(--ink) 10%, var(--paper));
   --r: 14px;
@@ -86,11 +86,12 @@
 }
 
 :root.night {
-  --paper: #0f2f33;
-  --ink: #fbe4d6;
-  --soft: #b3c2bb;
+  --paper: #182140;
+  --ink: #f6ecdf;
+  --soft: #b4bdd6;
   --acc: #ff9b73;
-  --on: #0f2f33;
+  --on: #182140;
+  --wall: #ffffff;
   --shadow: 0 8px 30px #0008;
 }
 
@@ -183,7 +184,7 @@ main:focus {
 /* ---------------- plain pages ---------------- */
 .three .only-plain,
 html:not(.three) #poster,
-html:not(.three) :is(#room, #light, #tip, .only-3d) {
+html:not(.three) :is(#room, #light, #wall, #tip, .only-3d) {
   display: none;
 }
 html:not(.three) body {
@@ -250,10 +251,10 @@ html:not(.three) #signs .pill {
   inset: 0;
   height: 100dvh;
   overflow: clip;
-  background: #1f5f5b;
+  background: #e9e5dd;
 }
 .three.night body {
-  background: #0c2427;
+  background: #2a2c40;
 }
 /* A first visit starts on the painting, already drawing back. The camera takes over from
    it at the same size and speed, so there is one movement from the first moment. */
@@ -461,6 +462,60 @@ html:not(.three) #signs .pill {
 }
 #tip:empty {
   opacity: 0;
+}
+
+/* the painted wall: what can be pressed on it, and the way up to it */
+.three.night #hello {
+  text-shadow: 0 1px 6px #1a1420aa;
+}
+#wall > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#wall :is(#eye, #cub) {
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+#wall #cub {
+  width: 72px;
+  height: 84px;
+  border-radius: 40%;
+}
+#hand {
+  z-index: 2;
+  transform-origin: 0 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.brush :is(#room, #eye) {
+  cursor:
+    url('/room/brush.svg') 4 60,
+    crosshair;
+}
+#closer {
+  z-index: 3;
+  padding: 0;
+  border-radius: var(--r);
+}
+#closer:hover .pill {
+  background: var(--ink);
+  color: var(--paper);
+}
+#sleep {
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: -8px;
+}
+#sleep:hover {
+  background: var(--tint);
+}
+.closer :is(#hello, #signs, #closer) {
+  visibility: hidden;
 }
 
 /* lists on a panel */
@@ -1082,6 +1137,16 @@ html:not(.three) .prose {
   #hour {
     flex: 1;
     width: auto;
+  }
+  .three #light {
+    gap: 10px;
+  }
+  #light:has(#sleep:not([hidden])) output {
+    min-width: 6.2em;
+  }
+  #sleep {
+    padding: 0 8px;
+    font-size: 15px;
   }
   .three :is(#records, #about) {
     left: 0;

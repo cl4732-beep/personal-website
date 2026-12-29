@@ -270,14 +270,55 @@ export function createKeepsakes(k) {
   // ---- the shirt: cloth that was dropped, came to rest, and still feels the air
   const shirt = new THREE.Group();
   let shirtHit = null;
+  // the wall's cub pulls it by the hem, and the paint on its mouth soaks into the cloth
+  const hemAt = { value: new THREE.Vector2(2, 0.298) },
+    hemPull = { value: V3(0, 0, 0) },
+    soak = {
+      value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 1, 0)),
+    };
   const windy = (m, flat) => {
     m.onBeforeCompile = (s) => {
       s.uniforms.uTime = time;
       s.uniforms.uAir = air;
+      s.uniforms.uHem = hemAt;
+      s.uniforms.uPull = hemPull;
+      s.uniforms.uSoak = soak;
+      if (!flat) {
+        s.vertexShader = s.vertexShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nvarying vec2 vRest;',
+          )
+          .replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nvRest=position.xy;',
+          );
+        s.fragmentShader = s.fragmentShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nvarying vec2 vRest;uniform vec4 uSoak[16];',
+          )
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            {
+              float so=0.,ed=0.;
+              vec2 wv=vec2(sin(vRest.y*2600.),sin(vRest.x*2600.))*.0006
+                +vec2(sin(vRest.y*310.+vRest.x*90.),sin(vRest.x*270.-vRest.y*130.))*.0011;
+              for(int i=0;i<16;i++){
+                float d=length(vRest+wv-uSoak[i].xy)/uSoak[i].z;
+                float w=smoothstep(0.,.55,uSoak[i].w);
+                so=max(so,smoothstep(1.08,.72,d)*w);
+                ed=max(ed,smoothstep(.45,.95,d)*step(d,1.)*w);
+              }
+              diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.0,.085,.36),vec3(.0,.035,.20),ed),so*.97);
+            }`,
+          );
+      }
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          '#include <common>\nattribute float free;uniform float uTime,uAir;',
+          '#include <common>\nattribute float free;uniform float uTime,uAir;uniform vec2 uHem;uniform vec3 uPull;',
         )
         .replace(
           '#include <begin_vertex>',
@@ -285,6 +326,11 @@ export function createKeepsakes(k) {
           float wv=sin(uTime*3.1-position.y*7.+position.x*5.)+.5*sin(uTime*5.3+position.x*13.);
           transformed.z+=free*free*uAir*(.05+.026*wv);
           transformed.x+=free*free*uAir*.03*sin(uTime*2.3+position.y*4.);
+          {
+            vec2 hd=position.xy-uHem;
+            float hq=dot(hd,hd);
+            transformed+=uPull*max(exp(-hq/.0050),free*(.62*exp(-hq/.055)+.20*exp(-hq/.30)));
+          }
           ${flat ? '' : 'objectNormal=normalize(objectNormal+vec3(0.,free*uAir*.25*cos(uTime*3.1-position.y*7.+position.x*5.),0.));'}`,
         );
       if (flat) return;
@@ -714,6 +760,9 @@ export function createKeepsakes(k) {
     wall,
     items,
     ball: balls[0],
+    hemAt,
+    hemPull,
+    soak,
     get held() {
       return held;
     },

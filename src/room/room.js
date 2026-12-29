@@ -34,6 +34,15 @@ export const LOOKS = {
     letter: '#f9dccb',
     cloth: '#e9b79c',
   },
+  // white tiles, and everything on them in cobalt
+  azul: {
+    face: 'Gloock',
+    w: 400,
+    wall: '#ffffff',
+    trim: '#efe9dd',
+    letter: '#1c4a9c',
+    cloth: '#d5e0ef',
+  },
 };
 export const WIN = { x: -1.42, y: 1.81, w: 1.62, h: 1.42 },
   TOP = 0.86,
@@ -1149,7 +1158,12 @@ export function createRoom(canvas, D, calm) {
     } else if (s == 'window')
       frame(WIN.x, WIN.y + 0.02, WIN.w + 0.5, WIN.h + 0.36);
     else if (p) frame(0.12, 2.95, 4.5, 5.5);
-    else frame(0.31, 1.67, 5.66, 3.62);
+    else {
+      // wide enough for the painted wall at the right; the floor stays where it is
+      const h = Math.max(3.62, 6.53 / A),
+        w = h * A;
+      frame(Math.max(0.31, 3.81 - w / 2), h / 2 - 0.14, w, h);
+    }
   }
   const CR = V3(0.9, 1.72, 1.5); // where the crate stands, in front of the ledges
   function size(w, h) {
@@ -2104,6 +2118,10 @@ void main(){
         if (w == 'window') swayV += 1.5;
       }
       wake(2000);
+    },
+    /** Something went past the curtains. */
+    blow(v) {
+      swayV += v;
     },
     /** Nothing has moved for a moment: a good time for small chores. */
     get still() {
