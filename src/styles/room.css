@@ -181,6 +181,8 @@ main:focus {
 }
 
 /* ---------------- plain pages ---------------- */
+.three .only-plain,
+html:not(.three) #poster,
 html:not(.three) :is(#room, #light, #tip, .only-3d) {
   display: none;
 }
@@ -253,13 +255,30 @@ html:not(.three) #signs .pill {
 .three.night body {
   background: #0c2427;
 }
-/* A first visit starts on the painting that the camera then pulls back from. */
-.three:not(.seen) body[data-view='room'] {
-  background: #6f8f8a url('/room/rio-opening.webp') center / cover;
+/* A first visit starts on the painting, already drawing back. The camera takes over from
+   it at the same size and speed, so there is one movement from the first moment. */
+#poster {
+  display: none;
 }
-.three.night:not(.seen) body[data-view='room'] {
+.three:not(.seen) #poster {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #6f8f8a url('/room/rio-opening.webp') center / cover;
+  will-change: scale;
+  animation: draw-back 8s linear both;
+}
+.three.night:not(.seen) #poster {
   background-color: #39456b;
   background-blend-mode: multiply;
+}
+@keyframes draw-back {
+  from {
+    scale: 1.24;
+  }
+  to {
+    scale: 1;
+  }
 }
 #room {
   position: absolute;
@@ -272,7 +291,7 @@ html:not(.three) #signs .pill {
 }
 .ready #room {
   opacity: 1;
-  transition: opacity 0.35s;
+  transition: opacity 0.2s;
 }
 #room.hit {
   cursor: pointer;
@@ -501,6 +520,19 @@ html:not(.three) #signs .pill {
   text-align: right;
   overflow-wrap: anywhere;
 }
+.three #about li[data-row] {
+  cursor: pointer;
+}
+.three #about li[data-row]:not([data-on]):hover {
+  background: var(--tint);
+}
+.three #about li > button {
+  flex: none;
+  min-height: 40px;
+  padding: 0;
+  font-weight: 600;
+  text-align: left;
+}
 .three #about li[data-row] > a {
   color: var(--acc);
   text-underline-offset: 3px;
@@ -517,7 +549,7 @@ html:not(.three) #signs .pill {
   background: var(--ink);
   color: var(--paper);
 }
-.three #about li[data-row][data-on] > :is(b, a, span) {
+.three #about li[data-row][data-on] > :is(b, button, a, span) {
   color: inherit;
 }
 .three #records {

@@ -65,8 +65,21 @@ const back =
     <script is:inline>
       // With 3D the page becomes the room; without it, it stays a plain page.
       try {
-        if (document.createElement('canvas').getContext('webgl2'))
+        if (document.createElement('canvas').getContext('webgl2')) {
           document.documentElement.classList.add('three');
+          // fetch the first painting alongside the code that shows it
+          if (!location.pathname.includes('/writings/'))
+            for (const layer of ['sky', 'far', 'mid', 'near']) {
+              const link = document.createElement('link');
+              Object.assign(link, {
+                rel: 'preload',
+                as: 'image',
+                crossOrigin: 'anonymous',
+                href: `/room/rio-${layer}.webp`,
+              });
+              document.head.append(link);
+            }
+        }
         if (sessionStorage.getItem('seen'))
           document.documentElement.classList.add('seen');
         if (+localStorage.getItem('room-light') > 0.5)
@@ -78,6 +91,7 @@ const back =
     <a href="#main" class="skip">
       Skip to content
     </a>
+    {view === 'room' && <div id="poster" aria-hidden="true" />}
     <canvas id="room" aria-hidden="true"></canvas>
     <a id="back" href={back.href} hidden={view === 'room'}>
       {back.label}

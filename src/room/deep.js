@@ -133,7 +133,7 @@ export function createDeep(room, D) {
         any = false;
         was = false;
         // while nothing moves, print the covers that will be needed first
-        if (n - warm > 90 && !room.flying && !on) {
+        if (n - warm > 260 && room.still && !on) {
           warm = n;
           for (let i = S.cur; i < Math.min(B.length, S.cur + 17); i++)
             if (ensure(i)) {

@@ -1,5 +1,13 @@
 # Change log
 
+## December 29, 2026: A smoother opening
+
+- The opening is one continuous movement. The painting on the page already draws back while the room loads, and the camera takes over at the same size and speed.
+- Every shader is built and every texture is on the graphics card before the camera moves. The room also picks a sharpness the device can hold at full speed first.
+- About: clicking anywhere on a city's row changes the view in the window. The Paris essay link still opens the essay.
+- Company descriptions fit on one line.
+- Books without a description no longer show filler text.
+
 ## December 28, 2026: One room
 
 - The site is one 3D room. Labels in the room lead to Writing, Books and About me; one button at the top left leads back. Every page keeps its own address.

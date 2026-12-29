@@ -30,7 +30,7 @@ export const places = [
 export const companies = [
   {
     name: 'DJ FleetworX',
-    description: 'Truck upfitting and equipment.',
+    description: 'Truck upfitting.',
     href: 'https://djfleetworx.com/',
     linkName: 'DJ FleetworX',
   },

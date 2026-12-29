@@ -17,6 +17,7 @@ One room you can walk around in. The test for every choice: does it help someone
 Learned by measuring a reference film frame by frame.
 
 - **One curve for the camera** (`swoop` in `room.js`): it leaves at once, is fastest about a third of the way, then settles for a long time. Moves last 1 to 1.25 seconds, longer only for the opening.
+- **Nothing slow during a move.** `prepare()` builds shaders, rehearses one full frame out of sight and tunes sharpness before the opening. `#poster` shrinks in CSS meanwhile, and `open()` starts at its exact size and speed.
 - **One object carries you** into the next page: the sleeve you chose, the book you picked, the window. It stays sharp while the rest blurs along the direction of travel.
 - **Nothing fades in.** Words rise from behind an edge one at a time; labels open; the essay slides out of the sleeve.
 - **Groups arrive in a wave**, 2 to 4 film frames apart. Leaving is about twice as fast as arriving.
