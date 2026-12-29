@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>In focus</title>
+<meta name="claude:search" content="A personal website as a photographic magazine where depth of field is the navigation. Photographs rack focus between two planes as you scroll, essays open full bleed, and 122 books float in depth while a focal plane moves through the years. Editorial portfolio, white space, serif, photography.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Forum&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./shared/three.module.min.js"}}</script></head>
+<body><div id="page">
+<header><a class="mini" href="#top">Clemente Lacerda</a><nav aria-label="Main"><a href="#writing">Writing</a><a href="#books">Books</a><a href="#contact">Contact</a></nav></header>
+<main>
+<section id="top"><div class="pin"><div class="rack hero" data-r="hero"></div><h1><span>Clemente</span><span>Lacerda</span></h1></div></section>
+<section id="intro"><p id="bio"></p><p id="now"></p></section>
+<section id="writing"><h2 class="big">Writing</h2><div id="spreads"></div></section>
+<section id="books"><div class="pin"><canvas id="deep" aria-hidden="true"></canvas><div class="lab"><h2 class="big">Books</h2><p id="yr" aria-live="polite"></p></div><div id="bk" aria-live="polite"><h3></h3><p class="a"></p><p class="b"></p><a target="_blank" rel="noopener"></a></div><div class="ctl"><button id="bp" aria-label="Previous book">Nearer</button><input id="fr" type="range" min="0" step="1" aria-label="Focus distance: book"><button id="bn" aria-label="Next book">Further</button></div></div></section>
+<section id="shelf"><details><summary>Every book as a list</summary><label class="s"><span>Find</span><input id="q" type="search" placeholder="Title, author or subject"></label><ol></ol></details></section>
+<section id="contact"><div class="rack foot" data-r="hero" data-flip></div><div class="g"></div></section>
+</main></div>
+<article id="read" hidden tabindex="-1"><button id="x">Close</button><div class="pic"></div><div class="in"><h1></h1><p class="lead"></p><p class="meta"></p><div class="text"></div><button id="nx"></button></div></article>
+<script src="shared/content.js"></script><script type="module" src="app.js"></script></body></html>

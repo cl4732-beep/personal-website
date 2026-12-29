@@ -1,137 +1,89 @@
-import { readFileSync } from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { openRoom, settled } from './helpers';
 
-const snapshot = JSON.parse(
-  readFileSync('src/data/books/snapshot.json', 'utf8'),
-);
-const total = snapshot.books.length;
-const rows = (page: Page) => page.locator('#all-books [data-book]:visible');
-const ready = (page: Page) =>
-  expect(page.locator('#story')).toHaveAttribute('data-mode', /moving|still/, {
-    timeout: 30_000,
-  });
-/** Pictures only: a machine with no graphics card draws the journey too slowly to test the telling. */
-const picturesOnly = (page: Page) =>
-  page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
-  });
+test.setTimeout(90_000);
+const title = '#book h2';
 
-test('a story goes in one stop at a time and names its book only at the end', async ({
+test('the list opens beside the books, searches, and jumps to one', async ({
   page,
 }) => {
-  await picturesOnly(page);
-  await page.goto('/books/');
-  await ready(page);
-  const story = page.locator('#story');
-  const line = story.locator('[aria-live]');
-  await expect(story.getByRole('heading', { level: 1 })).toHaveText(
-    'The far future',
-  );
-  await expect(story).not.toContainText('Hyperion');
-  await story.getByRole('button', { name: 'Go in', exact: true }).click();
-  await expect(line).toContainText('One of them carries his daughter');
-  for (let stop = 2; stop <= 5; stop++) {
-    const before = await line.textContent();
-    await story.getByRole('button', { name: 'Go on', exact: true }).click();
-    await expect(line).not.toHaveText(before!);
-    await expect(line).not.toBeEmpty();
-  }
-  await expect(line).toContainText('Hyperion');
-  await expect(
-    story.getByRole('link', { name: 'Find the book' }),
-  ).toHaveAttribute('href', /goodreads\.com/);
-  await story.getByRole('button', { name: /^1212\./ }).click();
-  await expect(line).toHaveText('Someone is still awake.');
-});
-
-test('the moving story starts with every file it needs', async ({ page }) => {
-  test.setTimeout(60_000);
-  const missing: string[] = [];
-  page.on('response', (response) => {
-    if (response.status() >= 400) missing.push(response.url());
-  });
-  await page.goto('/books/');
-  await ready(page);
-  const supported = await page.evaluate(
-    () => !!document.createElement('canvas').getContext('webgl2'),
-  );
-  if (supported)
-    await expect(page.locator('#story')).toHaveAttribute('data-mode', 'moving');
-  expect(missing).toEqual([]);
-});
-
-test('every book is listed once, newest year first', async ({ page }) => {
-  await page.goto('/books/');
-  await expect(rows(page)).toHaveCount(total);
-  await expect(page.locator('#all-books-title')).toHaveText(
-    `All ${total} books`,
-  );
-  const years = await page
-    .locator('#all-books .dated h3')
-    .evaluateAll((all) => all.map((h) => Number(h.textContent)));
-  expect(years).toEqual([...years].sort((a, b) => b - a));
-});
-
-test('search and filters narrow the list and can be undone', async ({
-  page,
-}) => {
-  await picturesOnly(page);
-  await page.goto('/books/');
-  await ready(page);
-  const search = page.getByRole('searchbox', { name: 'Search' });
-  await search.fill('murakami');
-  await expect(rows(page)).toHaveCount(
-    snapshot.books.filter((b: { author: string }) =>
-      b.author.includes('Murakami'),
-    ).length,
-  );
-  await search.fill('chomei');
-  await expect(rows(page)).toContainText(['Hojoki']);
-  await search.fill('zzz');
-  await expect(page.locator('#no-books')).toContainText(
-    'No book here matches “zzz”.',
-  );
-  await page.getByRole('button', { name: `Show all ${total}` }).click();
-  await expect(rows(page)).toHaveCount(total);
+  test.skip(!(await openRoom(page, '/books/')), 'No 3D in this browser');
+  await page.locator('#find').click();
+  await expect(page.locator('#shelf li:visible')).toHaveCount(122);
+  const search = page.getByRole('searchbox', { name: 'Search the books' });
   await expect(search).toBeFocused();
-  const places = page.getByRole('button', { name: 'With a place to visit' });
-  await places.click();
-  await expect(places).toHaveAttribute('aria-pressed', 'true');
-  await expect(rows(page)).toHaveCount(7);
-  await places.click();
-  await expect(rows(page)).toHaveCount(total);
+  await search.fill('lyndon');
+  await expect(page.locator('#finder-title')).toHaveText('4 of 122 books');
+  const pick = page.locator('#shelf li:visible a').last();
+  const name = (await pick.textContent())!.trim().split('\n')[0].trim();
+  await pick.click();
+  await expect(page.locator(title)).toContainText(name.slice(0, 20));
+  await expect(page).toHaveURL(/#.+/);
+  await search.fill('zzzz');
+  await expect(page.locator('#none')).toBeVisible();
+  await search.fill('');
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.locator('#finder-title')).toHaveText(/^\d+ of 122 books$/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#finder')).toBeHidden();
+  await expect(page.locator('#find')).toBeFocused();
 });
 
-test('a title opens with the keyboard, and its place can be visited', async ({
+test('nearer, further, keys and the timeline all move through the books', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await picturesOnly(page);
-  await page.goto('/books/');
-  await ready(page);
-  const row = rows(page).filter({ hasText: 'Hojoki' });
-  await row.locator('summary').focus();
-  await page.keyboard.press('Enter');
-  await expect(row.locator('.blurb')).toBeVisible();
-  await expect(row.getByRole('link', { name: /Goodreads/ })).toBeVisible();
-  await row.getByRole('button', { name: /Go to 1212/ }).click();
-  await expect(
-    page.locator('#story').getByRole('heading', { level: 1 }),
-  ).toHaveText('1212');
-  await expect(page.locator('#story [role="button"]').first()).toBeInViewport();
+  test.skip(!(await openRoom(page, '/books/')), 'No 3D in this browser');
+  const line = page.getByRole('slider', { name: /Books/ });
+  await expect(line).toHaveAttribute('aria-valuenow', '1');
+  await page.getByRole('button', { name: 'Further' }).click();
+  await expect(line).toHaveAttribute('aria-valuenow', '2');
+  await page.getByRole('button', { name: 'Nearer' }).click();
+  await expect(line).toHaveAttribute('aria-valuenow', '1');
+  await line.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('PageUp');
+  await page.keyboard.press('End');
+  await expect(line).toHaveAttribute('aria-valuenow', '122');
+  const box = (await line.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect
+    .poll(async () => Number(await line.getAttribute('aria-valuenow')))
+    .toBeGreaterThan(55);
+  await expect
+    .poll(async () => Number(await line.getAttribute('aria-valuenow')))
+    .toBeLessThan(68);
 });
 
-test('without JavaScript every description and link is still there', async ({
+test('a book and a year each have an address of their own', async ({
+  page,
+}) => {
+  test.skip(
+    !(await openRoom(page, '/books/#the-fountainhead')),
+    'No 3D in this browser',
+  );
+  await expect(page.locator(title)).toHaveText('The Fountainhead');
+  await page.goto('/?scale=0.2');
+  await settled(page);
+  await page.goto('/books/?scale=0.2#books-2025');
+  await settled(page);
+  await expect(page.locator('#ticks')).toHaveAttribute(
+    'aria-valuetext',
+    /2025$/,
+  );
+});
+
+test('without JavaScript every book and link is still there', async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:4322/books/');
-  await expect(rows(page)).toHaveCount(total);
-  await expect(page.locator('#book-search')).toBeHidden();
-  const row = rows(page).nth(1);
-  await row.locator('summary').click();
-  await expect(row.locator('.blurb')).toBeVisible();
-  await expect(row.locator('.facts a')).toHaveAttribute('href', /goodreads/);
+  await page.goto('/books/');
+  const links = page.locator('#shelf a');
+  await expect(links).toHaveCount(122);
+  await expect(links.first()).toBeVisible();
+  for (const href of await links.evaluateAll((all) =>
+    all.map((a) => (a as HTMLAnchorElement).href),
+  ))
+    expect(href).toMatch(/^https:\/\//);
   await context.close();
 });

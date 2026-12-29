@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>After dark</title>
+<meta name="claude:search" content="A personal website as black cinema. Nine essays appear one per screen as 3D objects drawn only in vertical lines of light; scrolling collapses each into a waveform that forms the next. A reading list of 122 books is a waveform where every line is a book. Dark portfolio, scanline, WebGL.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..700;1,100,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./shared/three.module.min.js"}}</script></head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<header><a href="#top" class="n">Clemente Lacerda</a><nav aria-label="Main"><button id="all" aria-expanded="false">Writing</button><a href="#books">Books</a><a href="#contact">Contact</a></nav></header>
+<main id="film"></main>
+<div id="menu" hidden><ol></ol><button id="mx">Close</button></div>
+<article id="read" hidden tabindex="-1"><button id="rx">Close</button><div class="in"><h1></h1><p class="lead"></p><p class="meta"></p><div class="text"></div><button id="rn"></button></div></article>
+<div id="blist" hidden><div class="bh"><h2>122 books</h2><input id="bq" type="search" aria-label="Search books" placeholder="Title, author or subject"><button id="bx">Close</button></div><ol></ol></div>
+<script src="shared/content.js"></script><script type="module" src="app.js"></script></body></html>

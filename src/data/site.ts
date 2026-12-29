@@ -10,6 +10,23 @@ export const footerLinks = [
   { label: 'X', href: 'https://x.com/cnmlml' },
   { label: 'RSS', href: '/rss.xml' },
 ];
+export const intro = [
+  'Brazilian. Based in New York.',
+  'Finishing my second year at Columbia Business School. Building AI projects on the side.',
+];
+/** The stops on the train line outside the window. */
+export const places = [
+  { id: 'rio', name: 'Rio de Janeiro', note: 'BA Economics, IBMEC' },
+  { id: 'saopaulo', name: 'São Paulo', note: 'Riza, Vectis and Stark Infra' },
+  { id: 'singapore', name: 'Singapore', note: 'MSc Finance, NUS' },
+  { id: 'newyork', name: 'New York', note: 'Columbia Business School, now' },
+  {
+    id: 'paris',
+    name: 'Paris',
+    note: 'A week that became an essay',
+    href: '/writings/paris/',
+  },
+];
 export const companies = [
   {
     name: 'DJ FleetworX',

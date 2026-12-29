@@ -1,8 +1,6 @@
 # Clemente Lacerda
 
-A small personal website at **[lacerda.cl](https://lacerda.cl)**: a drawing of Rio you can move through, essays that rise out of a typewriter, and a library of painted stories. Built with Astro 5 and deployed to Vercel from GitHub `main`.
-
-The visual system uses warm textured paper (`#f8e6d3`), cobalt blue (`#183b8b`), and self-hosted EB Garamond. Essays have one of three themes, each with its own color. The typewriter types in Special Elite.
+A personal website at **[lacerda.cl](https://lacerda.cl)** built as one room. Essays are records on the wall, books stand in the cabinet, and the window looks out on five painted places. Every address is a real page; moving between them moves the camera. Built with Astro 5 and three.js, and deployed to Vercel from GitHub `main`.
 
 See [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) for the shared visual rules, [CHANGELOG.md](CHANGELOG.md) for the complete redesign record and [book-catalog-research.json](docs/book-catalog-research.json) for bibliography research notes.
 
@@ -26,29 +24,31 @@ The CLI maintenance scripts read process environment variables; they do not auto
 
 ## Site structure
 
-| Path                | Content                                                       |
-| ------------------- | ------------------------------------------------------------- |
-| `/`                 | Introduction, current focus, previous companies and education |
-| `/writings/`        | The typewriter, then a list of every essay                    |
-| `/writings/<slug>/` | Existing MDX articles and their original URLs                 |
-| `/books/`           | Seven stories to travel through, then every book by year      |
-| `/rss.xml`          | Writing feed                                                  |
+| Path                | Content                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| `/`                 | The whole room, with a label over each part                           |
+| `/writings/`        | The record wall and a list of every essay                             |
+| `/writings/<slug>/` | The essay beside the turntable. Existing MDX files and original URLs  |
+| `/books/`           | The books in depth, a timeline by year, and a searchable list         |
+| `/about/`           | The window: five places, what I do now, before, and contact links     |
+| `/room.json`        | What the room needs to draw every essay and book, built with the site |
+| `/rss.xml`          | Writing feed                                                          |
 
-Previous About, Strava dashboard, travel-map, and project URLs permanently redirect home. The footer links directly to the personal Strava profile. Existing serverless APIs and their source remain in the repository for compatibility; they are not part of the redesigned navigation.
+Previous Strava dashboard, travel-map, and project URLs permanently redirect home. About links to the personal Strava profile. Existing serverless APIs and their source remain in the repository for compatibility; they are not part of the redesigned navigation.
 
 ## Edit the website
 
-- Homepage copy: `src/pages/index.astro`.
-- Companies, contact destinations, and writing ink colors: `src/data/site.ts`.
-- Essays: `src/data/writings/*.mdx`; drafts remain excluded.
-- Fonts and core styles: `public/fonts/`, `src/styles/global.css`, and `src/styles/typography.css`. Font licenses are included alongside the font files.
-- Rio: `src/components/Rio.astro`, `src/engines/rio.js` and `rio-ui.js`; layers in `public/rio`.
-- Writing page: `src/scripts/writing.ts`, `src/engines/paper.js` and `typewriter.js`.
-- Stories: words in `src/data/stories/stops.json`, `src/engines/story.js` and `story-ui.js`; pictures and geometry in `public/story`.
-- Book list: `src/components/BookList.astro`, `src/scripts/book-list.ts`; titles and grouping in `src/lib/book-display.ts`.
-- Sharing cards: `npm run images:essays` after adding or renaming an essay.
+- Introduction, places, companies and contact links: `src/data/site.ts`.
+- Essays: `src/data/writings/*.mdx`; drafts remain excluded. Set `place` to have an essay change the window (Paris does).
+- Record sleeves: `src/room/art.js`. An essay without its own sleeve gets a typographic one from its title.
+- The room: `src/room/room.js` (furniture, light, camera), `view.js` (the window), `deep.js` (books in depth), `site.js` (pages, labels, search, keyboard, sound).
+- Page markup and styles: `src/pages`, `src/layouts/RoomLayout.astro`, `src/styles/room.css`.
+- Fonts: `public/fonts/`, with their licences. Window paintings: `public/room/`.
+- Sharing images: `npm run build && npm run images:share` after adding an essay. They are photographs of the real pages.
 
-The earlier shelf library is no longer on the site. Its code (`BookSpine.astro`, `bookshelf.ts`, `library-scene.ts` and others) and artwork are still in the repository.
+Without WebGL 2, or without JavaScript, the same pages are plain documents. With reduced motion the camera cuts instead of moving. Append `?scale=0.4` to any address to draw the room at a lower resolution.
+
+The components, engines, pictures and scripts of the earlier designs (paper and typewriter, painted stories, shelf library) are still in the repository but unused.
 
 ## Maintain the reading list
 
@@ -87,7 +87,7 @@ The initial enrichment was applied to all 122 entries and a subsequent dry run r
 ## Check changes
 
 ```sh
-npm test                 # Catalog, book titles, story files, geometry and typing tests
+npm test                 # Catalog, book titles and data tests
 npm run build:strict     # Catalog validation, retained location validation, production build
 npx playwright install chromium  # Only if a usable system Chromium is unavailable
 npm run test:e2e          # Chromium, against the built Vercel static output
@@ -95,7 +95,7 @@ npx playwright install --with-deps firefox webkit  # Optional local cross-browse
 CROSS_BROWSER=1 npm run test:e2e   # Chromium + Firefox + WebKit
 ```
 
-Browser coverage includes the homepage links and drawings, every essay route, the typewriter and rising sheet, the stories, search and filters, reduced motion, narrow screens, target sizes, missing WebGL, and pages without JavaScript. CI runs these checks in Chromium, Firefox and WebKit on pushes and pull requests. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
+Browser coverage includes moving between rooms, back and forward, Escape, records and essays, the train, the evening slider, the books timeline and search, contrast, reduced motion, narrow screens, target sizes, missing WebGL, and pages without JavaScript. Checks that need 3D are skipped in a browser that has none. CI runs these checks in Chromium, Firefox and WebKit on pushes and pull requests. Playwright uses `/usr/bin/chromium` when present and its downloaded Chromium otherwise.
 
 ## Deploy and refresh
 
@@ -105,26 +105,4 @@ Push to GitHub `main` to trigger the existing Vercel production integration for 
 
 After deployment, verify the custom domain, `/books/`, `/writings/`, article URLs, RSS, and the retired-route redirects. To roll back the redesign, revert its commit on `main` and let Vercel redeploy; the additive Notion fields can remain without affecting the old reader.
 
-## Drawings and the Living Library
-
-The homepage includes Rio, São Paulo, Singapore, New York, and Paris as small ink drawings. Writing and Books carry the same paper and large centered heading style, with illustrations unique to each section. City drawings belong only to Home. Writing has its own typewriter and notebook; article pages keep the shared typography and paper without repeating these drawings. Every drawing opens a full-resolution viewer with button/keyboard zoom, wheel zoom, touch pinch, drag-to-pan, Fit drawing, and Escape/close with focus restoration. Without JavaScript its link opens the image directly. Full drawing images load only when opened; optimized thumbnails keep the page lighter. Shared shelf materials use a single binding atlas, a wood plank, and a blank paper-card asset.
-
-Artwork metadata is in `src/data/artwork.ts`; drawing links, page ornaments, and the viewer are shared components. WebP assets are in `public/artwork/`; paper grain is in `public/textures/paper.svg`. The illustrations are generated artistic studies. The viewer and responsive behavior are covered by browser tests.
-
-The Living Library follows the approved reference with tightly arranged volumes and tactile details. Books use illustrated spine and cover atlases plus projected surface transforms, preserving depth even in software browser renderers. Its card includes catalog-backed reading records. Book wear, tabs and ribbons are visual details, not fabricated notes or ratings. The footer includes [X](https://x.com/cnmlml). The current library art budget is **848,944 bytes** for the display materials and scene illustrations.
-
-Regenerate the sharing image with `node scripts/generate-social-image.mjs` after changing the main visual identity. Browser tests also cover paging across shelf cases and drawing zoom/pan, touch pinch, failed image loading, and focus restoration.
-
-### Writing animation
-
-The typewriter uses independent illustrated body, paper, carriage, keycap and typebar layers. One character timeline coordinates the matching key, ink strike, carriage step, spacebar and paper feed. It runs once for 5.8 seconds when loaded and visible, with explicit replay in both the page and zoomed viewer. It pauses offscreen/hidden and while the enlarged drawing is open. Reduced motion and no JavaScript retain a finished still.
-
-After changing the typewriter, run `npm run build:strict` followed by `node scripts/export-typewriter-drawing.mjs`. The latter exports the actual finished SVG to `public/artwork/first-draft.svg`, embedding each source image once for the direct-link/no-JavaScript fallback. Full-resolution machine images load only in the drawing viewer; failed upgrades retain the display art.
-
-### Books at first paint
-
-Initial books (41 desktop, 18 tablet, 12 phone), the compact desktop index, populated card and reserved controls are rendered in HTML. They do not wait for JavaScript. Tiny embedded previews cover bindings, front covers, wood and paper; successful display downloads sharpen them. Failed downloads preserve the previews. Controls enable when handlers are ready, and mobile dialogs remain closed until selected. The no-JavaScript fallback exposes the full catalog.
-
-Run `node scripts/optimize-library-artwork.mjs` to regenerate display materials and preview data from retained originals. Atlas coordinates remain independent of scaled file resolution. Bibliography source URLs and Notion IDs stay out of the client filter payload. Regression tests hold JavaScript and textures, assert visible books and unchanged geometry, then verify interactions after release.
-
-Asset provenance and derivations are recorded in [docs/illustration-assets.md](docs/illustration-assets.md). Update [CHANGELOG.md](CHANGELOG.md) for each release and verify the custom domain after deployment.
+Asset provenance is recorded in [docs/illustration-assets.md](docs/illustration-assets.md). Update [CHANGELOG.md](CHANGELOG.md) for each release and verify the custom domain after deployment.

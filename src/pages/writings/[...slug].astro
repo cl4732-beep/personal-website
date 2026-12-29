@@ -1,10 +1,17 @@
 ---
 import { existsSync } from 'node:fs';
 import { render } from 'astro:content';
-import PostLayout from '../../layouts/PostLayout.astro';
+import RoomLayout from '../../layouts/RoomLayout.astro';
 import Table from '../../components/mdx/Table.astro';
 import Callout from '../../components/mdx/Callout.astro';
-import { nextInTheme, publishedEssays } from '../../lib/essays';
+import { footerLinks } from '../../data/site';
+import {
+  essayDate,
+  essayTheme,
+  nextInTheme,
+  publishedEssays,
+  readingMinutes,
+} from '../../lib/essays';
 
 export async function getStaticPaths() {
   const essays = await publishedEssays();
@@ -16,12 +23,74 @@ export async function getStaticPaths() {
 }
 
 const { essay, next } = Astro.props;
+const { title, description, date, updated } = essay.data;
 const { Content } = await render(essay);
-// Made by scripts/generate-essay-images.mjs; an essay without one uses the site's card.
+const theme = essayTheme(essay);
+const day = (d: Date) =>
+  `<time datetime="${d.toISOString()}">${essayDate(d, 'long')}</time>`;
+const facts = [
+  theme?.name,
+  day(date),
+  `${readingMinutes(essay)}&nbsp;min`,
+  updated && `updated ${day(updated)}`,
+]
+  .filter(Boolean)
+  .join(', ');
+const email = footerLinks.find((link) => link.label === 'Email')!.href;
+// Made by scripts/generate-room-images.mjs; an essay without one uses the site's card.
 const card = `/og/${essay.id}.jpg`;
 const ogImage = existsSync(`public${card}`) ? card : undefined;
 ---
 
-<PostLayout essay={essay} next={next} ogImage={ogImage}>
-  <Content components={{ table: Table, Callout }} />
-</PostLayout>
+<RoomLayout
+  title={title}
+  description={description}
+  ogImage={ogImage}
+  view="play"
+  essay={essay.id}
+>
+  <article id="sheet" tabindex="-1">
+    <div class="page">
+      <header>
+        <h1>{title}</h1>
+        <p class="lead">{description}</p>
+        <p class="facts" set:html={facts} />
+      </header>
+      <div class="prose">
+        <Content components={{ table: Table, Callout }} />
+      </div>
+      <nav class="after" aria-label="More writing">
+        {next && (
+          <a class="next" href={`/writings/${next.id}/`}>
+            <span>
+              Play next in {theme!.name}, {readingMinutes(next)} min
+            </span>
+            <b>{next.data.title}</b>
+          </a>
+        )}
+        <p>
+          <a href="/writings/">All essays</a>
+          <a href={`${email}?subject=${encodeURIComponent(title)}`}>
+            Reply by email
+          </a>
+        </p>
+      </nav>
+    </div>
+  </article>
+</RoomLayout>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('t');
+  if (token) {
+    const slug = window.location.pathname
+      .replace('/writings/', '')
+      .replace(/\/$/, '');
+    fetch('/api/track', {
+      method: 'POST',
+      body: JSON.stringify({ token, slug }),
+      headers: { 'Content-Type': 'application/json' },
+    }).catch(() => {});
+    history.replaceState(null, '', window.location.pathname);
+  }
+</script>

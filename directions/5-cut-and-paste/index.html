@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut and paste</title>
+<meta name="claude:search" content="A personal website as a paper collage in stop motion, with a Rio de Janeiro palette. Essays are wheat-pasted posters made of halftone cut-outs, and 122 books are a football-style sticker album with packets to tear open. Loud, playful portfolio, collage, tropicalia, stickers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Anton&family=Bowlby+One&family=Chango&family=Work+Sans:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body data-v="home">
+<nav aria-label="Main"><button data-go="home">Home</button><button data-go="writing">Writing</button><button data-go="books">Books</button><button data-go="contact">Contact</button></nav>
+<main>
+<section id="home"><div id="scene" aria-hidden="true"></div><h1 id="nm" aria-label="Clemente Lacerda"></h1><div id="note"><p id="bio"></p><p id="now"></p></div></section>
+<section id="writing" hidden><h2 class="hd"></h2><div id="wall"></div></section>
+<section id="books" hidden><div class="bt"><div><h2 class="hd"></h2><p>Finish a book, stick it in. Can’t choose one? Tear open a packet and get five.</p><div id="tabs" role="group" aria-label="Subject"></div><input id="q" type="search" placeholder="Find a title or author" aria-label="Find a title or author"></div><button id="pack" aria-label="Open a packet of five books"><span class="lid"></span><span class="bag"><b>Five books</b><i>Tear here</i></span></button></div><div id="album"></div></section>
+<section id="contact" hidden><h2 class="hd"></h2><div id="stamps"></div><div class="tk"><div><h3>Previously</h3><ul id="pv"></ul></div><div><h3>Places</h3><ul id="ps"></ul></div></div></section>
+</main>
+<article id="read" hidden tabindex="-1"><button id="x">Close</button><div class="ban"></div><div class="sheet"><p class="lead"></p><p class="meta"></p><div class="text"></div><button id="nx"></button></div></article>
+<div id="deal" hidden role="dialog" aria-modal="true" aria-label="Stickers"><div class="hand"></div><div class="info" aria-live="polite"></div><button id="dx">Stick back in the album</button></div>
+<div id="wipe" aria-hidden="true"></div>
+<script src="shared/content.js"></script><script type="module" src="app.js"></script></body></html>

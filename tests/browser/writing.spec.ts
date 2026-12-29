@@ -1,82 +1,49 @@
 import { test, expect } from '@playwright/test';
+import { openRoom, withoutWebGL } from './helpers';
 
-test('the list reaches every essay, and each essay leads onward', async ({
+test.setTimeout(90_000);
+
+test('a record plays its essay, and each essay leads onward', async ({
   page,
-  request,
 }) => {
-  await page.goto('/writings/');
-  const links = page.locator('#all-essays li a');
-  const count = await links.count();
-  expect(count).toBeGreaterThanOrEqual(9);
-  await expect(page.locator('template[data-essay]')).toHaveCount(count);
-  for (const href of await links.evaluateAll((all) =>
-    all.map((a) => a.getAttribute('href')!),
-  )) {
-    const response = await request.get(href);
-    expect(response.status(), href).toBe(200);
-    const html = await response.text();
-    expect(html).toContain('All writing');
-    expect(html).toContain('Next in');
-  }
+  test.skip(!(await openRoom(page, '/writings/')), 'No 3D in this browser');
+  await expect(page.locator('#records li')).toHaveCount(9);
+  await page.locator('#records a', { hasText: 'Holding two ideas' }).click();
+  await expect(page.locator('#sheet h1')).toHaveText(/Holding two ideas/);
+  await expect(page.locator('#sheet')).toBeFocused();
+  const next = page.locator('.next');
+  const name = (await next.locator('b').textContent())!;
+  await next.click();
+  await expect(page.locator('#sheet h1')).toHaveText(name);
+  await expect
+    .poll(() => page.locator('#sheet').evaluate((el) => el.scrollTop))
+    .toBe(0);
+  await page.locator('#back').click();
+  await expect(page.locator('#records')).toBeVisible();
 });
 
-test('the machine types, and the sheet becomes the whole essay', async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/writings/');
-  const paper = page.locator('#paper');
-  const essay = paper.locator('article');
-  await expect(essay.getByRole('heading').first()).toHaveText(
-    'Legibility at scale: why hiring is broken',
+test('going back to an essay returns to the same line', async ({ page }) => {
+  test.skip(
+    !(await openRoom(page, '/writings/paris/')),
+    'No 3D in this browser',
   );
-  // The first letters are struck by the typewriter.
-  await expect
-    .poll(() => essay.locator('span[aria-hidden]').count(), {
-      timeout: 20_000,
-    })
-    .toBeGreaterThan(3);
-  await paper.getByRole('button', { name: 'Read on' }).click();
-  await expect(
-    essay.getByText('These questions have permeated'),
-  ).toBeInViewport({ timeout: 15_000 });
-  // Nothing is said twice: the typed opening is not repeated in the text.
-  expect((await essay.locator('.tw-b').textContent())!.trim()).toMatch(
-    /^These questions/,
-  );
-  await paper
-    .getByRole('navigation', { name: 'Other essays' })
-    .getByRole('button', { name: 'Paris' })
-    .click();
-  await expect(essay.getByRole('heading').first()).toHaveText('Paris');
-  await expect(
-    essay.getByRole('link', { name: 'Open this essay on its own page' }),
-  ).toHaveAttribute('href', '/writings/paris/');
-  expect(errors).toEqual([]);
+  const sheet = page.locator('#sheet');
+  await sheet.evaluate((el) => el.scrollTo(0, 700));
+  await page.locator('#back').click();
+  await expect(page.locator('#records')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#sheet h1')).toHaveText('Paris');
+  await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(700);
 });
 
-test('a visitor can type on a blank sheet and go back with Escape', async ({
+test('an unlisted essay keeps its address and stays off the wall', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  await openRoom(page, '/writings/hello-world/');
+  await expect(page.locator('#sheet h1')).toBeVisible();
+  await withoutWebGL(page);
   await page.goto('/writings/');
-  const letters = page.locator('#paper article span[aria-hidden]');
-  await expect
-    .poll(() => letters.count(), { timeout: 20_000 })
-    .toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Try a blank sheet' }).click();
-  const input = page.getByRole('textbox', { name: 'Type on the typewriter' });
-  await expect(input).toBeFocused();
-  await page.keyboard.type('hello');
-  await expect(letters).toHaveText(['h', 'e', 'l', 'l', 'o'], {
-    timeout: 20_000,
-  });
-  await page.keyboard.press('Escape');
-  await expect(
-    page.getByRole('button', { name: 'Try a blank sheet' }),
-  ).toBeFocused();
+  await expect(page.locator('a[href*="hello-world"]')).toHaveCount(0);
 });
 
 test('without JavaScript the list and the essays can still be read', async ({
@@ -84,38 +51,50 @@ test('without JavaScript the list and the essays can still be read', async ({
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:4322/writings/');
-  await expect(page.locator('#paper')).toBeHidden();
-  await page.getByRole('link', { name: 'Paris', exact: true }).click();
-  await expect(page.locator('.prose')).toContainText('Musée Picasso');
+  await page.goto('/writings/');
+  await page.getByRole('link', { name: /Paris/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paris');
+  await expect(page.locator('.prose')).toBeVisible();
+  await page.getByRole('link', { name: 'All essays' }).click();
+  await expect(page.locator('#records li')).toHaveCount(9);
   await context.close();
 });
 
-for (const [path, body, width] of [
-  ['/writings/legibility-at-scale/', '.prose', 1440],
-  ['/writings/', '.tw-b', 1440],
-  ['/writings/', '.tw-b', 820],
+for (const [width, plain] of [
+  [1440, false],
+  [1440, true],
+  [390, false],
 ] as const)
-  test(`essay lines on ${path} stay within 75 characters at ${width}px`, async ({
+  test(`essay lines stay within 75 characters at ${width}px${plain ? ', without 3D' : ''}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(path);
+    if (plain) await withoutWebGL(page);
+    await openRoom(page, '/writings/paris/');
     await page.evaluate(() => document.fonts.ready);
-    const average = await page.locator(`${body} > p`).evaluateAll((all) => {
-      const long = all.filter((p) => p.textContent!.length > 300);
-      const lines = long.map(
-        (p) =>
-          p.getBoundingClientRect().height /
-          parseFloat(getComputedStyle(p).lineHeight),
-      );
-      const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-      // The last line of a paragraph is half full on average.
-      return (
-        sum(long.map((p) => p.textContent!.length)) /
-        (sum(lines) - long.length / 2)
-      );
+    const longest = await page.evaluate(() => {
+      let most = 0;
+      for (const p of document.querySelectorAll('.prose > p')) {
+        const text = document.createTreeWalker(p, NodeFilter.SHOW_TEXT),
+          range = document.createRange();
+        let top = -1,
+          count = 0;
+        while (text.nextNode()) {
+          const node = text.currentNode;
+          for (let i = 0; i < node.textContent!.length; i++) {
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const box = range.getBoundingClientRect();
+            if (!box.width) continue;
+            if (Math.abs(box.top - top) > 8) {
+              top = box.top;
+              count = 0;
+            }
+            most = Math.max(most, ++count);
+          }
+        }
+      }
+      return most;
     });
-    expect(average).toBeGreaterThan(45);
-    expect(average).toBeLessThanOrEqual(75);
+    expect(longest).toBeLessThanOrEqual(75);
   });

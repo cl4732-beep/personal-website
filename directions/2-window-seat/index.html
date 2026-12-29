@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Window seat</title>
+<meta name="claude:search" content="A personal website as a train journey. A quiet column of text sits beside a painted window; scrolling moves the train from Rio de Janeiro through Sao Paulo, Singapore and New York to Paris, from morning to night. Reading an essay is its own trip. Quiet serif portfolio, painted landscape, parallax.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./shared/three.module.min.js"}}</script></head>
+<body>
+<aside id="win"><div class="glass"><img id="still" src="art/rio-mid.webp" alt="" hidden><canvas id="v" aria-hidden="true"></canvas><div id="tale" aria-hidden="true"></div></div><p id="st"><span id="pl"></span><span id="wh"></span></p></aside>
+<main id="home">
+<section data-p="rio" id="top"><h1>Clemente Lacerda</h1><p id="bio"></p><p id="now"></p><nav aria-label="Main"><a href="#writing">Writing</a><a href="#books">Books</a><a href="#contact">Contact</a></nav></section>
+<section id="writing"><h2>Writing</h2><ol id="es"></ol></section>
+<section id="books"><h2>Books</h2><div id="yr" role="group" aria-label="Year"></div><ol id="bk"></ol></section>
+<section id="contact" data-p="paris"><h2>Previously</h2><ul id="pv"></ul><h2>Places</h2><ul id="ps"></ul><h2>Contact</h2><ul id="ct"></ul></section>
+</main>
+<article id="read" hidden tabindex="-1"><p class="bk"><button id="x">Back</button></p><h1></h1><p class="lead"></p><p class="meta"></p><div class="text"></div><button id="nx"></button></article>
+<script src="shared/content.js"></script><script type="module" src="app.js"></script></body></html>

@@ -1,0 +1,71 @@
+---
+import RoomLayout from '../layouts/RoomLayout.astro';
+import { companies, footerLinks, intro, places } from '../data/site';
+
+const short = (href: string) =>
+  href
+    .replace(/^(mailto:|https:\/\/(www\.)?)/, '')
+    .replace(/^(linkedin\.com\/in|x\.com)\//, '');
+---
+
+<RoomLayout
+  title="About | Clemente Lacerda"
+  description={intro.join(' ')}
+  view="window"
+>
+  <section id="about">
+    <h1>About me</h1>
+    <p>{intro.join(' ')}</p>
+    <h2>Places</h2>
+    <ul>
+      {places.map((place, i) => (
+        <li data-row={i}>
+          <b>{place.name}</b>
+          {place.href ? (
+            <a href={place.href}>{place.note}</a>
+          ) : (
+            <span>{place.note}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+    <h2>Previously</h2>
+    <ul>
+      {companies.map((company) => (
+        <li>
+          <a href={company.href} target="_blank" rel="noopener">
+            <b>{company.name}</b>
+            <span>{company.description.replace(/\.$/, '')}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <h2 id="contact">Contact</h2>
+    <ul>
+      {footerLinks.map((link) => (
+        <li>
+          <a
+            href={link.href}
+            {...(link.href.startsWith('https')
+              ? { target: '_blank', rel: 'noopener' }
+              : {})}
+          >
+            <b>{link.label}</b>
+            <span>
+              {{ RSS: 'New essays in a reader', Strava: 'Runs and rides' }[
+                link.label
+              ] ?? short(link.href)}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <div id="stops" class="only-3d" role="group" aria-label="Take the train to">
+    {places.map((place, i) => (
+      <button type="button" data-stop={i}>
+        {place.name}
+      </button>
+    ))}
+  </div>
+</RoomLayout>

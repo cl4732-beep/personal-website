@@ -1,5 +1,16 @@
 # Change log
 
+## December 28, 2026: One room
+
+- The site is one 3D room. Labels in the room lead to Writing, Books and About me; one button at the top left leads back. Every page keeps its own address.
+- Essays are records: choosing one takes it off the wall, puts it on, and slides the essay out beside the turntable.
+- Books come off the shelf into focus one at a time, with a timeline by year and a searchable list that jumps to any of them.
+- About is back at `/about/`: a train ride past five painted places, with work and contact links.
+- One slider takes the room from golden hour to lamplight, and then to vinyl crackle. The choice is remembered.
+- Without 3D or JavaScript, the same pages are plain documents. Reduced motion replaces camera moves with cuts.
+- New sharing images are photographs of the real pages (`npm run images:share`).
+- Browser tests were rewritten. Earlier components and artwork stay in the repository, unused.
+
 ## December 26, 2026: Rio, the paper and the time machine
 
 - Every page has a short menu: Writing, Books, Contact. The footer keeps the outside links and adds RSS.

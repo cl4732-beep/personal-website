@@ -6,6 +6,7 @@ export async function GET({ site }: APIContext) {
     { path: '/' },
     { path: '/writings/' },
     { path: '/books/' },
+    { path: '/about/' },
     ...(await listedEssays()).map((essay) => ({
       path: `/writings/${essay.id}/`,
       changed: essay.data.updated ?? essay.data.date,

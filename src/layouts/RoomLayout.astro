@@ -1,0 +1,104 @@
+---
+import '../styles/room.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  /** What the room looks at behind this page. */
+  view: 'room' | 'records' | 'play' | 'books' | 'window' | 'lost';
+  essay?: string;
+}
+const {
+  title,
+  description = 'Clemente Lacerda. Brazilian, based in New York. Columbia MBA. Building AI projects on the side.',
+  ogImage = '/og/home.jpg',
+  view,
+  essay,
+} = Astro.props;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = new URL(ogImage, Astro.site);
+const back =
+  view === 'play'
+    ? { href: '/writings/', label: 'Back to the records' }
+    : { href: '/', label: 'Whole room' };
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {['gloock', 'figtree'].map((font) => (
+      <link
+        rel="preload"
+        href={`/fonts/${font}.woff2`}
+        as="font"
+        type="font/woff2"
+        crossorigin
+      />
+    ))}
+    <link rel="canonical" href={canonicalUrl} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Clemente Lacerda, Writing"
+      href="/rss.xml"
+    />
+    <meta name="theme-color" content="#17494b" />
+    <slot name="head" />
+    <script is:inline>
+      // With 3D the page becomes the room; without it, it stays a plain page.
+      try {
+        if (document.createElement('canvas').getContext('webgl2'))
+          document.documentElement.classList.add('three');
+        if (sessionStorage.getItem('seen'))
+          document.documentElement.classList.add('seen');
+        if (+localStorage.getItem('room-light') > 0.5)
+          document.documentElement.classList.add('night');
+      } catch {}
+    </script>
+  </head>
+  <body data-view={view}>
+    <a href="#main" class="skip">
+      Skip to content
+    </a>
+    <canvas id="room" aria-hidden="true"></canvas>
+    <a id="back" href={back.href} hidden={view === 'room'}>
+      {back.label}
+    </a>
+    <main id="main" tabindex="-1" data-view={view} data-essay={essay}>
+      <slot />
+    </main>
+    <div id="light" hidden>
+      <output for="hour"></output>
+      <input
+        id="hour"
+        type="range"
+        min="0"
+        max="1000"
+        aria-label="Light, from afternoon to lamplight, then record crackle"
+      />
+    </div>
+    <p id="tip" aria-hidden="true"></p>
+    <p id="said" class="quiet" role="status"></p>
+    <script>
+      import '../room/site.js';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Listening room</title>
+<meta name="claude:search" content="A personal website as a warm 3D room. Essays are records leaning on two ledges, which play on a turntable while you read; 122 books stand on the low shelf underneath. A slider moves the light from golden hour to lamplight. Portfolio, writing and reading list, vinyl listening room.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@500&family=Libre+Caslon+Text:ital@0;1&family=Archivo+Narrow:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./shared/three.module.min.js"}}</script></head>
+<body data-view="home">
+<canvas id="room" aria-hidden="true"></canvas>
+<header><button class="name" data-go="home">Clemente Lacerda</button>
+<nav aria-label="Main"><button data-go="writing">Writing</button><button data-go="books">Books</button><button data-go="index">Index</button></nav></header>
+<main>
+<section id="hello"><h1>Clemente Lacerda</h1><p id="bio"></p><p id="nowline"></p></section>
+<p id="tip" role="status"></p>
+<div id="filters" role="group" aria-label="Show a subject"></div>
+<article id="sheet" hidden tabindex="-1"><div class="bar"><button id="stop">Lift the needle</button><button id="next"></button></div><div class="inner"><h2></h2><p class="lead"></p><p class="meta"></p><div class="text"></div></div></article>
+<aside id="card" hidden tabindex="-1" aria-live="polite"><h2></h2><p class="by"></p><p class="blurb"></p><p class="when"></p><div class="row"><a target="_blank" rel="noopener">Goodreads</a><button id="prevb" aria-label="Previous book">Previous</button><button id="nextb" aria-label="Next book">Next</button><button id="shut">Put it back</button></div></aside>
+<div id="index" hidden><div class="ihead"><h2>Everything in the room</h2><input id="q" type="search" placeholder="Title, author or subject" aria-label="Search essays and books"><button id="xindex">Close</button></div><div class="cols"><section><h3>Records</h3><ol id="el"></ol><h3>Contact</h3><ul id="ct"></ul><h3>Previously</h3><ul id="pv"></ul></section><section><h3 id="bh">Books</h3><ol id="bl"></ol></section></div></div>
+</main>
+<footer><label for="time"><span id="clock">Golden hour</span></label><input id="time" type="range" min="0" max="1000" value="180" aria-label="Time of day in the room"><button id="crackle" aria-pressed="false">Vinyl crackle</button></footer>
+<noscript>This room needs JavaScript.</noscript>
+<script src="shared/content.js"></script><script type="module" src="app.js"></script>
+</body></html>
