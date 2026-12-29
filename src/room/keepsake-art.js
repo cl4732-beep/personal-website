@@ -543,22 +543,47 @@ export function rioRibbon() {
 }
 
 // ---- Strava, 2023 to 2026
-export const YEAR = {
-  years: [2023, 2024, 2025, 2026],
-  hours: 684,
-  days: 333,
-  // hours a month in 2026, from Strava's Year in Sport
-  months: [62, 53, 52, 51, 57, 59, 69, 57, 59, 54, 55, 50],
+export const YEARS = {
+  // hours a month. 2024 and 2026 are printed on Strava's Year in Sport; 2025 is measured from
+  // its line (only May is labelled, the twelve add up to its 672); 2023 is added up from the
+  // activities themselves, because there was no Year in Sport to copy.
+  2023: {
+    hours: 561,
+    days: 332,
+    top: 'Top 1%',
+    months: [44, 33, 53, 52, 49, 55, 58, 46, 48, 44, 46, 33],
+  },
+  2024: {
+    hours: 507,
+    days: 337,
+    top: 'Top 1%',
+    months: [43, 41, 42, 41, 40, 35, 41, 44, 42, 51, 55, 32],
+  },
+  2025: {
+    hours: 672,
+    days: 347,
+    top: 'Top 0.4%',
+    months: [58, 53, 56, 62, 66, 46, 62, 60, 58, 49, 51, 51],
+  },
+  2026: {
+    hours: 684,
+    days: 333,
+    top: 'Top 1%',
+    months: [62, 53, 52, 51, 57, 59, 69, 57, 59, 54, 55, 50],
+  },
 };
 /** A gold record: one track a month, as wide as its hours. */
 export function goldDisc(year) {
   const S = 768,
     o = S / 2,
     [h, g] = ctx(S),
-    m = year == 2026 ? YEAR.months : Array(12).fill(1),
-    all = m.reduce((a, b) => a + b, 0),
+    { hours, top, months: m } = YEARS[year],
+    // every record has the same scale, so a bigger year fills more of its disc
+    all = Math.max(
+      ...Object.values(YEARS).map((y) => y.months.reduce((a, b) => a + b, 0)),
+    ),
     R0 = 372,
-    R1 = 150;
+    R1 = 176;
   g.fillStyle = '#909090';
   g.fillRect(0, 0, S, S);
   let r = R0;
@@ -591,14 +616,16 @@ export function goldDisc(year) {
   p.globalCompositeOperation = 'source-over';
   p.fillStyle = '#17494b';
   p.beginPath();
-  p.arc(o, o, 138, 0, TAU);
+  p.arc(o, o, 154, 0, TAU);
   p.fill();
   p.fillStyle = '#f9dccb';
   p.textAlign = 'center';
-  p.font = '86px Gloock';
-  p.fillText(String(year), o, o - 26);
-  p.font = '700 46px Figtree';
-  p.fillText('Top 1%', o, o + 72);
+  p.font = '84px Gloock';
+  p.fillText(String(year), o, o - 36);
+  p.font = '700 43px Figtree';
+  p.fillText(`${hours} hours`, o, o + 60);
+  p.font = '600 36px Figtree';
+  p.fillText(top, o, o + 106);
   p.fillStyle = '#0d2b2d';
   p.beginPath();
   p.arc(o, o + 4, 11, 0, TAU);
@@ -622,7 +649,7 @@ export function hoursPoster() {
   const W = 1000,
     H = 1400,
     [c, g] = ctx(W, H),
-    m = YEAR.months;
+    m = YEARS[2026].months;
   g.fillStyle = '#f6d9b8';
   g.fillRect(0, 0, W, H);
   // four suns, one a year; this year's is up
@@ -631,11 +658,11 @@ export function hoursPoster() {
   g.arc(640, 560, 215, 0, TAU);
   g.fill();
   g.fillStyle = '#f2a65a';
-  for (let i = 0; i < 3; i++) {
+  [2023, 2024, 2025].forEach((y, i) => {
     g.beginPath();
-    g.arc(118 + i * 92, 330, 34, 0, TAU);
+    g.arc(118 + i * 92, 330, 40 * Math.sqrt(YEARS[y].hours / 684), 0, TAU);
     g.fill();
-  }
+  });
   const inks = [
       '#f0a35e',
       '#e5803f',

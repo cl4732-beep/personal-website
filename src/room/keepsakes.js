@@ -246,7 +246,7 @@ export function createKeepsakes(k) {
       g,
       2,
     );
-    art.YEAR.years.forEach((y, i) => {
+    [2023, 2024, 2025, 2026].forEach((y, i) => {
       const [c, rel] = art.goldDisc(y),
         m = std({
           map: tex(c),
@@ -311,7 +311,7 @@ export function createKeepsakes(k) {
       ),
       o = new THREE.Object3D();
     let n = 0;
-    art.YEAR.years.forEach((y, i) => {
+    [2023, 2024, 2025, 2026].forEach((y, i) => {
       const cx = (i % 2 ? 1 : -1) * (s / 2 + 0.002),
         cy = s / 2 + (i < 2 ? s + 0.003 : 0);
       add(box(s, s, 0.06, 0.004), walnut, cx, cy, 0, g);

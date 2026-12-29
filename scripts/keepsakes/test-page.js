@@ -17,8 +17,8 @@ const TABS = [
     ['shelf', 'A shelf of their own', 'A small walnut shelf on the right wall, with the medals hanging under it. The camera steps back a little to fit it in. Phones crop it.'],
     ['', 'Without them', 'The room as it is today.'] ] },
   { id: 'strava', name: 'Strava', show: 'Pick it up', v: [
-    ['gold', 'Gold records', 'Musicians get a gold record; you get one for each year in the top 1%. The 2026 disc has twelve tracks, one a month, each as wide as its hours. The other three have equal tracks until you send me those years.'],
-    ['pegs', 'One in a hundred', 'Four walnut blocks, one a year. Each has a hundred pegs, and one is brass: that is the top 1%. It stands on the cabinet under the window.'],
+    ['gold', 'Gold records', 'Musicians get a gold record; you get one for each year in the top 1%. Each disc has twelve tracks, one a month, as wide as that month\'s hours. A bigger year fills more of its disc.'],
+    ['pegs', 'One in a hundred', 'Four walnut blocks, one a year. Each has a hundred pegs, and one is brass: that is the top 1%. (For 2025 it would be one in 250.) It stands on the cabinet under the window.'],
     ['poster', 'The poster', 'A screen print with twelve ridges, one for each month of 2026. July, your biggest month, is the tallest. It is the easiest to read and the least unusual.'],
     ['', 'Without it', 'The room as it is today.'] ] },
   { id: 'motion', name: 'Motion', many: true, v: [
@@ -31,8 +31,8 @@ const FACTS = {
   trophy: ['El Cruce, first place', 'Men 30 to 34. Three days of trail running around Bariloche, Argentina, from 9 to 11 December 2026.', '88 km and 3,900 m of climbing, by my watch.'],
   cruce: ['El Cruce, finisher', 'The 24th edition, December 2026. The sky in the medal is cut away, so the room shows through.', ''],
   rio: ['Maratona do Rio, 42K', 'Rio de Janeiro, 22 June 2025.', '3:05, by my watch.'],
-  gold: ['Four gold records', 'Top 1% on Strava for hours and days active in 2023, 2024, 2025 and 2026.', '2026: 684 hours over 333 days.'],
-  pegs: ['One in a hundred', 'Top 1% on Strava for hours and days active in 2023, 2024, 2025 and 2026.', '2026: 684 hours over 333 days.'],
+  gold: ['Four gold records', 'Top 1% on Strava four years running, and top 0.4% in 2025. Every track is a month, as wide as its hours.', '2,424 hours over 1,349 days, from 2023 to 2026.'],
+  pegs: ['One in a hundred', 'Top 1% on Strava four years running, and top 0.4% in 2025.', '2,424 hours over 1,349 days, from 2023 to 2026.'],
   poster: ['684 hours', 'Every ridge is a month of 2026. July is the tallest, at 69 hours.', 'Top 1% on Strava, four years running.'],
 };
 const start = { shirt: 'drape', prizes: 'ledge', strava: 'gold', air: 1, pick: 1, dust: 1, ball: 1, notes: {}, hour: 24 };
