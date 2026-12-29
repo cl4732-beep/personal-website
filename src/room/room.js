@@ -17,6 +17,7 @@ import {
   lettering,
 } from './art.js';
 import { createView, hour } from './view.js';
+import { createKeepsakes } from './keepsakes.js';
 export const lerp = (a, b, t) => a + (b - a) * t,
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   smooth = (a, b, v) => {
@@ -614,15 +615,19 @@ export function createRoom(canvas, D, calm) {
     emissiveIntensity: 0,
   });
   const ball = D.essays.length < SHOWN;
+  const globe = ball && [];
   if (ball) {
-    add(
-      new THREE.SphereGeometry(0.068, 40, 30),
-      globeM,
-      1.92,
-      L1 + 0.1,
-      0.07,
-    ).castShadow = false;
-    add(cyl(0.04, 0.043, 0.025), walnut, 1.92, L1 + 0.028, 0.07);
+    globe.push(
+      add(
+        new THREE.SphereGeometry(0.068, 40, 30),
+        globeM,
+        1.92,
+        L1 + 0.1,
+        0.07,
+      ),
+    );
+    globe[0].castShadow = false;
+    globe.push(add(cyl(0.04, 0.043, 0.025), walnut, 1.92, L1 + 0.028, 0.07));
   }
   const globeL = new THREE.PointLight('#ffa24f', 0, 2.6, 1.7);
   globeL.position.set(1.92, L1 + 0.12, 0.2);
@@ -675,6 +680,27 @@ export function createRoom(canvas, D, calm) {
     g.computeVertexNormals();
     return g;
   })();
+  const leafT = { value: 0 },
+    leafA = { value: 0 },
+    leafy = (m) => {
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uTime = leafT;
+        s.uniforms.uAir = leafA;
+        s.vertexShader = s.vertexShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nuniform float uTime,uAir;',
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            float ph=instanceMatrix[3][0]*9.+instanceMatrix[3][1]*6.;
+            transformed.z+=position.y*uAir*(.55*sin(uTime*4.1+ph)+.3*sin(uTime*7.3+ph*2.));
+            transformed.x+=position.y*uAir*.35*sin(uTime*3.3+ph);`,
+          );
+      };
+      return m;
+    };
   function plant(list, ghost) {
     const im = new THREE.InstancedMesh(
         leafG,
@@ -684,7 +710,7 @@ export function createRoom(canvas, D, calm) {
               depthWrite: false,
               side: 2,
             })
-          : std({ side: 2, roughness: 0.5 }),
+          : leafy(std({ side: 2, roughness: 0.5 })),
         list.length,
       ),
       o = new THREE.Object3D(),
@@ -881,6 +907,42 @@ export function createRoom(canvas, D, calm) {
     if (o.isLight) o.layers.enable(1);
   });
 
+  // ---- things from a life (keepsakes.js)
+  const LAMPLIT = new THREE.Color('#ffe2bd');
+  let globeOn = true;
+  const keep = D.keep
+    ? createKeepsakes({
+        scene,
+        std,
+        add,
+        box,
+        cyl,
+        tex,
+        walnut,
+        dark,
+        TOP,
+        L1,
+        L2,
+        WIN,
+        tan,
+        calm,
+        base: D.keep,
+        wake: (ms) => wake(ms),
+        globe: (on) => {
+          globeOn = on;
+          if (globe) globe.forEach((m) => (m.visible = on));
+          light();
+        },
+        changed: () => {
+          scene.traverse((o) => {
+            if (o.isLight) o.layers.enable(1);
+          });
+          R.shadowMap.needsUpdate = true;
+          wake(1500);
+        },
+      })
+    : null;
+
   // ---- hour of the day: 0 afternoon, .3 golden, .55 dusk, .85 and on lamplight
   let T = 0.2;
   const c1 = new THREE.Color(),
@@ -950,7 +1012,7 @@ export function createRoom(canvas, D, calm) {
     lampL.intensity = 1.5 * on;
     lampUp.intensity = 7 * on;
     shade.emissiveIntensity = 1.25 * on;
-    globeL.intensity = ball ? 0.6 * on : 0;
+    globeL.intensity = ball && globeOn ? 0.6 * on : 0;
     globeM.emissiveIntensity = 1.3 * on;
     candle.userData.b = 0.95 * on;
     nameM.emissiveIntensity = 0.3 * on;
@@ -1124,7 +1186,20 @@ export function createRoom(canvas, D, calm) {
         );
     } else if (s == 'window')
       frame(WIN.x, WIN.y + 0.02, WIN.w + 0.5, WIN.h + 0.36);
-    else p ? frame(-0.07, 2.95, 4.5, 5.5) : frame(0.06, 1.67, 5.1, 3.62);
+    else if (s == 'shirt')
+      frame(
+        keep.options.shirt == 'peg' ? 2.75 : 2.06,
+        keep.options.shirt == 'peg' ? 0.84 : 0.68,
+        1.15,
+        0.86,
+        0.3,
+        0.12,
+      );
+    else if (p) frame(keep ? 0.12 : -0.07, 2.95, 4.5, 5.5);
+    else
+      keep?.right
+        ? frame(0.31, 1.67, 5.66, 3.62)
+        : frame(0.06, 1.67, 5.1, 3.62);
   }
   const CR = V3(0.9, 1.72, 1.5); // where the crate stands, in front of the ledges
   function size(w, h) {
@@ -1135,6 +1210,7 @@ export function createRoom(canvas, D, calm) {
     if (q != portrait) {
       portrait = q;
       if (look) letters();
+      keep?.wall(portrait);
     }
     R.setPixelRatio(dpr);
     R.setSize(W, H, false);
@@ -1638,9 +1714,36 @@ void main(){
         coverOf = null;
       }
     });
-    const deepOn = inBooks && S.deep,
-      wb = deepOn ? 0.62 : crateOn ? 0.34 : shelf ? held * 0.4 : 0,
-      wd = deepOn ? 0.5 : crateOn ? 0.72 : shelf ? 1 - held * 0.34 : 1;
+    if (keep) {
+      const w = Math.max(1, W - S.inset.l - S.inset.r);
+      if (
+        keep.draw(n, dt, {
+          par,
+          cam,
+          fw,
+          A,
+          hover: S.hover?.kind == 'keep' ? S.hover.id : null,
+          at: [
+            ((S.inset.l + w * (portrait ? 0.5 : 0.4)) / W) * 2 - 1,
+            portrait ? (H < 650 ? 0.42 : 0.26) : 0.06,
+          ],
+          fill: portrait ? Math.min(H < 650 ? 0.42 : 0.5, 0.86 * A) : 0.66,
+        })
+      )
+        moving = true;
+      leafT.value = n / 1000;
+      leafA.value = cm ? 0 : keep.air * 0.55;
+    }
+    const kept = keep?.out ?? 0,
+      deepOn = inBooks && S.deep,
+      wb = deepOn ? 0.62 : crateOn ? 0.34 : shelf ? held * 0.4 : kept * 0.5,
+      wd = deepOn
+        ? 0.5
+        : crateOn
+          ? 0.72
+          : shelf
+            ? 1 - held * 0.34
+            : 1 - kept * 0.42;
     blur += (wb - blur) * k(5);
     dim += (wd - dim) * k(5);
     if (blur < 0.003 && !wb) blur = 0;
@@ -1662,7 +1765,10 @@ void main(){
       (c, i) =>
         (c.rotation.y = cm
           ? 0
-          : Math.sin(n * 0.0006 + i * 2) * 0.05 * (1 + view.breeze) +
+          : Math.sin(n * 0.0006 + i * 2) *
+              0.05 *
+              (1 + view.breeze + (keep?.air ?? 0) * 2.4) +
+            (keep?.air ?? 0) * 0.16 * Math.sin(n * 0.0023 + i * 1.4) +
             sway * (i ? 1 : -1)),
     );
     view.draw(n / 1000, dt, cm ? 0 : par.sx);
@@ -1684,10 +1790,22 @@ void main(){
     R.clear();
     R.render(post, ocam);
     R.clearDepth();
-    if (held > 0 || crate.visible || sleeves.some((s) => s.userData.ly)) {
+    if (
+      held > 0 ||
+      kept > 0 ||
+      crate.visible ||
+      sleeves.some((s) => s.userData.ly)
+    ) {
       cam.layers.set(1);
-      const e = R.shadowMap.enabled;
+      // what is held up is held to the light, also after dark
+      const was = hemi.intensity,
+        dusk = kept * smooth(0.35, 0.8, T),
+        tone = hemi.color.clone();
+      hemi.intensity += kept * 0.25 + dusk * 3.6;
+      hemi.color.lerp(LAMPLIT, dusk);
       R.render(scene, cam);
+      hemi.intensity = was;
+      hemi.color.copy(tone);
       cam.layers.set(0);
     }
     if (api.deep) api.deep.draw(n, dt, deepOn, par, T);
@@ -1711,7 +1829,7 @@ void main(){
     mouse.set((x / W) * 2 - 1, 1 - (y / H) * 2);
     ray.setFromCamera(mouse, cam);
     const h = ray
-      .intersectObjects(targets, false)
+      .intersectObjects(keep ? [...targets, ...keep.targets] : targets, false)
       .filter((q) => q.object.parent.visible);
     const front = h.find((q) => q.object.layers.mask == 2) || h[0];
     return front ? front.object.userData : null;
@@ -1804,6 +1922,7 @@ void main(){
     }
   }
   const api = {
+    keep,
     R,
     sweep,
     ripple,
