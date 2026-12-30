@@ -82,8 +82,44 @@ const back =
         }
         if (sessionStorage.getItem('seen'))
           document.documentElement.classList.add('seen');
-        if (+localStorage.getItem('room-light') > 0.5)
-          document.documentElement.classList.add('night');
+        const root = document.documentElement,
+          light = +(localStorage.getItem('room-light') ?? 0.24) || 0;
+        if (light > 0.5) root.classList.add('night');
+        // The wall as the room will show it at this hour, measured there: the hour, a tile,
+        // a joint. The page has to be this colour from its first picture on.
+        const hours = [
+            [0, [224, 224, 224], [212, 211, 209]],
+            [0.24, [224, 222, 221], [213, 209, 206]],
+            [0.36, [223, 219, 218], [210, 204, 200]],
+            [0.42, [219, 215, 215], [205, 198, 196]],
+            [0.46, [214, 210, 212], [199, 192, 192]],
+            [0.5, [206, 203, 207], [189, 183, 186]],
+            [0.56, [190, 189, 199], [170, 166, 175]],
+            [0.64, [167, 168, 182], [145, 142, 155]],
+            [0.8, [130, 130, 147], [107, 105, 117]],
+            [1, [127, 127, 136], [104, 102, 107]],
+          ],
+          i = Math.max(
+            1,
+            hours.findIndex(([h]) => h >= Math.min(1, light)),
+          ),
+          [a, b] = [hours[i - 1], hours[i]],
+          k = (Math.min(1, light) - a[0]) / (b[0] - a[0]);
+        ['--wall', '--joint'].forEach((name, j) =>
+          root.style.setProperty(
+            name,
+            `rgb(${a[j + 1].map((v, n) => Math.round(v + (b[j + 1][n] - v) * k))})`,
+          ),
+        );
+        // Loaded ahead of time, or in a tab behind this one: nobody has waited yet.
+        if (document.hidden) {
+          root.classList.add('unseen');
+          document.addEventListener(
+            'visibilitychange',
+            () => root.classList.remove('unseen'),
+            { once: true },
+          );
+        }
       } catch {}
     </script>
   </head>

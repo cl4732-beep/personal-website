@@ -1571,10 +1571,23 @@ void main(){
     });
     wake(delay + list.length * gap + 1400);
   };
-  let half = false;
-  const LEAST = 0.7; // the softest picture we are willing to show
+  let half = false,
+    tuning = false;
+  // The softest picture we are willing to show. On a fine screen anything under one dot
+  // for each point of the page looks broken rather than soft.
+  const LEAST = devicePixelRatio >= 1.5 ? 1 : 0.7,
+    FULL = dpr;
   // Is every picture on time? Late ones are counted a hundred at a time.
-  const late = { n: 0, k: 0, ms: 0, from: 0, quiet: 0, rest: 10 };
+  const late = {
+    n: 0,
+    k: 0,
+    ms: 0,
+    from: 0,
+    quiet: 0,
+    rest: 10,
+    good: 0,
+    wait: 6,
+  };
   function watch(raw) {
     if (
       Q.has('scale') ||
@@ -1599,9 +1612,18 @@ void main(){
     }
     if (share < 0.12) {
       late.from = 0;
+      // On time for a good while and not as sharp as this screen could show: measure once
+      // more. Each time it waits three times as long before it asks again.
+      late.good = share < 0.03 ? late.good + 1 : 0;
+      if (late.good >= late.wait) {
+        late.good = 0;
+        late.wait *= 3;
+        api.retune();
+      }
       return;
     }
     late.from ||= { dpr, share };
+    late.good = 0;
     if (dpr > LEAST) dpr = Math.max(LEAST, dpr * 0.8);
     else {
       // As soft as it goes. If that did not help, softness was not the answer: the
@@ -1627,6 +1649,8 @@ void main(){
     const dt = Math.min(0.05, (n - last) / 1000),
       raw = n - last;
     last = n;
+    // before anything is drawn: a new sharpness wipes the canvas
+    watch(raw);
     // If the machine stumbles, the move waits for it rather than leaping ahead.
     // Only for a single hitch: a device that is always slow keeps to the clock.
     const hitch = raw > 90 && !tripped;
@@ -2007,7 +2031,6 @@ void main(){
     if (deepOn) R.clearDepth();
     if (api.deep) api.deep.draw(n, dt, deepOn, par, T);
     api.onframe?.();
-    watch(raw);
     if ((!cm || n < awake || jobs.size) && !document.hidden)
       requestAnimationFrame(tick);
     else busy = false;
@@ -2101,7 +2124,7 @@ void main(){
     cam.updateMatrixWorld();
     S.view = was;
     aim();
-    view.draw(performance.now() / 1000, 0.016, 0);
+    view.draw(performance.now() / 1000, 0.016, closed ? 0 : par.sx);
     // the ball waits out of sight; put it in view once so that it can start at full speed
     keep.ball.visible = !!first;
     keep.ball.position.set(0, 1, 0.8);
@@ -2129,7 +2152,7 @@ void main(){
     keep.ball.visible = false;
   }
   /** Resolves when the graphics card has really done the work it was given. */
-  async function finished() {
+  async function finished(soon) {
     const gl = R.getContext(),
       f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0),
       t = performance.now();
@@ -2139,9 +2162,23 @@ void main(){
       performance.now() - t < 12000 &&
       gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED
     )
-      await new Promise((r) => setTimeout(r, 2));
+      await (soon ? next() : new Promise((r) => setTimeout(r, 2)));
     gl.deleteSync(f);
   }
+  /** The next free moment. A timer rounds up to several milliseconds, too coarse to measure with. */
+  const post_ = new MessageChannel(),
+    next = () =>
+      new Promise((r) => {
+        post_.port1.onmessage = r;
+        post_.port2.postMessage(0);
+      });
+  /** Browsers load pages ahead of time, and in tabs behind this one. */
+  const watched = async () => {
+    while (document.hidden)
+      await new Promise((r) =>
+        document.addEventListener('visibilitychange', r, { once: true }),
+      );
+  };
   /** How long this screen shows one picture: 16.7 ms on most, 8.3 on many laptops and phones. */
   let beat = 16.7;
   async function pulse() {
@@ -2163,21 +2200,73 @@ void main(){
    * tried on the hardest picture there is, one from the middle of a move, and it leaves
    * a third of the time for everything else that happens on the page.
    */
-  async function tune() {
+  /** Try something without anybody seeing it: what was on the screen is drawn again after it. */
+  function aside(f) {
+    if (closed) return f(); // the page still covers the room
+    const c = cam.position.clone(),
+      q = cam.quaternion.clone(),
+      l = cam.layers.mask;
+    f();
+    cam.position.copy(c);
+    cam.quaternion.copy(q);
+    cam.updateMatrixWorld();
+    cam.layers.set(0);
+    R.setRenderTarget(rt);
+    R.clear();
+    R.render(scene, cam);
+    R.setRenderTarget(null);
+    R.clear();
+    R.render(post, ocam);
+    cam.layers.mask = l;
+  }
+  async function tune(again) {
+    // Nothing can be measured on a page nobody sees: its timers and its share of the
+    // graphics card are held back, and every device looks slow.
+    await watched();
     await pulse();
     // past 90 pictures a second evenness costs more sharpness than it is worth
     const room_ = Math.max(beat, 11) * 0.66;
-    for (let i = 0; i < 3; i++) {
+    const one = async (n = 3) => {
       const t = performance.now();
-      for (let j = 0; j < 3; j++) rehearse({ blur: true });
-      await finished();
-      const ms = (performance.now() - t) / 3;
-      if (ms < room_ * 1.1 || dpr <= LEAST) return;
-      dpr = Math.max(LEAST, dpr * clamp(Math.sqrt(room_ / ms), 0.5, 0.95));
-      size(W, H);
-      rehearse();
-      await finished();
-    }
+      aside(() => {
+        for (let j = closed ? 0 : 1; j < n; j++) rehearse({ blur: true });
+      });
+      await finished(true);
+      return (performance.now() - t) / n;
+    };
+    // Whatever else the computer is doing can only make a picture look slower than it is,
+    // so a bad result is asked for again and the best one counts.
+    const cost = async (enough) => {
+      let ms = await one();
+      for (let i = 0; i < 2 && ms > enough && ms < 90; i++)
+        ms = Math.min(ms, await one());
+      return ms;
+    };
+    const to = async (d) => {
+      dpr = clamp(d, LEAST, FULL);
+      aside(() => {
+        size(W, H);
+        rehearse();
+      });
+      await finished(true);
+    };
+    if (again) {
+      // two pictures are enough to see whether there is anything to gain
+      const was = dpr,
+        gain = (ms) => Math.sqrt(room_ / ms);
+      if (gain(await one(2)) < 1.12) return;
+      const better = dpr * gain(await cost(0));
+      if (better < dpr * 1.12) return;
+      await to(better);
+      const ms = await cost(room_ * 1.1);
+      if (ms > room_ * 1.2)
+        await to(Math.max(was, dpr * Math.sqrt(room_ / ms)));
+    } else
+      for (let i = 0; i < 3; i++) {
+        const ms = await cost(room_ * 1.1);
+        if (ms < room_ * 1.1 || dpr <= LEAST) break;
+        await to(dpr * clamp(Math.sqrt(room_ / ms), 0.5, 0.95));
+      }
   }
   async function build(target, what, from, by) {
     R.setRenderTarget(target);
@@ -2239,6 +2328,18 @@ void main(){
       closed = false;
       cut = true;
       wake(900);
+    },
+    /**
+     * Once more, now that everything has arrived and nothing moves. While a page loads the
+     * computer has much else to do, and the first answer may have been too modest.
+     */
+    async retune() {
+      if (tuning || Q.has('scale') || dpr >= FULL * 0.99 || document.hidden)
+        return;
+      tuning = true;
+      await tune(true);
+      tuning = false;
+      wake(400);
     },
     /** Get ready to write the name: called before the room is built, only if there is an opening. */
     learn,
