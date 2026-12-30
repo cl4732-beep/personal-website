@@ -147,13 +147,18 @@ test('the camera of the opening has no jolts in it', async ({ page }) => {
         queue = [];
         due.forEach((f) => f(t));
       },
+      // the frames asked for before the clock stopped have to come in first
+      due: () => queue.length,
     });
   });
   await page.goto('/?scale=0.1');
   test.skip(!(await settled(page)), 'No 3D in this browser');
-  await page.waitForFunction(() => '__room' in window, undefined, {
-    polling: 60,
-  });
+  await page.waitForFunction(
+    // @ts-expect-error the hands of the clock
+    () => '__room' in window && window.due() > 0,
+    undefined,
+    { polling: 60 },
+  );
   const jolt = await page.evaluate(() => {
     // @ts-expect-error the page's own handle on the room
     const { room } = window.__room,
