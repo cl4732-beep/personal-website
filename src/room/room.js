@@ -54,7 +54,9 @@ export const WIN = { x: -1.42, y: 1.81, w: 1.62, h: 1.42 },
 // The opening starts this close: so much of the wall, in metres, fills the height of a wide
 // screen or the width of a tall one. `#poster` in room.css draws the same tiles.
 const TILE = 0.15,
-  CLOSE = { wide: 0.5466, tall: 2.4 };
+  CLOSE = { wide: 0.5466, tall: 2.4 },
+  // when the first stroke of the name begins, and how long all of it takes, in seconds
+  WRITE = { from: 0.25, s: 3.4 };
 export function createRoom(canvas, D, calm) {
   thrift();
   const lamps = []; // those that throw shadows
@@ -1075,20 +1077,13 @@ float grit(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(v
     pen.map.value = hand.map;
     pen.hand = {
       two: set.lines.length > 1,
-      // the eye does not jump with every stroke: it follows where the brush is on the whole
-      eye(t) {
-        let x = 0,
-          y = 0;
-        for (let i = -5; i <= 5; i++) {
-          const p = hand.at(clamp(t + i * 0.024));
-          x += p[0] / 11;
-          y += p[1] / 11;
-        }
+      // the eye does not follow every stroke: it goes along with the word
+      eye(t, wide) {
+        const [x, y] = hand.flow(t, wide);
         return [left + x * k, top - (y / tall) * nameP.scale.y];
       },
       mid: nameP.position.y,
       left,
-      right: left + (set.x ?? w - 20) * k,
     };
   }
   function setLook(k) {
@@ -1573,6 +1568,16 @@ void main(){
   };
   let half = false,
     tuning = false;
+  // A screen that shows 120 pictures a second is no use if we make 90: they come after one
+  // turn, then two, then one, and every movement limps. Then every second turn it is, always.
+  let every = 1,
+    turn = 0,
+    before = 0,
+    slack = 0;
+  function even(ms) {
+    every = beat < 11 && ms > beat * 0.6 ? 2 : 1;
+    slack = 0;
+  }
   // The softest picture we are willing to show. On a fine screen anything under one dot
   // for each point of the page looks broken rather than soft.
   const LEAST = devicePixelRatio >= 1.5 ? 1 : 0.7,
@@ -1600,12 +1605,18 @@ void main(){
       return;
     late.n++;
     late.ms += raw;
-    if (raw > beat * 1.55) late.k++;
+    if (raw > beat * every * 1.55) late.k++;
     if (late.n < 100) return;
     const share = late.k / late.n,
       mean = late.ms / late.n;
     slow = share > 0.12 ? 1 : 0;
     late.n = late.k = late.ms = 0;
+    // a fast screen we cannot keep up with: evenness first, sharpness after that
+    if (slow && every == 1 && beat < 11) {
+      every = 2;
+      slow = 0;
+      return;
+    }
     if (late.quiet > 0) {
       late.quiet--;
       return;
@@ -1639,7 +1650,19 @@ void main(){
     size(W, H);
   }
   function tick(n) {
-    if (S.view == 'play' && n > awake && !jobs.size) {
+    if (every > 1) {
+      // the screen itself has slowed down, to save its battery: then every turn counts
+      slack = n - before > 12 && n - before < 40 ? slack + 1 : 0;
+      before = n;
+      if (slack > 10) {
+        every = 1;
+        beat = 16.7;
+      } else if ((turn ^= 1)) {
+        requestAnimationFrame(tick);
+        return;
+      }
+    }
+    if (S.view == 'play' && every == 1 && n > awake && !jobs.size) {
       half = !half;
       if (half) {
         requestAnimationFrame(tick);
@@ -1760,7 +1783,7 @@ void main(){
         ? 0
         : clamp(0.021 / Math.max(dt, 0.004), 0, 1.5) *
           // while the name is being written it should be read, not smeared
-          (film ? smooth(1.7, 3, (n - film.t0) / 1000) : 1);
+          (film ? smooth(2, 3.6, (n - film.t0) / 1000) : 1);
     cut = false;
     spin = lerp(spin, spinTo, k(2));
     platter.rotation.y -= cm ? 0 : spin * dt;
@@ -2243,6 +2266,7 @@ void main(){
       let ms = await one();
       for (let i = 0; i < 2 && ms > enough && ms < 90; i++)
         ms = Math.min(ms, await one());
+      even(ms);
       return ms;
     };
     const to = async (d) => {
@@ -2358,12 +2382,13 @@ void main(){
       look2.dim = 1;
       look2.$dim = look2.breath = look2.$breath = 0;
       if (view.ready()) view.show();
-      const n = performance.now();
+      const n = performance.now(),
+        P = pen.hand;
       sleeves
         .filter((s) => s.visible)
         .forEach((s, i) => {
           const u = s.userData;
-          u.wait = n + 2450 + i * 75; // as their shelf comes into sight
+          u.wait = n + (P.two ? 1100 : 2650) + i * 75; // as their shelf comes into sight
           s.position.set(u.p.x + 0.7, u.p.y + 0.35, 2.3);
           s.quaternion.setFromEuler(new THREE.Euler(-0.5, 0.9, -0.3));
           u.v?.set(0, 0, 0);
@@ -2372,46 +2397,49 @@ void main(){
         });
       sway = 0.16;
       swayV = 1.6;
-      const P = pen.hand,
-        near = V3(0, 0, 0),
+      const near = V3(0, 0, 0),
         look = V3(0, 0, 0),
         // the middle of a tile, so that the page can put the same one in its middle
         tile = (x) => (Math.floor(x / TILE) + 0.5) * TILE,
-        // tall screens stand further back, and start to leave sooner: two lines to show
-        [from, back, first] = P.two
-          ? [CLOSE.tall / (2 * tan * A), 1.1, 1.02]
-          : [CLOSE.wide / (2 * tan), 1.7, 0.3],
+        // Tall screens stand further back and leave at once, or the second line would
+        // begin where nobody can see it. How long we stay close, and when we have arrived.
+        [from, back, end, first] = P.two
+          ? [CLOSE.tall / (2 * tan * A), 0, 4.2, 1.02]
+          : [CLOSE.wide / (2 * tan), 1.6, 5.7, 0.3],
         x0 = tile(P.left + first),
-        y0 = tile(P.two ? P.eye(0.1)[1] : P.mid),
+        y0 = tile(P.two ? P.eye(0.1, 0.03)[1] : P.mid),
         // zero below zero, itself above, and no corner in between
-        soft = (d) => (d + Math.hypot(d, 0.24)) / 2,
+        soft = (d, r) => (d + Math.hypot(d, r)) / 2,
         // On a wide screen the eye waits for the brush to come past, then goes along with
         // it, a little behind. On a tall one it only leans after it: the line is short.
-        past = (k) => soft(P.eye(k)[0] - 0.13 - x0),
-        past0 = past(0),
-        end = P.right - 0.75 - x0;
+        // Nothing in this path may have a corner or a step: the wall fills the whole
+        // screen, and a hundredth of a metre too much in one picture is felt as a jolt.
+        past = (k) => soft(P.eye(k, 0.14)[0] - 0.13 - x0, 0.9),
+        past0 = past(0);
       film = {
         t0: n,
-        s: 4.7,
+        s: end + 0.05,
         at(s) {
-          const k = (s - 0.4) / 2.45,
-            begun = smooth(0, 0.5, k);
-          pen.now.value = k < 0 ? -1 : k;
-          const at = clamp(k),
-            [ex, ey] = P.eye(at),
-            x = P.two
-              ? x0 +
-                // the second line is written while we are already leaving
-                lerp(0.55, 0.12, smooth(0.42, 0.66, k)) * begun * (ex - x0)
-              : x0 + soft(end) - soft(end - past(at) + past0 * (1 - begun)),
+          const t = (s - WRITE.from) / WRITE.s,
+            q = clamp(t),
+            // the first letter and the last are written with more care
+            k = lerp(q, q * q * (3 - 2 * q), 0.45),
+            begun = travel(clamp(s / 1.4)),
+            // the eye comes to rest a little after the brush does
+            at = 1 - soft(1 - t, 0.2);
+          pen.now.value = t < 0 ? -1 : k;
+          const [ex, ey] = P.eye(at, P.two ? 0.08 : 0.14),
+            x = x0 + begun * (P.two ? 0.5 * (ex + 0.1 - x0) : past(at) - past0),
             y = P.two ? y0 + 0.5 * begun * (ey - y0) : lerp(y0, P.mid, begun),
-            z = from * (1 + (P.two ? 0 : 0.4) * smooth(0.4, 2.9, s)),
-            lean = P.two ? 0 : smooth(0.2, 1.6, s);
+            z = from * (1 + (P.two ? 0 : 0.4) * travel(clamp(s / 3.6))),
+            lean = P.two ? 0 : travel(clamp(s / 2.4));
           near.set(x - 0.16 * lean, y - 0.1 * lean, z);
           look.set(x, y, 0);
           // Pulling back from something close, equal steps feel fast at first and slow
           // later. Equal ratios feel even, so the distance is multiplied, not added to.
-          const u = travel(clamp((s - back) / (4.65 - back)) ** 0.86),
+          const u = travel(
+              clamp((s - back) / (end - back)) ** (P.two ? 0.66 : 0.86),
+            ),
             go =
               (near.z * (goal.p.z / near.z) ** u - near.z) /
               (goal.p.z - near.z);
@@ -2420,7 +2448,8 @@ void main(){
         },
       };
       film.at(0);
-      wake(5600);
+      wake(film.s * 1000 + 900);
+      return film.s * 1000;
     },
     get flying() {
       return !!(flight || film);

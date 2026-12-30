@@ -1432,14 +1432,15 @@ async function start() {
   $('#light').hidden = false;
   if (opening) {
     if (visit.n == 0) {
-      room.open();
-      signs(3700);
-      rise($('#hello p'), 3500, 36);
+      const landing = room.open();
+      // not before the last letter is there: a tall screen has arrived by then
+      signs(Math.max(landing - 1050, 3550));
+      rise($('#hello p'), Math.max(landing - 1250, 3450), 36);
       move(
         $('#light'),
         [{ transform: 'translateY(200%)' }, { transform: 'none' }],
         900,
-        { delay: 4000 },
+        { delay: landing - 750 },
       );
     }
   }
