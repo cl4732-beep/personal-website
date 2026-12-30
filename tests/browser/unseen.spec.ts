@@ -17,6 +17,10 @@ test('a page loaded out of sight waits until somebody looks', async ({
     });
   });
   await page.goto('/');
+  const three = await page.evaluate(() =>
+    document.documentElement.classList.contains('three'),
+  );
+  test.skip(!three, 'This browser has no 3D: the plain page is there at once.');
   // longer than the three seconds after which the introduction appears by itself
   await page.waitForTimeout(4500);
   await expect(page.locator('html')).toHaveClass(/unseen/);
