@@ -121,6 +121,78 @@ test('the opening builds nothing once it is moving', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-late', 'yes');
 });
 
+test('the camera of the opening has no jolts in it', async ({ page }) => {
+  // The page's clock is turned by hand, so that a slow machine measures the same path.
+  await page.addInitScript(() => {
+    const now = performance.now.bind(performance),
+      frame = requestAnimationFrame.bind(window),
+      add = DOMTokenList.prototype.add;
+    let held = false,
+      t = 0,
+      queue: FrameRequestCallback[] = [];
+    performance.now = () => (held ? t : now());
+    window.requestAnimationFrame = (f) =>
+      held ? queue.push(f) : frame((n) => (held ? queue.push(f) : f(n)));
+    DOMTokenList.prototype.add = function (...names) {
+      if (names[0] == 'ready' && !held) {
+        t = now();
+        held = true;
+      }
+      return add.apply(this, names);
+    };
+    Object.assign(window, {
+      step(ms: number) {
+        t += ms;
+        const due = queue;
+        queue = [];
+        due.forEach((f) => f(t));
+      },
+      // the frames asked for before the clock stopped have to come in first
+      due: () => queue.length,
+    });
+  });
+  await page.goto('/?scale=0.1');
+  test.skip(!(await settled(page)), 'No 3D in this browser');
+  await page.waitForFunction(
+    // @ts-expect-error the hands of the clock
+    () => '__room' in window && window.due() > 0,
+    undefined,
+    { polling: 60 },
+  );
+  const jolt = await page.evaluate(() => {
+    // @ts-expect-error the page's own handle on the room
+    const { room } = window.__room,
+      places: [number, number, number][] = [];
+    // @ts-expect-error the hands of the clock
+    const step = window.step;
+    let eye: any;
+    room.R.render = (_: unknown, camera: any) => {
+      if (camera.isPerspectiveCamera) eye ??= camera;
+    };
+    for (let i = 0; i < 400 && (room.flying || i < 5); i++) {
+      step(1000 / 60);
+      if (!eye) continue;
+      const { x, y, z } = eye.position;
+      // what the wall seems to do depends on how close we are
+      places.push([x, y, z]);
+    }
+    const speed = places
+      .slice(1)
+      .map((p, i) => p.map((v, k) => (v - places[i][k]) / Math.max(0.5, p[2])));
+    return {
+      pictures: places.length,
+      worst: Math.max(
+        ...speed
+          .slice(1)
+          .map((v, i) => Math.hypot(...v.map((c, k) => c - speed[i][k]))),
+      ),
+    };
+  });
+  expect(jolt.pictures).toBeGreaterThan(200);
+  // of the distance to the wall, from one picture to the next
+  expect(jolt.worst).toBeLessThan(0.002);
+});
+
 test('the introduction stands out from the tiles it is written on', async ({
   page,
 }) => {

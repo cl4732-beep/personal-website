@@ -12,11 +12,15 @@ import {
 // Middle lines of the strokes, in letter heights: x from the left of the letter, y up from
 // the line it stands on. They follow Gloock. A third number holds a stroke back where it
 // starts out of a thicker one: the edge of a stem belongs to the stem.
-const foot = (x, w = 0.15) => [
-    [x - w, 0.005],
-    [x, 0.012],
-    [x + w, 0.005],
-  ],
+// A foot is not a stroke of its own: it spreads to both sides as the stem lands on it, while
+// the brush is already on its way to the next one.
+const foot = (x, w = 0.15) => ({
+    halves: [-1, 1].map((s) => [
+      [x, 0.012],
+      [x + (s * w) / 2, 0.01],
+      [x + s * w, 0.005],
+    ]),
+  }),
   stem = (x, top, head) => [
     [head, top],
     [x - 0.05, top],
@@ -205,13 +209,27 @@ function bend(p, n = 5) {
   return out;
 }
 
+/** How far along in time a hand is that has gone `f` of a stroke: it sets off and lands softly. */
+function pace(f) {
+  let a = 0,
+    b = 1;
+  for (let i = 0; i < 16; i++) {
+    const t = (a + b) / 2;
+    if (t + 0.4 * (t * t * (3 - 2 * t) - t) < f) a = t;
+    else b = t;
+  }
+  return (a + b) / 2;
+}
+
 /**
  * When every point of the lettering is painted, from 0 to 1.
  * `set` is how the letters stand on the canvas: { g, z, lines: [{ text, x, y }] }.
- * Gives the map as a texture, and `at(k)`: where the brush is at that moment, in canvas pixels.
+ * Gives the map as a texture; `at(k)`: where the brush is at that moment, in canvas pixels;
+ * and `flow(k)`: the same for somebody who watches the whole word appear, not every stroke.
  */
 export function penmanship({ g, z, lines }, width, height) {
   const segs = [], // [x0, y0, x1, y1, t0, t1, held back]
+    path = [], // those of them the brush itself goes along
     letters = [];
   let t = 0;
   for (const { text, x, y } of lines) {
@@ -224,7 +242,7 @@ export function penmanship({ g, z, lines }, width, height) {
         return;
       }
       const from = segs.length;
-      for (const s of STROKES[ch] ?? SWEEP) {
+      const stroke = (s, t, main) => {
         const p = bend(s).map(([a, b, c]) => [x0 + a * z, y - b * z, c * z]),
           len = p.map((q, j) =>
             j ? Math.hypot(q[0] - p[j - 1][0], q[1] - p[j - 1][1]) / z : 0,
@@ -233,21 +251,27 @@ export function penmanship({ g, z, lines }, width, height) {
           ms = 0.12 + all ** 0.75; // a long stroke is quicker than two short ones
         let far = 0;
         for (let j = 1; j < p.length; j++) {
-          const a = far / all;
+          const a = pace(far / all);
           far += len[j];
-          segs.push([
+          const seg = [
             p[j - 1][0],
             p[j - 1][1],
             p[j][0],
             p[j][1],
             t + a * ms,
-            t + (far / all) * ms,
+            t + pace(far / all) * ms,
             p[j][2],
-          ]);
+          ];
+          segs.push(seg);
+          if (main) path.push(seg);
         }
-        t += ms + 0.1; // lift, and set down again
+        return t + ms;
+      };
+      for (const s of STROKES[ch] ?? SWEEP) {
+        if (s.halves) s.halves.forEach((h) => stroke(h, t - 0.16));
+        else t = stroke(s, t, true) + 0.03; // lift, and set down again
       }
-      t += 0.06;
+      t += 0.03;
       letters.push([
         x0 - z * 0.01,
         x1 + z * 0.02,
@@ -259,7 +283,7 @@ export function penmanship({ g, z, lines }, width, height) {
     });
     t += 0.3;
   }
-  const end = segs.at(-1)[5];
+  const end = Math.max(...segs.map((s) => s[5]));
   for (const s of segs) {
     s[4] /= end;
     s[5] /= end;
@@ -308,14 +332,44 @@ export function penmanship({ g, z, lines }, width, height) {
     map = new DataTexture(half, w, h, RGFormat, HalfFloatType);
   map.minFilter = map.magFilter = LinearFilter;
   map.needsUpdate = true;
-  return {
-    map,
-    at(k) {
+  const at = (k) => {
       let i = 0;
-      while (i < segs.length - 1 && segs[i][5] < k) i++;
-      const [ax, ay, bx, by, a, b] = segs[i],
+      while (i < path.length - 1 && path[i][5] < k) i++;
+      const [ax, ay, bx, by, a, b] = path[i],
         u = Math.min(1, Math.max(0, (k - a) / (b - a || 1)));
       return [ax + (bx - ax) * u, ay + (by - ay) * u];
+    },
+    // Where the brush has been and will be, at fixed moments. Only how much each of them
+    // counts changes with time, so nothing in between can jump. It goes on past both ends
+    // as if there were more to write, or the line would stop before the word does.
+    N = 60,
+    beyond = 24,
+    past = [...Array(N + 1)].map((_, i) => at(i / N)),
+    known = [];
+  for (let i = -beyond; i <= N + beyond; i++) {
+    const e = Math.min(N, Math.max(0, i)),
+      m = Math.min(N, Math.max(0, 2 * e - i));
+    // turned over at the end: as far beyond it as it was before it
+    known.push([
+      i / N,
+      2 * past[e][0] - past[m][0],
+      2 * past[e][1] - past[m][1],
+    ]);
+  }
+  return {
+    map,
+    at,
+    flow(k, wide = 0.09) {
+      let sum = 0,
+        x = 0,
+        y = 0;
+      for (const [t, a, b] of known) {
+        const w = Math.exp(-0.5 * ((t - k) / wide) ** 2);
+        sum += w;
+        x += w * a;
+        y += w * b;
+      }
+      return [x / sum, y / sum];
     },
   };
 }

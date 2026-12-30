@@ -21,7 +21,7 @@ export async function settled(page: Page) {
       return root.classList.contains('three') ? false : 'plain';
     },
     undefined,
-    { timeout: 45_000 },
+    { timeout: 45_000, polling: 60 },
   );
   return (await state.jsonValue()) === 'room';
 }

@@ -35,3 +35,15 @@ test('a letter it was never taught is still painted', () => {
   assert.ok(at(1)[0] > 60);
   assert.ok(map.image.data.some((v: number) => v > 0));
 });
+
+test('whoever follows the writing is never jolted', () => {
+  for (const lines of [['Clemente Lacerda'], ['Clemente', 'Lacerda']]) {
+    const { flow } = write(...lines),
+      // a sixtieth of a second at a time, and a little beyond both ends
+      x = Array.from({ length: 221 }, (_, i) => flow(i / 200 - 0.05)[0]),
+      speed = x.slice(1).map((v, i) => v - x[i]),
+      jolt = speed.slice(1).map((v, i) => Math.abs(v - speed[i]));
+    assert.ok(Math.max(...jolt) < z / 50, `${Math.max(...jolt)} of ${z}`);
+    if (lines.length == 1) assert.ok(Math.min(...speed) > 0, 'never goes back');
+  }
+});
