@@ -251,7 +251,7 @@ html:not(.three) #signs .pill {
   inset: 0;
   height: 100dvh;
   overflow: clip;
-  background: var(--wall, #e0dedd);
+  background: var(--tile-face, #e0dedd);
 }
 /* A first visit starts on bare tiles, drawn here so that they are there at once. The room
    takes over from the same place (CLOSE in room.js), and then the name is written on them. */
@@ -274,8 +274,8 @@ html:not(.three) #signs .pill {
   --a: max(0.7%, 0.35px);
   --b: max(1.9%, 1px);
   --lines:
-    var(--joint, #d5d1ce) var(--a), #0000 var(--b) calc(100% - var(--b)),
-    var(--joint, #d5d1ce) calc(100% - var(--a));
+    var(--tile-joint, #d5d1ce) var(--a), #0000 var(--b) calc(100% - var(--b)),
+    var(--tile-joint, #d5d1ce) calc(100% - var(--a));
   background:
     /* the room is a little darker towards its corners */
     radial-gradient(
@@ -288,7 +288,7 @@ html:not(.three) #signs .pill {
     ),
     linear-gradient(90deg, var(--lines)) 50% 50% / var(--tile) var(--tile),
     linear-gradient(var(--lines)) 50% 50% / var(--tile) var(--tile),
-    var(--wall, #e0dedd);
+    var(--tile-face, #e0dedd);
 }
 #room {
   position: absolute;

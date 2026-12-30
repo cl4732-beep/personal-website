@@ -105,7 +105,7 @@ const back =
           ),
           [a, b] = [hours[i - 1], hours[i]],
           k = (Math.min(1, light) - a[0]) / (b[0] - a[0]);
-        ['--wall', '--joint'].forEach((name, j) =>
+        ['--tile-face', '--tile-joint'].forEach((name, j) =>
           root.style.setProperty(
             name,
             `rgb(${a[j + 1].map((v, n) => Math.round(v + (b[j + 1][n] - v) * k))})`,
