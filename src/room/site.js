@@ -272,6 +272,7 @@ function setLight(t) {
   T = clamp(t);
   room?.setT(T);
   root.classList.toggle('night', T > 0.5);
+  root.classList.toggle('late', T > 0.66);
   $('meta[name=theme-color]').content = T > 0.5 ? '#171a2b' : '#e9e5dd';
   ticks();
 }
