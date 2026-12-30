@@ -121,6 +121,30 @@ test('the opening builds nothing once it is moving', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-late', 'yes');
 });
 
+test('the introduction stands out from the tiles it is written on', async ({
+  page,
+}) => {
+  test.skip(!(await openRoom(page, '/')), 'No 3D in this browser');
+  const contrast = await page.evaluate(() => {
+    const light = (color: string) => {
+        const [r, g, b] = color
+          .match(/[\d.]+/g)!
+          .map((v) => +v / 255)
+          .map((v) =>
+            v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+          );
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      },
+      root = getComputedStyle(document.documentElement),
+      words = light(
+        getComputedStyle(document.querySelector('#hello p')!).color,
+      ),
+      tiles = light(root.getPropertyValue('--tile-face'));
+    return (Math.max(words, tiles) + 0.05) / (Math.min(words, tiles) + 0.05);
+  });
+  expect(contrast).toBeGreaterThan(4.5);
+});
+
 test('one slider takes the room into the evening and is remembered', async ({
   page,
 }) => {
