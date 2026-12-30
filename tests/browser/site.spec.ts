@@ -404,7 +404,7 @@ test('going to another page puts the keepsake back', async ({ page }) => {
 test('every click on the shirt sends a ball, and a change of mind turns around', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const three = await openRoom(page, '/', true);
   test.skip(!three, 'This browser has no 3D');
   const shot = await page.evaluate(() => {

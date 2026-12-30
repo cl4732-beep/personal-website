@@ -2162,7 +2162,10 @@ void main(){
       performance.now() - t < 12000 &&
       gl.clientWaitSync(f, 0, 0) == gl.TIMEOUT_EXPIRED
     )
-      await (soon ? next() : new Promise((r) => setTimeout(r, 2)));
+      // asking all the time is exact, but only bearable for a moment
+      await (soon && performance.now() - t < 60
+        ? next()
+        : new Promise((r) => setTimeout(r, 2)));
     gl.deleteSync(f);
   }
   /** The next free moment. A timer rounds up to several milliseconds, too coarse to measure with. */

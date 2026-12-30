@@ -5,6 +5,8 @@ import { expect, test } from '@playwright/test';
 test('a page loaded out of sight waits until somebody looks', async ({
   page,
 }) => {
+  test.setTimeout(120_000); // full sharpness, on machines without a graphics card
+  await page.setViewportSize({ width: 480, height: 320 });
   await page.route('**/wall.pack', (route) => route.abort());
   await page.addInitScript(() => {
     let hidden = true;
