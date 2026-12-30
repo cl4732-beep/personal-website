@@ -1017,7 +1017,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
   if (e.pointerType != 'mouse' || e.timeStamp - seen < 40) return;
   seen = e.timeStamp;
-  const u = room.flying ? null : at(x, y),
+  const u = room.flying || !root.classList.contains('ready') ? null : at(x, y),
     live =
       u &&
       v != 'window' &&
@@ -1040,7 +1040,7 @@ canvas.addEventListener('pointerleave', () => {
   room.par.x = room.par.y = 0;
 });
 canvas.addEventListener('pointerdown', (e) => {
-  if (!room) return;
+  if (!room || !root.classList.contains('ready')) return;
   down = { x: e.clientX, y: e.clientY, s: 0, m: false, c: cur };
   down.at = { x: down.x, y: down.y };
   if (room.keep.held) room.keep.grip(true, e.timeStamp);
@@ -1180,6 +1180,7 @@ async function wakeWall() {
   };
   try {
     await still();
+    await room.retune();
     const answer = fetch('/room/wall.pack', { priority: 'low' });
     answer.catch(() => {});
     await room.hands(); // first what a visitor may want to pick up

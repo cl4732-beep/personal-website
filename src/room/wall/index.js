@@ -1580,18 +1580,29 @@ export function createWall({ room, tiles, calm, ui }) {
   }
 
   /** A size worth redrawing for: phones change height by a little each time the address bar moves. */
-  let sized = [0, 0];
+  let sized = [0, 0, 0];
   function size(w, h) {
     W = w;
     H = h;
     settled = false;
     if (!dragon || !w || !h) return;
-    if (w != sized[0] || Math.abs(h - sized[1]) > 0.15 * h) {
-      sized = [w, h];
+    const sharp = room.R.getPixelRatio();
+    if (
+      w != sized[0] ||
+      Math.abs(h - sized[1]) > 0.15 * h ||
+      sharp != sized[2]
+    ) {
+      sized = [w, h, sharp];
       sheets();
+      snapped = true; // new sheets are blank: everything on them at once
     }
   }
 
+  // The painting itself takes its time: until just before the first eye opens, its clock
+  // runs slower. It is still drawn twelve times a second, a little further each time.
+  const CALM = 0.6,
+    pace = (t) => CALM + (1 - CALM) * ss(-2.6, -1.6, t);
+  let beat12 = 0;
   let last = 0,
     before = 0,
     wasHour = -1,
@@ -1605,21 +1616,32 @@ export function createWall({ room, tiles, calm, ui }) {
     play = run && !calm.matches;
     hourNow = room.T;
     if (calm.matches && now != STILL) jump(STILL, false);
+    let turn = false; // time for the next drawing, while the wall is being painted
     if (play) {
-      now += dt;
+      const d = dt * pace(now);
+      now += d;
+      turn = Math.floor(beat12 + dt * 12) > Math.floor(beat12);
+      beat12 += dt * 12;
       if (again && cubOf(now) > C.visit + 47.7) again = 0;
-      tiles.frame(dt);
+      tiles.frame(d);
     }
     cubT = cubOf(now);
     lens(dt);
     follow(dt);
     // paint is redrawn twelve times a second, but a real berry and a real cover move like real things
-    const q = Math.floor(now * 12 + 1e-6) / 12,
+    const q =
+        now >= 0
+          ? Math.floor(now * 12 + 1e-6) / 12
+          : turn || drawn == null || !play
+            ? now
+            : drawn,
       turned = !play && Math.abs(hourNow - wasHour) > 0.01,
-      close = lean || view.z > 0.2;
+      close = lean || view.z > 0.2,
+      sharp = room.R.getPixelRatio();
     if (dt > 0) beats += (clamp(1 / 12 / dt, 1, 10) - beats) * 0.1;
-    if (close != fine) {
+    if (close != fine || sharp != sized[2]) {
       fine = close;
+      sized[2] = sharp;
       sheets();
       snapped = true;
     }
@@ -1846,12 +1868,13 @@ export function createWall({ room, tiles, calm, ui }) {
     await nap();
     size(room.W, room.H);
     // each of them once, out of sight, with time for the room in between: the graphics
-    // card has to be handed every coat of paint before it can draw it
+    // card has to be handed every coat of paint before it can draw it. On the sheet that
+    // is not on the wall: on the other one everybody would be seen for a moment
     for (const [i, o] of painted.entries()) {
       const R = room.R,
         auto = R.autoClear;
       R.autoClear = false;
-      R.setRenderTarget(sheet);
+      R.setRenderTarget(back);
       R.render(o, eye);
       R.setRenderTarget(null);
       R.autoClear = auto;

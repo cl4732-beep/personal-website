@@ -251,17 +251,13 @@ html:not(.three) #signs .pill {
   inset: 0;
   height: 100dvh;
   overflow: clip;
-  background: #e9e5dd;
-}
-.three.night body {
-  background: #2a2c40;
+  background: var(--wall, #e0dedd);
 }
 /* A first visit starts on bare tiles, drawn here so that they are there at once. The room
    takes over from the same place (CLOSE in room.js), and then the name is written on them. */
 #poster {
   display: none;
   --tile: 27.44vh; /* 0.15 m of the 0.5466 m that fill the height */
-  --joint: #cfc9c0;
 }
 /* the shape at which the name takes two lines */
 @media (max-aspect-ratio: 95/100) {
@@ -278,38 +274,21 @@ html:not(.three) #signs .pill {
   --a: max(0.7%, 0.35px);
   --b: max(1.9%, 1px);
   --lines:
-    var(--joint) var(--a), #0000 var(--b) calc(100% - var(--b)),
-    var(--joint) calc(100% - var(--a));
+    var(--joint, #d5d1ce) var(--a), #0000 var(--b) calc(100% - var(--b)),
+    var(--joint, #d5d1ce) calc(100% - var(--a));
   background:
+    /* the room is a little darker towards its corners */
+    radial-gradient(
+      farthest-corner,
+      #0000,
+      #00000002 25%,
+      #00000009 50%,
+      #00000014 75%,
+      #00000024
+    ),
     linear-gradient(90deg, var(--lines)) 50% 50% / var(--tile) var(--tile),
     linear-gradient(var(--lines)) 50% 50% / var(--tile) var(--tile),
-    #dcd9d5;
-}
-/* the sun finds the wall while the room is on its way */
-.three:not(.seen) #poster::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    197deg,
-    #fff3df00 22%,
-    #fff3df8c 34% 58%,
-    #fff3df00 74%
-  );
-  animation: sunrise 2.4s ease-out both;
-}
-@keyframes sunrise {
-  from {
-    opacity: 0;
-    transform: translateX(-6%);
-  }
-}
-.three.night:not(.seen) #poster {
-  background-color: #7a7a87;
-  --joint: #636169;
-}
-.three.night:not(.seen) #poster::after {
-  display: none;
+    var(--wall, #e0dedd);
 }
 #room {
   position: absolute;
@@ -343,6 +322,9 @@ html:not(.three) #signs .pill {
   background: var(--paper);
   border-radius: var(--r);
   animation: late 0s 3s forwards;
+}
+.unseen.three:not(.ready) body[data-view='room'] #main {
+  animation: none; /* the three seconds start when somebody is there to wait */
 }
 .three:not(.ready) body[data-view='room'] #main :is(#hello, h1, #signs, a) {
   position: static;
