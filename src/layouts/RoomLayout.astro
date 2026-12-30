@@ -85,6 +85,7 @@ const back =
         const root = document.documentElement,
           light = +(localStorage.getItem('room-light') ?? 0.24) || 0;
         if (light > 0.5) root.classList.add('night');
+        if (light > 0.66) root.classList.add('late');
         // The wall as the room will show it at this hour, measured there: the hour, a tile,
         // a joint. The page has to be this colour from its first picture on.
         const hours = [

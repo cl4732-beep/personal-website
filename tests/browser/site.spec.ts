@@ -145,6 +145,72 @@ test('the introduction stands out from the tiles it is written on', async ({
   expect(contrast).toBeGreaterThan(4.5);
 });
 
+test('the introduction can be read at every hour', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  test.skip(!(await openRoom(page, '/')), 'No 3D in this browser');
+  const words = page.locator('#hello p'),
+    light = page.getByRole('slider', { name: /Light/ });
+  // Around the switch from blue to white, and at both ends of the evening.
+  for (const hour of ['450', '520', '540', '1000']) {
+    await light.fill(hour);
+    await page.waitForTimeout(1500);
+    const color = await words.evaluate((p) => getComputedStyle(p).color),
+      clip = (await words.boundingBox())!,
+      shots: string[] = [];
+    // The words, then only the wall behind them with their glow or shadow.
+    for (const ink of ['', 'transparent']) {
+      await words.evaluate((p, ink) => (p.style.color = ink), ink);
+      await page.waitForTimeout(600);
+      shots.push((await page.screenshot({ clip })).toString('base64'));
+    }
+    await words.evaluate((p) => (p.style.color = ''));
+    const contrast = await page.evaluate(
+      async ([color, ...shots]) => {
+        const light = (rgb: ArrayLike<number>) =>
+            [0.2126, 0.7152, 0.0722].reduce((sum, share, i) => {
+              const v = rgb[i] / 255;
+              return (
+                sum +
+                share *
+                  (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+              );
+            }, 0),
+          [inked, bare] = await Promise.all(
+            shots.map(async (shot) => {
+              const image = new Image();
+              image.src = `data:image/png;base64,${shot}`;
+              await image.decode();
+              const g = new OffscreenCanvas(
+                image.width,
+                image.height,
+              ).getContext('2d')!;
+              g.drawImage(image, 0, 0);
+              return g.getImageData(0, 0, image.width, image.height).data;
+            }),
+          ),
+          ink = light(color.match(/[\d.]+/g)!.map(Number)),
+          found: number[] = [];
+        for (let i = 0; i < inked.length; i += 4)
+          if (
+            Math.abs(inked[i] - bare[i]) +
+              Math.abs(inked[i + 1] - bare[i + 1]) +
+              Math.abs(inked[i + 2] - bare[i + 2]) >
+            60
+          ) {
+            const wall = light(bare.slice(i, i + 3));
+            found.push(
+              (Math.max(ink, wall) + 0.05) / (Math.min(ink, wall) + 0.05),
+            );
+          }
+        return found.sort((a, b) => a - b)[Math.floor(found.length / 2)];
+      },
+      [color, ...shots],
+    );
+    expect(contrast, `at ${hour} on the slider`).toBeGreaterThan(4.5);
+  }
+});
+
 test('one slider takes the room into the evening and is remembered', async ({
   page,
 }) => {

@@ -91,7 +91,6 @@
   --soft: #b4bdd6;
   --acc: #ff9b73;
   --on: #182140;
-  --wall: #ffffff;
   --shadow: 0 8px 30px #0008;
 }
 
@@ -485,7 +484,19 @@ html:not(.three) #signs .pill {
 
 /* the painted wall: what can be pressed on it, and the way up to it */
 .three.night #hello {
-  text-shadow: 0 1px 6px #1a1420aa;
+  text-shadow:
+    0 0 5px #ffe9cf99,
+    0 0 14px #ffe9cf80,
+    0 0 28px #ffe9cf59;
+}
+/* the lamp keeps the tiles light for a good while: white only reads once they are dark */
+.three.late #hello {
+  color: #fff;
+  text-shadow:
+    0 0 2px #1a1420d9,
+    0 1px 5px #1a1420cc,
+    0 0 14px #1a1420a6,
+    0 0 28px #1a142066;
 }
 #wall > * {
   position: absolute;
@@ -1405,6 +1416,8 @@ html:not(.three) #keeps p {
 /* the words step back while something is in the hand, and return as it lands */
 .three :is(#hello, #signs) {
   transition:
+    color 0.4s,
+    text-shadow 0.4s,
     opacity 0.35s 0.25s,
     visibility 0s;
 }
